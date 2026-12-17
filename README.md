@@ -2,7 +2,7 @@
 
 ![游戏截图 · 从西大街望向徐沟中学南校门，弧形门架后是双钟塔办公楼](preview/south-gate.png)
 
-**[下载离线游戏](https://github.com/hellotian523/Xugou-High-School-Simulator/raw/refs/heads/main/index.html)**　·　[校园漫游](#校园漫游)　·　[操作指南](#操作指南)　·　[历史版本](https://github.com/hellotian523/Xugou-High-School-Simulator/tags)
+**[下载离线游戏](https://github.com/hellotian523/Xugou-High-School-Simulator/raw/refs/heads/main/index.html)**　·　[Gitee 国内镜像](https://gitee.com/tian523/xugou-high-school-simulator)　·　[校园漫游](#校园漫游)　·　[操作指南](#操作指南)　·　[历史版本](https://github.com/hellotian523/Xugou-High-School-Simulator/tags)
 
 > 只需保存一个 `index.html` 文件。若点击后出现一页代码，按 **Ctrl + S** 另存为 `index.html`，确认文件名末尾没有 `.txt`。双击文件，用支持 WebGL 2 的 Chrome 或 Edge 打开，断网也能玩。
 
@@ -52,7 +52,13 @@
 
 ## 版本与开发
 
-`main` 根目录维护最新版。要体验旧版，在 [Git 标签](https://github.com/hellotian523/Xugou-High-School-Simulator/tags)中选择对应版本，下载该版本根目录的 `index.html`。V3 和 V5 的导览视频使用 Git LFS，运行游戏无需下载视频。
+[GitHub 主仓库](https://github.com/hellotian523/Xugou-High-School-Simulator)和 [Gitee 镜像](https://gitee.com/tian523/xugou-high-school-simulator)的 `main` 根目录维护最新版。也可以从 Gitee 克隆最新版，进入项目目录双击 `index.html`。
+
+```sh
+git clone --depth 1 https://gitee.com/tian523/xugou-high-school-simulator.git
+```
+
+要体验旧版，在 [Git 标签](https://github.com/hellotian523/Xugou-High-School-Simulator/tags)中选择对应版本，下载该版本根目录的 `index.html`。V3 和 V5 的导览视频由 GitHub LFS 托管，Gitee 只保存视频指针。通过 Gitee 克隆后切换到这两个标签时，可用 `git -c lfs.url=https://github.com/hellotian523/Xugou-High-School-Simulator.git/info/lfs switch --detach v3`，将 `v3` 换为所需标签。运行游戏无需视频。
 
 <details>
 <summary>从源码构建并运行测试</summary>
