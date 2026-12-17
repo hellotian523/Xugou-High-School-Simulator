@@ -8,14 +8,15 @@ const temp=out+'.'+crypto.randomUUID()+'.tmp'
 const bundle=esbuild.buildSync({
   entryPoints:[path.join(__dirname,'game.js')],
   nodePaths:(process.env.NODE_PATH||'').split(path.delimiter).filter(Boolean),
-  loader:{'.jpg':'dataurl','.png':'dataurl','.hdr':'binary'},
+  loader:{'.jpg':'dataurl','.png':'dataurl','.hdr':'binary','.glb':'binary'},
   platform:'browser',write:false,bundle:true,minify:true,legalComments:'inline',
   format:'iife',target:'es2022'
 }).outputFiles[0].text
 const licenses=[
   fs.readFileSync(path.resolve(path.dirname(require.resolve('three')),'../LICENSE'),'utf8'),
-  read('assets/EZ-Tree-LICENSE.txt'),
-  'PBR textures and skies: Poly Haven (CC0), https://polyhaven.com/'
+  read('./assets/EZ-Tree-LICENSE.txt'),
+  'PBR textures and skies: Poly Haven (CC0), https://polyhaven.com/',
+  'Land outlines: Natural Earth (public domain), https://www.naturalearthdata.com/'
 ].join('\n')
 const html=read('shell.html.in').replace('/* APP_STYLE */',()=>read('style.css'))
   .replace('/* APP_SCRIPT */',()=>'/*\n'+licenses+'\n*/\n'+bundle)

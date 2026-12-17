@@ -1,5 +1,7 @@
 import {createCampus} from './scene.js'
-import {places,spots,rooms,zone,lane,groundHeight} from './campus.js'
+import {birdView} from './flight.js'
+import {navigatorFor,insidePath} from './navigation.js'
+import {places,spots,rooms,zone,lane,groundHeight,approach,roomName,inRoom,outside,floorAt,nextLevel} from './campus.js'
 
 async function main(){
   'use strict'
@@ -37,7 +39,7 @@ async function main(){
   ]
   const days=['初到徐中','社团招新','秋日运动会']
   const keepsakes={
-    card:['校园卡','高一（6）班 · 2026 级'],
+    card:['校园卡','高一（6）班 · 宿舍 1-302-1'],
     fish:['小橘的爪印','它把爪印留在了你的笔记本上。'],
     thanks:['手写感谢信','高远说，接力赛的第一棒交给你了。'],
     leaf:['银杏书签','图书馆外捡到的书签，背面写着「满」。'],
@@ -49,11 +51,11 @@ async function main(){
     star:['全勤印章','完成了徐中的三天校园生活。']
   }
   const labels=[['energy','体力','#f7b22b'],['book','学识','#429cf3'],['heart','心情','#f76263']]
-  const saveKey='xuzhong.3d.v1'
+  const saveKey='xuzhong.3d.v7'
   function fresh(){
-    const [,,x,z,yaw,pitch]=places[2]
+    const [,,x,z,yaw,pitch]=places[5]
     return {day:0,slot:0,stats:[80,12,56],items:[],flags:[],log:[],x,z,yaw,pitch,room:null,done:false,art:[],sound:false,
-      still:matchMedia('(prefers-reduced-motion: reduce)').matches}
+      third:true,still:matchMedia('(prefers-reduced-motion: reduce)').matches}
   }
   function load(){
     try {
@@ -65,11 +67,21 @@ async function main(){
          !Array.isArray(s.art)||![0,2].includes(s.art.length)||!s.art.every(i=>Number.isInteger(i)&&i>=0&&i<3)||
          ![s.x,s.z,s.yaw,s.pitch].every(Number.isFinite)||typeof s.done!=='boolean'||
          (s.room!==null&&!(typeof s.room==='string'&&Object.hasOwn(rooms,s.room))))return fresh()
-      return {...s,pitch:clamp(s.pitch,-1.25,1.25),yaw:s.yaw%(2*Math.PI)}
+      const level=s.room==='jinhe'&&[0,1,2,3].includes(s.level)?s.level:0
+      return {...s,level,third:s.third!==false,pitch:clamp(s.pitch,-1.25,1.25),yaw:s.yaw%(2*Math.PI)}
     } catch {return fresh()}
   }
   let s=load(),saved=true
   const current=()=>schedule[s.day][s.slot]
+  const skyNames=['晨光','晴昼','夕照','晚自习','夜色']
+  let daylight=null
+  const lighting=()=>daylight??current()[1]
+  function changeLight(){
+    const n=(lighting()+1)%5
+    daylight=n===current()[1]?null:n
+    hud();drawGame()
+    toast(daylight===null?'光照已跟随课表':skyNames[n]+'　·　仅预览光照，课表时间不变',1250)
+  }
   const has=id=>s.items.includes(id)
   const flagged=id=>s.flags.includes(id)
   const mark=id=>{if(!flagged(id))s.flags.push(id)}
@@ -101,7 +113,12 @@ async function main(){
     app.setClock(current()[0])
     $('#clock').textContent=current()[0]
     $('#date').textContent='9月'+(s.day+1)+'日　周'+'二三四'[s.day]
-    $('#weather').setAttribute('href',current()[1]>=3?'#i-moon':'#i-sun')
+    $('#weather').setAttribute('href',lighting()>=3?'#i-moon':'#i-sun')
+    $('#timeToggle').title=skyNames[lighting()]+' · 切换校园光照 (T)'
+    $('#timeToggle').setAttribute('aria-label',$('#timeToggle').title)
+    $('#previewTime').textContent=daylight===null?'':skyNames[lighting()]
+    $('#perspective span').textContent=s.third?'第三人称':'第一人称'
+    $('#perspective').setAttribute('aria-pressed',String(s.third))
     $('#mission').textContent=s.done?'查看三日纪念册':current()[3]
     $('#chapter').textContent=s.done?'自由探索':'第'+'一二三'[s.day]+'天 · '+days[s.day]
     $('#stats').innerHTML=labels.map(([i,text,color],j)=>
@@ -159,21 +176,40 @@ async function main(){
     $('#loading small').textContent=text
     $('#loading i').style.setProperty('--loaded',fraction*100+'%')
     await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)))
-  })
+  },s.quality!==false)
   const held=new Set()
-  const entries=()=>Object.entries(rooms[s.room]?.spots||spots)
+  const outdoorSpots=Object.entries(spots)
+  const roomSpots=Object.fromEntries(Object.entries(rooms).map(([key,room])=>[key,Object.entries(room.spots)]))
+  const entries=()=>roomSpots[s.room]||outdoorSpots
   const spot=key=>rooms[s.room]?.spots[key]||spots[key]
-  const district=()=>s.room?zone(spots[s.room].x):zone(s.x,s.z)
-  const place=()=>rooms[s.room]?.name||places[district()][0]
+  const district=()=>s.room?zone(spots[s.room].x,spots[s.room].z):zone(s.x,s.z)
+  const place=()=>s.room?roomName(s.room,s.x,s.z,s.level):places[district()][0]
+  const venue=()=>!s.room&&({0:'dorm',3:'hall',4:'books',6:'office',7:'school',13:'jinhe'})[district()]
   const exists=o=>!o.item||(!has(o.item)&&!flagged(o.item+'-given'))
+  const sameRoom=o=>!s.room||place()===roomName(s.room,o.x,o.z,o.level)
   const distance=o=>Math.hypot(o.x-s.x,o.z-s.z)
-  let time=3,prior=0,aim=null,hover=null,step=0,bob=0,stick=null,drag=null
+  let time=3,prior=0,aim=null,hover=null,step=0,bob=0,stick=null,drag=null,guide=null
   const nearBtn=$('#action'),marker=$('#marker'),tip=$('#tip')
+  const flight=birdView(stage,app,{freeze:cancelWalk,walk:drawGame,select:arrive,toast})
+  const navigate=navigatorFor(app.solids(null))
+  function arrive(i){
+    const [name,,...pose]=places[i]
+    if(dialog.open)close()
+    teleport(...pose)
+    toast('已到达 · '+name,1100)
+  }
+  function fly(){
+    if(dialog.open)close()
+    toast('')
+    flight.open(s.room?spots[s.room]:s,lighting())
+    drawGame()
+  }
   function nearest(){
     let min=Infinity,found=null
     for(const [key,o] of entries()){
       const d=distance(o)
       if(!exists(o)||d>(o.radius||2.8))continue
+      if(!sameRoom(o))continue
       const alignment=(Math.sin(s.yaw)*(o.x-s.x)-Math.cos(s.yaw)*(o.z-s.z))/(d||1)
       const cost=d-alignment*.85
       if(cost<min){found=key;min=cost}
@@ -181,34 +217,119 @@ async function main(){
     return found
   }
   function cancelWalk(){
-    held.clear();aim=null;stick=null;drag=null;bob=0
+    if(guide)save()
+    held.clear();aim=null;stick=null;drag=null;bob=0;guide=null
     $('#touchpad').hidden=true
   }
-  function teleport(x,z=17,yaw=0,pitch=.08,room=null){
+  function tour(){
+    if(guide)return cancelWalk()
+    if(dialog.open)close()
+    teleport(...places[5].slice(2))
+    hideHints()
+    guide={index:0,stuck:0}
+  }
+  function walkToTask(){
+    if(guide)return cancelWalk()
+    if(s.done)return summary()
+    if(dialog.open)close()
+    if(s.room===current()[2])return indoorWalk()
+    if(s.room)leaveRoom()
+    walkOutside(current()[2])
+  }
+  function walkOutside(key){
+    const goal=spots[key]
+    cancelWalk();hideHints()
+    if(distance(goal)<(goal.radius||2.5))return rooms[key]?.views?walkThrough(key):visit(key)
+    guide={key,goal,stuck:0}
+  }
+  function walkThrough(key){
+    enterRoom(key,'entry')
+    indoorWalk()
+  }
+  function follow(dt){
+    const goal=guide.goal,turn=goal&&navigate(s,goal)
+    if(goal&&!turn){
+      cancelWalk();toast('请移到开阔处再试，或按 Q 直达任务。');return
+    }
+    const [x,z,yaw,pitch]=goal?[turn.x,turn.z,Math.atan2(turn.x-s.x,s.z-turn.z),.041]:(guide.lesson||approach)[guide.index]
+    const dx=x-s.x,dz=z-s.z,d=Math.hypot(dx,dz)
+    const speed=guide.lesson?2.37:goal?turn.metres<8?4.8:8.69:guide.index<6?5.4:guide.index>15?4.31:9.2
+    const r=Math.min(speed*dt,d)/(d||1)
+    const nx=s.x+r*dx,nz=s.z+r*dz
+    const delta=yaw-s.yaw
+    s.yaw+=Math.atan2(Math.sin(delta),Math.cos(delta))*Math.min(1,dt*(goal||guide.indoors?5.22:1.89))
+    const level=nextLevel(s,nx,nz)
+    const slope=guide.lesson&&d>.1?Math.atan2(floorAt(s.room,nx,nz,level)-floorAt(s.room,s.x,s.z,s.level),d*r):0
+    s.pitch+=(pitch+slope*.82-s.pitch)*Math.min(1,dt*4.36)
+    if(!free(nx,nz,level)){
+      guide.stuck+=dt
+      if(guide.stuck>.47){cancelWalk();toast('前方有障碍，请稍微挪开后再试。')}
+      return
+    }
+    s.x=nx;s.z=nz;s.level=level;guide.stuck=0
+    if(goal){
+      if(!turn.final||d>.37)return
+      if(rooms[guide.key]?.views)return walkThrough(guide.key)
+      s.yaw=Math.atan2(goal.x-s.x,s.z-goal.z)
+      s.pitch=0
+      cancelWalk();save();toast('到达'+goal.name+'　·　按 E 互动')
+    }else if(d<=speed*dt&&++guide.index===(guide.lesson||approach).length){
+      if(guide.lesson){
+        if(guide.exit)return leaveRoom()
+        const target=rooms[s.room].spots[guide.key||s.room]
+        s.yaw=Math.atan2(target.x-s.x,s.z-target.z)
+        s.pitch=Math.atan2((target.y??1.57)-1.68,distance(target))
+        guide=null;save();toast('到达'+target.name+'　·　按 E 互动');return
+      }
+      guide=null;save();toast('到达国旗台　·　走近分班榜查看班级')
+    }
+  }
+  function teleport(x,z=17,yaw=0,pitch=.08,room=null,level=0){
     cancelWalk()
-    Object.assign(s,{x,z,yaw,pitch,room})
+    Object.assign(s,{x,z,yaw,pitch,room,level})
     hover=null
     drawGame();save()
   }
-  function enterRoom(key){
-    teleport(0,3.49,0,-.06,key)
+  function enterRoom(key,view=rooms[key].views.foyer?'foyer':'entry'){
+    if(dialog.open)close()
+    const [,x,z,yaw,pitch,level]=rooms[key].views[view]
+    teleport(x,z,yaw,pitch,key,level)
     play(72,.24)
+  }
+  function indoorWalk(key=s.room){
+    if(dialog.open)close()
+    if(guide)return cancelWalk()
+    const room=rooms[s.room],exit=key==='exit',o=room.spots[key]
+    if(!exit&&sameRoom(o)&&distance(o)<(o.radius||2.3))return visit(key)
+    const lesson=insidePath(room,s,exit?room.views.entry.slice(1,3):o.stand,free,exit?0:o.level)
+    if(!lesson)return toast('请挪到过道上再试，也可按 M 选地点。')
+    cancelWalk();guide={key,lesson,index:0,stuck:0,indoors:true,exit}
   }
   function leaveRoom(){
     if(!s.room)return
     const o=spots[s.room]
-    teleport(o.x,o.z+4,Math.PI,0)
+    teleport(...outside(o,4),o.west?-Math.PI/2:Math.PI,0)
     play(67,.24)
   }
   function go(key){
+    guide=null
     if(dialog.open)close()
     if(s.room&&!Object.hasOwn(rooms[s.room].spots,key))leaveRoom()
     const o=spot(key)
     if(!o||!exists(o))return
     hideHints()
+    if(s.room&&o.stand){
+      const [x,z]=o.stand
+      if(free(x,z,o.level||0))teleport(x,z,Math.atan2(o.x-x,z-o.z),Math.atan2((o.y??1.57)-1.68,Math.hypot(o.x-x,o.z-z)),s.room,o.level)
+      return visit(key)
+    }
+    if(!s.room&&rooms[key])return enterRoom(key)
     if(!s.room&&distance(o)>24){
-      const offset=key==='entrance'?-5:rooms[key]?9:5
-      teleport(o.x,o.z+offset,offset<0?Math.PI:0,0)
+      for(const offset of key==='entrance'?[6,-6]:[5,3.1,-4.25]){
+        if(free(o.x,o.z+offset)){
+          teleport(o.x,o.z+offset,offset<0?Math.PI:0,0);break
+        }
+      }
     }
     if(distance(o)<(o.radius||2.65))return visit(key)
     aim={x:o.x,z:o.z,key,blocked:0}
@@ -216,17 +337,12 @@ async function main(){
   function mission(){
     if(s.done)return summary()
     const key=current()[2]
-    if(rooms[key]&&s.room!==key)enterRoom(key)
+    if(rooms[key]&&s.room!==key)enterRoom(key,key==='school'?'seat':'foyer')
     go(key)
   }
-  function free(x,z){
-    if(s.room){
-      if(Math.abs(x)>4.11||z>4.65||z< -4.61)return false
-    }else if(Math.abs(x)>141||z>74.2||(z>47.6&&z<54.9&&Math.abs(x)>8.2)||(z>=54.9&&Math.abs(x)>16)||
-      groundHeight(x,z)===null)return false
-    for(const [x0,z0,x1,z1] of app.solids(s.room)){
-      if(x>x0-.3&&x<x1+.3&&z>z0-.3&&z<z1+.3)return false
-    }
+  function free(x,z,level=s.level){
+    if(s.room?!inRoom(s.room,x,z,level):groundHeight(x,z)===null)return false
+    for(const r of app.solids(s.room,level))if(x>r[0]-.3&&x<r[2]+.3&&z>r[1]-.3&&z<r[3]+.3)return false
     for(const [,o] of entries()){
       if(o.id&&Math.hypot(x-o.x,z-o.z)<.62)return false
     }
@@ -237,7 +353,8 @@ async function main(){
     let side=Number(held.has('d'))-Number(held.has('a'))
     const turn=Number(held.has('arrowright'))-Number(held.has('arrowleft'))
     if(stick){forward=-stick.dy;side=stick.dx}
-    if(side||forward||turn)aim=null
+    if(side||forward||turn){if(guide)save();aim=null;guide=null}
+    if(guide)return follow(dt)
     s.yaw+=turn*dt*1.93
     let dx=side*Math.cos(s.yaw)+forward*Math.sin(s.yaw)
     let dz=side*Math.sin(s.yaw)-forward*Math.cos(s.yaw)
@@ -255,7 +372,7 @@ async function main(){
           const o=spot(key)
           for(const yaw of [0,Math.PI/2,-Math.PI/2,Math.PI]){
             const x=o.x-2.14*Math.sin(yaw),z=o.z+2.14*Math.cos(yaw)
-            if(free(x,z)){teleport(x,z,yaw,-.03,s.room);break}
+            if(free(x,z)){teleport(x,z,yaw,-.03,s.room,s.level);break}
           }
         }
         aim=null;bob=0
@@ -270,7 +387,17 @@ async function main(){
     const x=s.x+dx/len*stepSize,z=s.z+dz/len*stepSize
     const a=s.x,b=s.z
     if(free(x,s.z))s.x=x
-    if(free(s.x,z))s.z=z
+    const level=nextLevel(s,s.x,z)
+    if(free(s.x,z,level)){s.z=z;s.level=level}
+    if(!s.room&&dz<0&&Math.abs(s.x-spots.jinhe.x)<1.08&&s.z>=spots.jinhe.z&&s.z<spots.jinhe.z+.83)return enterRoom('jinhe')
+    if(s.room==='jinhe'&&!s.level&&s.z>19.59&&Math.abs(s.x)<1.04)return leaveRoom()
+    if(!s.room&&dz<0&&Math.abs(s.x-spots.school.x)<1.02&&s.z>=spots.school.z&&s.z<spots.school.z+.79)return enterRoom('school')
+    if(!s.room&&dx>0&&Math.abs(s.z-spots.office.z)<1.08&&s.x>spots.office.x-.74&&s.x<=spots.office.x)return enterRoom('office')
+    if(s.room==='office'&&s.x<.577&&Math.abs(s.z)<1.26)return leaveRoom()
+    if(s.room==='school'&&s.x< -5.982)return leaveRoom()
+    if(s.room==='hall'&&s.z>22.67&&Math.abs(s.x-1)<1.71||
+       s.room==='books'&&s.x< -19.81&&Math.abs(s.z+2.951)<1.453||
+       s.room==='dorm'&&s.z>8.523&&Math.abs(s.x+25.25)<1.79)return leaveRoom()
     const travelled=Math.hypot(s.x-a,s.z-b)
     if(aim)aim.blocked=travelled<stepSize*.24?aim.blocked+dt:0
     step+=travelled*(aim?1.8:3.5)
@@ -283,22 +410,37 @@ async function main(){
     return app.project(o.x,o.y||1.92,o.z)
   }
   function drawGame(){
-    app.render({...s,phase:current()[1],time,bob})
+    if(flight.active)return flight.draw(s,time)
+    app.render({...s,phase:lighting(),time,bob})
     const near=nearest(),key=current()[2],o=spot(key)
     const value=place()
+    const walk=$('#promenade')
+    const indoors=!!s.room
+    const nearby=venue()
+    walk.hidden=!guide&&!indoors&&!nearby&&district()!==5
+    const label=guide?'停止导览':indoors?'去'+rooms[s.room].spots[s.room].name:nearby?'走进'+(nearby==='school'?'教学楼':nearby==='jinhe'?'红楼':spots[nearby].name):'步行入校'
+    if(walk.dataset.label!==label){
+      walk.dataset.label=label
+      walk.title=guide?'停止导览 (Esc)':indoors||nearby?label+' (G)':'从南门步行前往分班榜 (G)'
+      walk.classList.toggle('leading',!!guide)
+      walk.innerHTML=guide?'停止导览　×':label+' '+icon('arrow')
+    }
     if($('#place span').textContent!==value)$('#place span').textContent=value
     $('#leave').hidden=!s.room
+    $('#perspective').hidden=!!s.room
     nearBtn.hidden=!near
     if(near&&nearBtn.lastElementChild.textContent!==spot(near).name)nearBtn.lastElementChild.textContent=spot(near).name
     const p=!s.done&&(!s.room||key===s.room)&&projection(o)
-    marker.hidden=s.done||s.room&&key!==s.room||distance(o)<1.4
+    marker.hidden=!!guide||indoors||s.done||distance(o)<1.4
     if(!marker.hidden){
-      const angle=Math.atan2(o.x-s.x,s.z-o.z)-s.yaw
-      const side=Math.sin(angle)>0?1:-1
-      const inside=p&&p.x>68&&p.x<innerWidth-68&&p.y>125&&p.y<innerHeight-105
-      marker.dataset.side=inside?'':side>0?'right':'left'
-      position(marker,inside?p:{x:side>0?innerWidth-72:72,y:innerHeight*.51})
-      const text=o.name+'　'+Math.round(distance(o))+' m'
+      const step=!s.room&&distance(o)>5?navigate(s,o):null
+      const at=step||o
+      const angle=Math.atan2(at.x-s.x,s.z-at.z)-s.yaw
+      const inside=p&&(!step||step.final)&&p.x>82&&p.x<innerWidth-82&&p.y>138&&p.y<innerHeight-112
+      marker.dataset.side=inside?'':'bearing'
+      if(!inside)marker.style.setProperty('--bearing',angle+'rad')
+      position(marker,inside?p:{x:innerWidth*.5,y:innerWidth<800?Math.min(innerHeight*.45,167):75})
+      const text=(key==='school'&&!s.room?'中楼':o.name)+'　'+Math.round(step?.metres??distance(o))+' m'
       if(marker.lastElementChild.textContent!==text)marker.lastElementChild.textContent=text
     }
     const point=hover&&projection(spot(hover))
@@ -314,7 +456,8 @@ async function main(){
       prior=now
       if(!dialog.open){
         if(!s.still)time+=dt
-        move(dt);drawGame();music(now)
+        if(!flight.active)move(dt)
+        drawGame();music(now)
       }
     }
     requestAnimationFrame(loop)
@@ -374,6 +517,7 @@ async function main(){
     choices(['继续探索',close])
   }
   function advance(message,delta,item){
+    daylight=null
     const [clock,,,title]=current()
     if(item)receive(item)
     const change=stats(delta)
@@ -383,24 +527,43 @@ async function main(){
     drawGame()
     panel('完成　/　'+title,'下一个安排',
       '<p>'+message+'</p><div class="muted">'+change+'</div>'+
-      '<div class="box"><strong>'+current()[0]+'　'+current()[3]+'</strong><p>'+places[zone(spots[current()[2]].x)][0]+' · '+spots[current()[2]].name+'</p></div>')
+      '<div class="box"><strong>'+current()[0]+'　'+current()[3]+'</strong><p>'+places[zone(spots[current()[2]].x,spots[current()[2]].z)][0]+' · '+spots[current()[2]].name+'</p></div>')
     choices(['现在前往',mission],['先自由逛逛',close,'点击任务即可继续'])
   }
   function tourMap(){
-    panel('太原 · 清徐 · 徐沟镇','校园地图','<p class="muted">点击地点快速到达，也可以沿着校园小路步行。路线为游戏示意。</p><div class="destinations"></div><div class="links"></div>',true)
+    panel('太原 · 清徐 · 徐沟镇','校园地图','<button id="fly" class="primary">鸟瞰全校　·　旋转与缩放</button><p class="muted">点击下方按钮进入室内。选择编号地点可在室外看建筑全貌。</p><div class="links"></div><div class="destinations"></div>',true)
+    $('#fly').onclick=fly
+    $('#fly').after(button('从南门步行到分班榜',tour,'primary stroll'))
+    if(!s.done)$('#fly').after(button('步行前往当前任务',walkToTask,'primary stroll'))
     const z=district()
-    for(const [i,[name,desc,...pose]] of places.entries()){
-      const b=button(name,()=>{
-        close();teleport(...pose);toast('已到达 · '+name,1100)
-      },'destination'+(i===z?' active':''))
+    if(s.room){
+      $('#fly').after(button('沿过道步行出楼',()=>indoorWalk('exit'),'primary stroll'))
+      for(const [view,[title]] of Object.entries(rooms[s.room].views))
+        $('.links').append(button(title,()=>enterRoom(s.room,view),''))
+    }
+    if(z===5||z===2||s.room){
+      for(const key of ['hall','dorm','books'])if(s.room!==key)
+        $('.links').append(button('走进'+spots[key].name,()=>enterRoom(key),''))
+    }
+    for(const [key,title] of [['school','教学楼'],['jinhe','红楼'],['office','办公楼']])if(s.room!==key)
+      $('.links').append(button('走进'+title,()=>enterRoom(key,'entry'),''))
+    if(!s.room&&z===10)$('.links').append(button('艺术馆西路口',()=>{close();teleport(79.77,-54,-3.044,-.041)},''))
+    if(!s.room&&z===1)$('.links').append(button('从球门后看主席台',()=>{close();teleport(-128,-111,.019,.041)},''))
+    if((z===2||z===5)&&!s.room){
+      $('.links').append(button('看北侧雕塑',()=>{close();teleport(6,1,-.162,.262)},''),
+        button('看教学楼与国旗台',()=>arrive(2),''))
+    }
+    for(const [i,[name,desc]] of places.entries()){
+      const b=button(name,()=>arrive(i),'destination'+(i===z?' active':''))
       const number=document.createElement('i')
-      number.textContent='0'+(i+1)
+      number.textContent=String(i+1).padStart(2,'0')
       b.prepend(number)
       const sub=document.createElement('small');sub.textContent=desc;b.append(sub)
       if(i===z){const here=document.createElement('span');here.className='here';here.textContent='当前';b.append(here)}
       $('.destinations').append(b)
     }
     for(const [key,o] of entries()){
+      if(!s.room&&(key==='office'||key==='jinhe'))continue
       if((s.room||zone(o.x,o.z)===z)&&exists(o))$('.links').append(button(o.name,()=>go(key),''))
     }
     choices([s.done?'查看纪念册':'前往任务　·　'+current()[3],mission])
@@ -463,10 +626,15 @@ async function main(){
     x.fillStyle='#283037';x.font='bold '+Math.round(width*.022)+'px Microsoft YaHei, sans-serif'
     x.fillText('徐中时光　·　'+place(),width*.03,height+width*.043)
     x.fillStyle='#876f45';x.textAlign='right';x.font=Math.round(width*.021)+'px monospace'
-    x.fillText('2026.09.0'+(s.day+1)+'   '+current()[0],width*.966,height+width*.043)
+    x.fillText('2026.09.0'+(s.day+1)+'   '+(daylight===null?current()[0]:skyNames[lighting()]),width*.966,height+width*.043)
     panel('我的书包　/　相机','校园纪念照','',true)
     pic.className='snapshot';body.append(pic)
-    choices(['保存到本机',()=>download(pic,place())],['回到校园',close,'换个地点，再拍一张'])
+    choices(['保存到本机',()=>download(pic,place())],['保存无边框原图',()=>{
+      const original=document.createElement('canvas')
+      original.width=width;original.height=height
+      original.getContext('2d').drawImage(pic,0,0)
+      download(original,place()+'-'+skyNames[lighting()])
+    },'不带日期和文字'],['回到校园',close,'换个地点，再拍一张'])
   }
   const lessons={
     class:[
@@ -631,7 +799,7 @@ async function main(){
     })
     dispose=()=>clearTimeout(timeout)
   }
-  function paint(readonly=false){
+  function paint(readonly=false,practice=false){
     let [theme=0,palette=0]=s.art
     panel('美术社　/　海报设计',readonly?'我的招新海报':'给社团设计一张海报',
       '<canvas class="snapshot" width="900" height="560" aria-label="海报预览"></canvas><div class="links"></div>')
@@ -676,15 +844,47 @@ async function main(){
     if(!readonly){
       $('.links').append(button('换个主题',()=>{theme=(theme+1)%3;draw()},''),
         button('更换配色',()=>{palette=(palette+1)%3;draw()},''))
-      choices(['完成海报',()=>{
+      if(practice)choices(['保存练习稿',()=>download(canvas,themes[theme])],['回到美术教室',close])
+      else choices(['完成海报',()=>{
         s.art=[theme,palette]
         advance('为社团设计了《'+themes[theme]+'》，可以在书包里翻看。',[-18,4,5],'art')
       }])
     }else choices(['保存海报',()=>download(canvas,themes[theme])],['回到书包',bag,'查看其他纪念品'])
   }
+  const notes=[60,62,64,67,69],songs=[[0,1,2,3],[2,3,4,3,2],[3,2,1,2,0]]
+  function listening(){
+    panel('图书馆　/　视听阅览','放学铃 · 试听',
+      '<p>这段旋律来自学校音乐社的排练。戴上耳机，跟着亮起的音符听一遍。</p><div class="chalk"><small>第一段</small><div class="notes"></div></div>')
+    let i=0,timer=null
+    function show(){
+      const line=Math.floor(i/5)
+      $('.chalk small').textContent='第 '+(line+1)+' / 3 小节'
+      $('.notes').innerHTML=songs[line].map((n,k)=>'<b class="'+(k===i%5?'now':'')+'">'+(n+1)+'</b>').join('')
+    }
+    function tick(){
+      if(i===15){
+        clearInterval(timer);timer=null
+        $('.chalk small').textContent='试听结束'
+        toggle.textContent='再听一次';i=0;return
+      }
+      show()
+      const n=songs[Math.floor(i/5)][i%5]
+      if(n!==undefined)play(notes[n],.76,0,.341)
+      i++
+    }
+    show()
+    choices([s.sound?'开始试听':'开启声音并试听',()=>{
+      if(timer){clearInterval(timer);timer=null;toggle.textContent='继续试听';return}
+      if(!s.sound){s.sound=true;audioStart();if(volume)volume.gain.value=.36;save();hud()}
+      if(!audio){toggle.textContent='当前设备不支持音频';return}
+      toggle.textContent='暂停试听'
+      timer=setInterval(tick,416);tick()
+    }],['放回耳机',close])
+    const toggle=$('.stack button span')
+    dispose=()=>clearInterval(timer)
+  }
   function recital(){
-    const names=['哆','来','咪','嗦','啦'],notes=[60,62,64,67,69]
-    const songs=[[0,1,2,3],[2,3,4,3,2],[3,2,1,2,0]]
+    const names=['哆','来','咪','嗦','啦']
     let verse=0,idx=0,miss=0
     panel('社团展演　/　音乐教室','弹一段放学铃',
       '<p>按谱面顺序点琴键，或按键盘 1 到 5。点错了可以继续。</p><div class="chalk"></div><div class="piano"></div>')
@@ -738,6 +938,7 @@ async function main(){
     }
     listLog()
     choices([end?'收好三天的纪念册':'睡一觉，迎接明天',()=>{
+      daylight=null
       if(end){
         s.done=true;receive('star')
         save();hud();chime();summary()
@@ -759,7 +960,7 @@ async function main(){
     schedule[s.day].forEach(([clock,phase],i)=>{
       if(schedule[s.day][i-1]?.[1]===phase)return
       const timeButton=button(['清晨','日间','傍晚','入夜','夜晚'][phase]+' '+clock,()=>{
-        s.slot=i;save();hud();close();drawGame()
+        daylight=null;s.slot=i;save();hud();close();drawGame()
       },'')
       timeButton.setAttribute('aria-pressed',String(phase===current()[1]))
       $('.links').append(timeButton)
@@ -771,7 +972,7 @@ async function main(){
       case 'roll':
         panel('下沉广场　/　国旗下','新生分班榜',
           '<p>人群里有同学喊着「六班在这边！」你在第三张名单上找到了自己的名字。</p>'+
-          '<div class="box"><strong>高一（6）班　·　学号 26</strong><p>教学楼二层靠窗的座位，正好能看见广场的银杏树。</p></div>')
+          '<div class="box"><strong>高一（6）班　·　学号 26</strong><p>中楼西侧，二层靠窗的座位。从楼梯上去左转，沿外廊走到六班。</p><strong>住宿安排　1-302-1</strong><p>1 号公寓三层，302 室 1 号床。床位号已印在校园卡上。</p></div>')
         choices(['领取校园卡',()=>advance('找到了自己的班级，被分到高一（6）班。',[0,0,3],'card')])
         break
       case 'class': case 'science':case 'read':quiz(current()[4]);break
@@ -807,13 +1008,70 @@ async function main(){
   }
   function visit(key){
     cancelWalk();hideHints()
-    if(rooms[key]&&s.room!==key)return enterRoom(key)
+    if(rooms[key]&&s.room!==key)return enterRoom(key,'entry')
     if(!s.done&&current()[2]===key)return story()
     const o=spot(key)
     if(o.item&&exists(o)){
       return reward('发现了'+o.name,keepsakes[o.item][1],[0,1,2],o.item)
     }
     switch(key){
+      case 'directory':
+        panel('金河中学　/　一层门厅','红楼导览',
+          '<p>穿过门厅就是采光中庭。面向中庭右转，沿回廊走到东楼梯。上半层后在平台转身，就能走完另一段台阶。</p><p>一层西侧是阅览室，楼上南窗正对小操场。</p>')
+        choices(['步行去二层教室',()=>indoorWalk('jinhe')],['步行去书法教室',()=>indoorWalk('copybook')],
+          ['步行去三层生物教室',()=>indoorWalk('specimen')],['步行去四层计算机教室',()=>indoorWalk('terminal')])
+        break
+      case 'jinhe':
+      case 'specimen':
+      case 'terminal':{
+        const [title,question,answers,right,explain]={
+          jinhe:['黑板上的直角三角形','两条直角边分别长 3 和 4，斜边 AC 有多长？',['5','7','25'],0,'3² + 4² = 25，取正平方根得到 5。'],
+          specimen:['调一调显微镜','目镜上写着 10×，物镜上写着 40×。这时放大了多少倍？',['40 倍','50 倍','400 倍'],2,'目镜和物镜的放大倍数相乘，10 × 40 = 400。'],
+          terminal:['屏幕上的正方形','向前走 60 步，右转 90°。重复四次之后，离起点有多远？',['60 步','0 步','240 步'],1,'四段路一共 240 步，正好沿正方形走了一圈，回到起点。']
+        }[key]
+        panel(place(),title,'<div class="chalk"><p>'+question+'</p></div>')
+        choices(...answers.map((a,i)=>[a,()=>{
+          if(i!==right){
+            panel(place(),'再想一想','<p>'+question+'</p>')
+            choices(['再试一次',()=>visit(key)],['继续探索',close])
+            return
+          }
+          const done=once(key)
+          use(key);reward('答对了',explain,[0,done?0:2,0])
+        }]))
+        break
+      }
+      case 'copybook':{
+        panel('红楼二层　/　书法教室','临一遍「永」字','<p>按住鼠标或用手指在米字格里写字。</p><canvas class="snapshot" width="560" height="560" style="touch-action:none;max-width:48vh" aria-label="练习永字的米字格"></canvas>')
+        const pad=$('.snapshot'),ctx=pad.getContext('2d')
+        function reset(){
+          ctx.lineCap='butt'
+          ctx.fillStyle='#fbf1dc';ctx.fillRect(0,0,560,560)
+          ctx.strokeStyle='#ce927b';ctx.lineWidth=2;ctx.strokeRect(18,18,524,524)
+          ctx.setLineDash([6,7]);ctx.beginPath()
+          for(const [x,y] of [[18,18],[18,280],[18,542],[280,18]]){
+            ctx.moveTo(x,y);ctx.lineTo(560-x,560-y)
+          }
+          ctx.stroke();ctx.setLineDash([])
+          ctx.font='452px STKaiti, KaiTi, serif';ctx.fillStyle='#d9cbb5'
+          ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('永',280,291)
+          ctx.lineCap='round';ctx.strokeStyle='#24221f'
+        }
+        function brush(e){
+          const r=pad.getBoundingClientRect()
+          return [(e.clientX-r.left)*560/r.width,(e.clientY-r.top)*560/r.height]
+        }
+        pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);ctx.beginPath();ctx.moveTo(...brush(e))}
+        pad.onpointermove=e=>{
+          if(!pad.hasPointerCapture(e.pointerId))return
+          const p=brush(e)
+          ctx.lineWidth=e.pointerType==='pen'?4+e.pressure*32:17
+          ctx.lineTo(...p);ctx.stroke();ctx.beginPath();ctx.moveTo(...p)
+        }
+        reset();choices(['重新蘸墨',reset],['收笔',close])
+        break
+      }
+      case 'overlook':return postcard()
       case 'bulletin':
         panel('高一（6）班　/　值日表','今天轮到哪一组？',
           '<p>黑板擦旁边贴了张字条，「最后走的同学，记得把讲台收拾好。」</p>')
@@ -821,8 +1079,37 @@ async function main(){
         else choices(['帮忙擦黑板',()=>{use('duty');reward('干干净净','一束阳光落在了黑板上。值日生把一颗糖塞进你手里。',[-5,0,4])},'体力 -5　心情 +4'])
         break
       case 'window':return postcard()
-      case 'archive':
-        panel('借阅室　/　校史书架','从金河书院到徐中',
+      case 'office':
+        panel('办公楼二层　/　荣誉廊','玻璃柜里的奖杯','<p>奖杯映着走廊的灯光。底座旁夹着一张旧纸条，上面写着「接力不用回头看，听见我的声音就伸手」。</p>')
+        choices(['去教师办公室',()=>indoorWalk('planner')],['去教研室',()=>indoorWalk('seminar')],['去一层看校史',()=>indoorWalk('history')])
+        break
+      case 'planner':
+        panel('教师办公室　/　备课本','写在页边的问题','<p>「如果把摆线从 36 厘米换成 81 厘米，往返一次要多久？」旁边画了两段长短不同的线。中楼物理教室里摆着这组实验。</p>')
+        choices(['去物理教室',()=>enterRoom('school','physics')],['合上备课本',close])
+        break
+      case 'seminar':
+        panel('教研室　/　校园速写','画面里的对称轴','<p>投影上画着双钟塔和校门前的大路。试试以楼顶校徽为中心，让两座钟塔和画面边缘的距离相等。</p>')
+        choices(['去楼前取景',()=>arrive(6)],['去美术教室',()=>enterRoom('school','studio')],['留在教研室',close])
+        break
+      case 'easel':return paint(false,true)
+      case 'pendulum':
+        panel('物理教室　/　单摆演示','哪只摆球先回来？','<p>两只摆球从相同的小角度释放。左边的摆线长 36 厘米，右边长 81 厘米。哪只摆球先完成一次往返？</p>')
+        choices(['左边',()=>{const learned=once('swing');use('swing');reward('观察正确','短摆往返三次，长摆刚好往返两次。试着看它们什么时候再次同步。',[0,learned?0:2,0])}],
+          ['右边',()=>reward('再观察一下','小角度摆动时，摆线越长，往返一次的时间越长。',[0,0,0])])
+        break
+      case 'globe':
+        panel('中楼二层　/　地理教室','倾斜的地轴','<p>地球仪的转轴是倾斜的。北半球的夏季，太阳在太原的正午高度更高，还是更低？</p>')
+        choices(['更高',()=>{const learned=once('globe');use('globe');reward('夏日的影子','正午的太阳升得更高，旗杆的影子会更短。',[0,learned?0:2,0])}],['更低',()=>reward('再看一眼地球仪','夏季北半球朝向太阳倾斜，正午太阳高度会升高。',[0,0,0])])
+        break
+      case 'catalog':
+        panel('图书馆　/　电子检索台','馆藏定位',
+          '<p>从阅览区往西，沿着书架端头的编号找书。选择一个条目就能步行到书架旁。</p>')
+        choices(['01　徐中校史',()=>indoorWalk('archive'),'校史资料　·　可阅览'],
+          ['09　登鹳雀楼',()=>indoorWalk('poem'),'古典诗词　·　可阅览'],['退出检索',close])
+        break
+      case 'listening':return listening()
+      case 'history':case 'archive':
+        panel(key==='history'?'办公楼一层　/　校史展廊':'借阅室　/　校史书架','从金河书院到徐中',
           '<p>翻开校史，几行年份映入眼帘。</p><div class="box"><p>1862 年　金河书院创立</p><p>1946 年　徐沟中学创办</p><p>2002 年　学校迁建新校园</p></div>')
         choices([flagged('history')?'合上书':'记下这三个年份',()=>{
           if(flagged('history'))return close()
@@ -901,8 +1188,8 @@ async function main(){
   function settings(){
     panel('徐中时光　/　游戏设置','校园生活指南',
       '<p>拖动转头，点地面行走，走近后点击人物或入口互动。左下角任务可以直接前往。手机上可在左下区域拖动行走，右侧拖动转头。</p>'+
-      '<div class="box"><p>WASD 移动　·　← → 转头　·　Shift 加速<br>E 互动　·　Q 前往任务　·　M 地图<br>B 书包　·　P 拍照　·　V 声音　·　Esc 返回</p></div>'+
-      '<div class="links"></div><p class="muted">山西省太原市清徐县徐沟镇<br>以徐沟中学为灵感的非官方作品，人物、课表、建筑和路线均为艺术创作。'+(saved?'进度保存在本浏览器。':'当前无法写入浏览器存档。')+'</p>')
+      '<div class="box"><p>WASD 移动　·　← → 转头　·　Shift 加速<br>C 室外切换人称　·　G 自动带路　·　X 步行出楼<br>R 步行去任务点　·　Q 直达任务　·　E 互动<br>M 地图　·　F 鸟瞰　·　T 切换光照<br>B 书包　·　P 拍照　·　V 声音　·　Esc 返回</p><p>红楼是金河中学教学楼，南门面向小操场，东楼梯连通四层。中楼入口在西翼南面，教师办公楼入口在双钟塔中央通廊东侧。按 M 可选择建筑和房间。</p><p>按 T 可预览五种光照。鸟瞰时拖动旋转，滚轮或双指缩放。点地面聚焦，点地名到达。H 隐藏地名，P 保存全景。</p></div>'+
+      '<div class="links"></div><p>在地图上选红楼、办公楼、中楼、公寓、餐厅或图书馆的编号地点，按 G 从楼外步行到室内。按 X 走回门口，Esc 可停止带路或直接离开。</p><p class="muted">山西省太原市清徐县徐沟镇<br>参照校园图集、航拍和 2024 级报到图制作。室内布局、展品与陈设为模拟设计，人物与剧情虚构。本作品为非官方模拟。'+(saved?'进度保存在本浏览器。':'当前无法写入浏览器存档。')+'</p>')
     $('.links').append(button(s.sound?'关闭声音':'开启声音',()=>{toggleAudio();settings()},''),
       button(s.still?'恢复场景动画':'减少场景动画',()=>{s.still=!s.still;save();settings()},''),
       button(document.fullscreenElement?'退出全屏':'进入全屏',async()=>{
@@ -912,13 +1199,17 @@ async function main(){
           settings()
         } catch { $('.muted').textContent='当前浏览器不支持全屏，可以用系统的全屏快捷键。' }
       },''),button('重新入学',confirmReset,''))
+    if(app.enhanced)$('.links').prepend(button(s.quality===false?'开启接触阴影':'切换流畅画面',()=>{
+      s.quality=s.quality===false;save();drawGame();settings()
+    },''))
     choices(['回到校园',close])
   }
   function confirmReset(){
     panel('徐中时光　/　重新入学','重新开始第一天？','<p>本机的进度、背包、画作和校园日记都会被清空。已下载的照片会保留。</p>')
     choices(['保留进度',close],['清空存档并重新入学',()=>{
-      s={...fresh(),sound:s.sound,still:s.still}
-      teleport(...places[2].slice(2));hud();close();$('#bag').classList.remove('new')
+      daylight=null
+      s={...fresh(),sound:s.sound,still:s.still,quality:s.quality,third:s.third}
+      teleport(...places[5].slice(2));hud();close();$('#bag').classList.remove('new')
       $('#hints').style.opacity=1
     },'此操作无法撤销'])
   }
@@ -927,6 +1218,7 @@ async function main(){
     let hit=null,best=Infinity
     for(const [key,o] of entries()){
       if(!exists(o)||distance(o)>43)continue
+      if(!sameRoom(o))continue
       const top=projection(o),low=app.project(o.x,.08,o.z)
       if(!top)continue
       const h=(low?.y||innerHeight)-top.y
@@ -940,14 +1232,17 @@ async function main(){
   }
   stage.onpointerdown=e=>{
     if(e.button!==0)return
+    if(flight.pointer(e))return
     stage.focus({preventScroll:true})
     stage.setPointerCapture(e.pointerId)
     const data={x:e.clientX,y:e.clientY,id:e.pointerId,dx:0,dy:0}
-    aim=null;hideHints()
+    if(guide)save()
+    aim=null;guide=null;hideHints()
     if(e.pointerType==='touch'&&e.clientX<innerWidth*.38&&e.clientY>innerHeight*.49&&!stick)stick=data
     else drag=data
   }
   stage.onpointermove=e=>{
+    if(flight.pointer(e))return
     const {clientX:x,clientY:y,pointerId:id}=e
     if(stick?.id===id){
       const dx=x-stick.x,dy=y-stick.y,len=Math.hypot(dx,dy)
@@ -968,6 +1263,7 @@ async function main(){
     }
   }
   stage.onpointerup=e=>{
+    if(flight.pointer(e))return
     const p=stick?.id===e.pointerId?stick:drag?.id===e.pointerId?drag:null
     if(!p)return
     if(p===stick){stick=null;$('#touchpad').hidden=true}
@@ -979,7 +1275,7 @@ async function main(){
       if(pt)aim={x:pt.x,z:pt.z,blocked:0}
     }
   }
-  stage.onpointercancel=cancelWalk
+  stage.onpointercancel=e=>{if(!flight.pointer(e))cancelWalk()}
   stage.onpointerleave=()=>hover=null
   // A fast two-finger turn can suppress the next synthetic click in Chromium.
   $('#hud').addEventListener('touchend',e=>{
@@ -989,6 +1285,9 @@ async function main(){
     btn.click()
   },{passive:false})
   $('#camera').onclick=postcard
+  $('#timeToggle').onclick=changeLight
+  $('#vista').onclick=fly
+  $('#promenade').onclick=()=>guide?cancelWalk():s.room?indoorWalk():venue()?walkOutside(venue()):tour()
   marker.onclick=mission
   $('#action').onclick=()=>{const key=nearest();if(key)visit(key)}
   $('#close').onclick=close
@@ -999,12 +1298,22 @@ async function main(){
   $('#settings').onclick=settings
   $('#profile').onclick=$('#bag').onclick=bag
   $('#sound').onclick=toggleAudio
+  $('#perspective').onclick=()=>{
+    if(s.room)return toast('室内使用第一人称，回到室外可切换视角',1500)
+    s.third=!s.third;save();hud();drawGame()
+  }
   const movement=['w','a','s','d','arrowleft','arrowright','arrowup','arrowdown','shift']
   window.addEventListener('pointerdown',audioStart)
   window.addEventListener('keydown',e=>{
     if(e.ctrlKey||e.metaKey||e.altKey)return
     audioStart()
     const key=e.key.toLowerCase()
+    if(flight.active){
+      if(!e.repeat||movement.includes(key)||key==='+'||key==='='||key==='-'){
+        if(flight.key(key))e.preventDefault()
+      }
+      return
+    }
     if(dialog.open) {
       if(!e.repeat&&modalKey?.(key))e.preventDefault()
       else if(e.repeat&&key===' ')e.preventDefault()
@@ -1014,7 +1323,9 @@ async function main(){
       held.add(key);e.preventDefault();hideHints();return
     }
     if(e.repeat)return
-    const fn={q:mission,m:tourMap,b:bag,p:postcard,v:toggleAudio,escape:s.room?leaveRoom:settings,e:()=>{
+    if(key==='x'&&rooms[s.room]?.views)return indoorWalk('exit')
+    if(key==='c'){$('#perspective').click();return}
+    const fn={q:mission,r:walkToTask,m:tourMap,t:changeLight,f:fly,g:()=>$('#promenade').click(),b:bag,p:postcard,v:toggleAudio,escape:guide?cancelWalk:s.room?leaveRoom:settings,e:()=>{
       const o=nearest()
       if(o)visit(o)
       else toast('走近人物或地点再互动，按 Q 可前往任务。',1600)
@@ -1023,13 +1334,13 @@ async function main(){
   })
   window.addEventListener('keyup',e=>held.delete(e.key.toLowerCase()))
   window.addEventListener('blur',cancelWalk)
-  window.addEventListener('resize',()=>{app.resize();drawGame()})
+  window.addEventListener('resize',()=>{app.resize();flight.resize();drawGame()})
   window.addEventListener('pagehide',save)
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden){save();cancelWalk();if(audio)audio.suspend()}
     else if(s.sound)audioStart()
   })
-  if(!free(s.x,s.z))teleport(...places[2].slice(2))
+  if(!free(s.x,s.z))teleport(...places[5].slice(2))
   hud();drawGame()
   requestAnimationFrame(()=>{
     $('#loading').remove()

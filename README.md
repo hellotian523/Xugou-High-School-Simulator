@@ -1,55 +1,52 @@
 # 徐中时光 · 徐沟中学 3D 校园模拟器
 
-## 最新版 V7
+**[下载最新版离线游戏](https://github.com/hellotian523/Xugou-High-School-Simulator/raw/refs/heads/main/index.html)** · [历史版本](https://github.com/hellotian523/Xugou-High-School-Simulator/tags) · [艺术馆路口](preview/art-crossing.png)
 
-**[下载 V7 离线游戏](https://raw.githubusercontent.com/hellotian523/Xugou-High-School-Simulator/main/v7/index.html)** · [操作与建模说明](v7/README.md) · [艺术馆路口](v7/preview/art-crossing.png) · [金河中学红楼](v7/preview/south.png)
+下载单个 `index.html`，或解压仓库后打开根目录的 [index.html](index.html)。使用支持 WebGL 2 的 Chrome 或 Edge，建议开启硬件加速。游戏可离线运行，无需安装 Blender。进度保存在本地浏览器中，换浏览器或移动网页后可能读不到原存档。
 
-将文件保存为 `index.html`，用支持 WebGL 2 的 Chrome 或 Edge 打开。也可以下载整个仓库，解压后打开 `v7/index.html`。各版存档独立，继续原进度时请沿用原来的浏览器和文件路径。
+![徐沟中学教学楼与国旗台](preview/teaching.png)
 
-![徐沟中学教学楼与国旗台](v7/preview/teaching.png)
+`main` 根目录只维护最新版。需要旧版时，在 GitHub 的 Tags 页面选择对应标签，下载该版本根目录的 `index.html`。V3 和 V5 的导览视频使用 Git LFS，游玩无需下载视频。
 
-根目录保留初版，`v2` 至 `v7` 分别保存后续版本。各版本共用 `assets` 目录。V3 和 V5 的演示视频使用 Git LFS，游戏本身无需下载视频。
+## V7 · 金河中学红楼
 
-## 初版说明
+[小操场看红楼](preview/south.png) · [空中俯瞰](preview/roof.png) · [采光中庭](preview/atrium.png) · [二层教室](preview/class.png) · [四层南窗](preview/field.png)
 
-双击 [index.html](index.html)，用开启硬件加速、支持 WebGL 2 的 Chrome 或 Edge 打开。天空、材质、模型生成代码和声音都在这个文件里。游玩无需安装软件包、启动服务器或联网。初次打开会生成校园并准备光影。
+## 从小操场走进红楼
 
-你是高一（6）班的新同学。面向教学楼，走到国旗下的分班榜领取校园卡。也可以点左下角任务，直接前往。想从校门步行入校时，按 `M` 选择“双钟楼校门”，再向前走。
+按 **M** 选 **14 金河中学 · 红楼**。从小操场朝楼顶的「金河中学」四个字走，穿过两侧有竖牌的南门。也可以按 **G** 跟随导览，或在地图上选「走进红楼」直接进入一层门厅。**07 教师办公楼** 是南校门对面的双钟塔楼，**08 中楼** 保留了徐中教学区的课程和教室。
 
-实机画面　[下沉广场](preview/campus.png) · [双钟楼校门](preview/gate.png) · [教室](preview/classroom.png) · [田径场](preview/track.png) · [傍晚灯光](preview/evening.png)
+进入红楼后，向左看楼层索引，靠近后按 **E** 可选一条带路路线。穿过门厅，面向中庭右转能找到东楼梯。每上半层都需要在平台折返。**M** 可选择楼内视角或互动点，**X** 沿楼梯走回南门，**Esc** 先停止带路，再按可直接离开。
 
-## 操作
+| 楼层 | 开放空间与互动 |
+| --- | --- |
+| 一层 | [门厅](preview/lobby.png)、中庭、[阅览室](preview/west.png)和普通教室。门厅导览牌可带你走到楼上的房间。 |
+| 二层 | [回廊](preview/corridor.png)、普通教室、[书法教室](preview/ink.png)。到黑板前试做几何题，在临帖台用鼠标或触屏写「永」字。 |
+| 三层 | 普通教室和[生物教室](preview/biology.png)。在讲台观察显微镜，计算放大倍数。 |
+| 四层 | 普通教室和[计算机教室](preview/it.png)。在教师机上看绘图题，走到南窗按 **E** 取景拍照。 |
 
-| 操作 | 电脑 | 触屏 |
-| --- | --- | --- |
-| 行走和转头 | WASD 移动，Shift 加速，拖动鼠标或用左右方向键转头 | 左下区域拖动行走，右侧拖动转头 |
-| 自动走近 | 点击地面、人物或门口 | 点按地面、人物或门口 |
-| 互动和进入房间 | 靠近后按 E | 点击金色互动按钮 |
-| 前往当前任务 | Q | 点击左下角任务或方向标 |
-| 地图、书包、拍照、声音 | M、B、P、V | 点击右上角对应图标 |
-| 关闭面板或回到室外 | Esc | 点击关闭或“回到室外” |
-| 体育课和运动会 | 黄线进入绿色区域时按空格，累计五次 | 点“迈步”，也可以选慢跑 |
+**WASD** 行走，拖动转头。触屏左下方拖动行走，右侧拖动转头。**F** 鸟瞰，**T** 预览光照，**P** 拍照，**C** 切换室外视角。**R** 步行去任务点，**Q** 直达任务，**B** 查看书包和日记。
 
-游戏按完成活动推进时间。三天共 19 个安排，包含课堂答题、选午饭、节奏跑、图书配对、社团海报和校园展演。课余可以找小橘、帮同学归还书签和水壶。完成三天后，打开左下角的纪念册，可切换时段继续漫游。
+## 还原依据和范围
 
-进度保存在当前浏览器的本地存储里。移动 HTML 文件、更换浏览器或清理浏览数据可能让原存档不可用。设置里的“重新入学”需再次确认，清空游戏存档后无法撤销。拍摄的明信片可另存到本机。声音默认关闭，设置里还可以减少场景动画。
+根据玩家对「红楼」的说明和[2024 级新生报到图](https://www.sohu.com/a/803279307_121123761)，金河教学楼位于游泳馆以南、金河小操场以北。[《美丽徐沟中学》约 2 分 27 秒](https://www.bilibili.com/video/BV1tT4y1M73B/?t=147)展示了围合楼体、平屋面和拱形采光顶。[约 2 分 30 秒](https://www.bilibili.com/video/BV1tT4y1M73B/?t=150)可以看到临操场的红墙、成组窗户、浅色框架、屋顶校名和旗台。
 
-## 校园参考与创作范围
+尺寸按影像估算。没有取得该楼实测平面图。门厅、楼梯位置、教室用途和陈设按游戏需要设计，开放区域包括四层回廊、八间房间和相关公共空间，部分门仅作布景。照片与航拍反映拍摄时的校园。人物、课程和剧情为虚构。
 
-这是以山西省太原市清徐县徐沟中学为灵感的非官方创作。校门、教学楼、雕塑和报到场景参考了[新生报到资料](https://www.sohu.com/a/803279307_121123761)和[校园报道](https://www.sohu.com/a/902370325_121430044)。校史题目参考了[学校简介](https://www.jiaoyubao.cn/school/s238696/about.html)及[校史与校训资料](https://bkso.baidu.com/item/%E6%B8%85%E5%BE%90%E5%8E%BF%E5%BE%90%E6%B2%9F%E4%B8%AD%E5%AD%A6/7533138?fromModule=lemma_inlink)。
+## 建模与复测
 
-建筑尺度、校园布局和室内陈设按游戏体验设计，未做实地测绘。校服人物均为原创简化模型，角色、班级、课程和故事均为虚构。地图仅供游戏内定位。
-
-## 构建与检查
-
-仅修改源码时需要 Node.js 和 npm。在本目录执行以下命令。构建程序拒绝覆盖已有文件，再次构建请使用新的输出名。
+- [Blender 源模型](modeling/jinhe.blend)含主体结构、楼板、窗洞、门厅、楼梯、栏杆和拱形顶。游戏加载[导出的 GLB](modeling/jinhe.glb)，在 [jinhe.js](jinhe.js) 中应用材质与校名，在 [jinhe-interior.js](jinhe-interior.js) 中布置室内家具和碰撞范围。
+- 项目内的 [blender-skills](https://github.com/EL4CTEO/blender-skills/tree/164b01d081a3a45920402b527c0dddb4b02a3b14) 采用 MIT 许可，位置为 `.agents/skills`。本次选用 blender-core、blender-environment-kits 和 blender-asset-qa。许可见[项目副本](.agents/blender-skills-LICENSE.txt)。
+- 使用带有 bpy 5.3.1 的 Python 3.13 环境。执行 `python modeling/jinhe.py candidate-model` 将模型写入全新的目录，执行 `python modeling/check.py` 可核对当前 modeling 目录中的源文件和导出文件。纹理坐标按材质的实际铺贴尺寸重复使用，相接构件保留独立顶点和隐蔽面。另做光照贴图烘焙时需展开独立的 UV。
+- 使用 Node.js 24、Chrome 和根目录下的 assets。在项目根目录运行以下命令。构建器会拒绝覆盖同名文件。
 
 ```powershell
 npm install
-node make.cjs preview.html
-node test.cjs preview.html
+node check-world.cjs
+node make.cjs candidate.html
+node test.cjs candidate.html
 ```
 
-检查脚本使用本机 Chrome。浏览器安装位置不同时，可通过环境变量 `CHROME` 指定可执行文件。设置 `CAMPUS_SCREENSHOTS` 为一个已有的空目录可记录检查画面。直接运行 `npm test` 会检查随附的 `index.html`。
+场景检查覆盖 181 条室内路线、176 条室外路线、楼梯中途恢复、道路和主席台。浏览器脚本在断网环境测试三天剧情、六处室内、门口通行、存档、截图、书法交互、视口和模拟触控。可用环境变量 CHROME 指定浏览器路径。
 
-实时渲染使用 [Three.js](https://github.com/mrdoob/three.js)（MIT）。枝叶贴图来自 Daniel Greenheck 的 [EZ Tree](https://github.com/dgreenheck/ez-tree)（[MIT 许可证](assets/EZ-Tree-LICENSE.txt)）。[白天天空](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky)、[黄昏天空](https://polyhaven.com/a/qwantani_dusk_2_puresky)、[广场石砖](https://polyhaven.com/a/square_concrete_pavers)、[红砖](https://polyhaven.com/a/red_brick_03)、[灰泥](https://polyhaven.com/a/plastered_wall_02)、[树皮](https://polyhaven.com/a/bark_brown_02)、[草地](https://polyhaven.com/a/aerial_grass_rock)及[木材](https://polyhaven.com/a/wood_table_001)来自 Poly Haven（CC0）。许可证随离线文件一同打包。
+Three.js 和 EZ Tree 使用 MIT 许可，Poly Haven 天空与材质使用 CC0，Natural Earth 数据属于公有领域。[素材说明](https://github.com/hellotian523/Xugou-High-School-Simulator/blob/v4/README.md)中列出了来源。
