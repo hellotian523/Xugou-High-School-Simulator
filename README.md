@@ -1,10 +1,12 @@
 # 徐中时光 · 徐沟中学 3D 校园模拟器
 
-![游戏截图 · 从西大街望向徐沟中学南校门，弧形门架后是双钟塔办公楼](preview/south-gate.png)
+[![从徐沟中学南校门进入游戏 · 点击在线游玩](preview/south-gate.png)](https://hellotian523.github.io/Xugou-High-School-Simulator/)
 
-**[下载离线游戏](https://github.com/hellotian523/Xugou-High-School-Simulator/raw/refs/heads/main/index.html)**　·　[Gitee 国内镜像](https://gitee.com/tian523/xugou-high-school-simulator)　·　[校园漫游](#校园漫游)　·　[操作指南](#操作指南)　·　[历史版本](https://github.com/hellotian523/Xugou-High-School-Simulator/tags)
+**[在线游玩](https://hellotian523.github.io/Xugou-High-School-Simulator/)**　·　[下载离线版](https://github.com/hellotian523/Xugou-High-School-Simulator/raw/refs/heads/main/index.html)　·　[Gitee 国内镜像](https://gitee.com/tian523/xugou-high-school-simulator)　·　[校园漫游](#校园漫游)　·　[操作指南](#操作指南)　·　[历史版本](https://github.com/hellotian523/Xugou-High-School-Simulator/tags)
 
-> 只需保存一个 `index.html` 文件。若点击后出现一页代码，按 **Ctrl + S** 另存为 `index.html`，确认文件名末尾没有 `.txt`。双击文件，用支持 WebGL 2 的 Chrome 或 Edge 打开，断网也能玩。
+> 点击校门图片即可在线游玩，首次加载约 14 MB。推荐使用支持 WebGL 2 的 Chrome 或 Edge。网页版和本地离线版的存档相互独立。
+>
+> 离线游玩只需保存一个 `index.html` 文件。若下载时出现一页代码，按 **Ctrl + S** 另存为 `index.html`，确认文件名末尾没有 `.txt`，双击打开即可。
 
 九月一日，早上 7 点 20 分。你站在西大街上，隔着马路看见校门上「徐沟中学」四个红字。穿过双钟塔下的通廊，一直走到国旗下。第三张分班榜上，有你的名字。
 
