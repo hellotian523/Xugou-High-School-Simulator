@@ -1,0 +1,204 @@
+// Run with Node and playwright-core on NODE_PATH. No dependencies are used by the game.
+const assert = require('node:assert/strict')
+const { chromium } = require('playwright-core')
+const { pathToFileURL } = require('node:url')
+const path = require('node:path')
+const fs = require('node:fs')
+const target = process.argv[2] || path.join(__dirname,'index.html')
+const chrome = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe'
+const storageKey = 'xuzhong.3d.v1'
+const captures = process.env.CAMPUS_SCREENSHOTS
+async function test() {
+  const {spots,places,lane,groundHeight}=await import('./campus.js')
+  for(const [name,,x,z] of places)assert.notEqual(groundHeight(x,z),null,name)
+  for(const [key,{x,z}] of Object.entries(spots))assert.notEqual(groundHeight(x,z),null,key)
+  for(const n of [2,3,4]){
+    let distance=0,previous=lane(0,n)
+    for(let i=1;i<=1000;i++){
+      const next=lane(i/10,n)
+      assert.notEqual(groundHeight(next.x,next.z),null)
+      distance+=Math.hypot(next.x-previous.x,next.z-previous.z)
+      previous=next
+    }
+    assert(Math.abs(distance-100)<.2,'track length on lane '+n)
+  }
+  const browser=await chromium.launch({headless:true,executablePath:chrome,args:['--enable-unsafe-swiftshader']})
+  try {
+    const page=await browser.newPage({viewport:{width:1366,height:768}})
+    const issues=[]
+    page.on('pageerror',e=>issues.push(e.message))
+    page.on('request',r=>{if(r.url().startsWith('http'))issues.push('Network request '+r.url())})
+    page.setDefaultTimeout(22000)
+    const shot=async name=>{
+      if(!captures)return
+      await page.waitForTimeout(220)
+      await page.screenshot({path:path.join(captures,name+'.png')})
+    }
+    const click=selector=>page.locator(selector).first().click()
+    const choose=label=>page.locator('#contents button').filter({hasText:label}).first().click()
+    const press=key=>page.keyboard.press(key)
+    const close=()=>press('Escape')
+    const state=()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),storageKey)
+    const ready=()=>page.locator('#loading').waitFor({state:'detached',timeout:58000})
+    const expectTitle=title=>page.locator('#title').filter({hasText:title}).waitFor()
+    const mission=async()=>{await click('#quest');await page.locator('dialog').waitFor()}
+    async function report(){
+      await expectTitle('下一个安排')
+      const {day,slot,stats}=await state()
+      assert(stats.every(x=>x>=0&&x<=100))
+      console.log('Day '+(day+1)+', step '+slot+': '+stats)
+      await choose('先自由逛逛')
+    }
+    async function quiz(keys){
+      for(const key of keys){
+        await choose(key+'　')
+        await click('#contents .primary')
+      }
+      await report()
+    }
+    async function mapTo(name){
+      await press('m');await click('.destination:has-text("'+name+'")')
+    }
+    async function nearby(name){
+      await press('m');await choose(name)
+      await page.locator('dialog').waitFor()
+    }
+    try {
+      await page.goto(pathToFileURL(target).href)
+      await ready()
+      await shot('campus')
+      await page.keyboard.down('w');await page.waitForTimeout(430);await page.keyboard.up('w')
+      await page.keyboard.down('ArrowLeft');await page.waitForTimeout(350);await page.keyboard.up('ArrowLeft')
+      await press('b');await choose('拍纪念照')
+      const download=page.waitForEvent('download')
+      await choose('保存到本机')
+      const file=await download
+      assert(fs.statSync(await file.path()).size>20000)
+      await close()
+      await page.reload();await ready()
+      const moved=await state()
+      assert(moved.z<29 && moved.yaw<.084,'walking or rotation was not restored')
+      await click('#map');await shot('map');await choose('小橘')
+      await choose('蹲下来');await close()
+      assert((await state()).items.includes('fish'))
+      await mapTo('图书馆');await nearby('银杏书签');await expectTitle('发现了');await close()
+      await press('b');await choose('归还书签');await choose('还给她');await close()
+      assert((await state()).items.includes('photo'))
+      await mapTo('田径场');await nearby('蓝色水壶');await expectTitle('发现了');await close()
+      await nearby('高远');await choose('归还水壶');await close()
+      assert((await state()).items.includes('thanks'))
+      await mapTo('学生公寓');await nearby('旧照片');await expectTitle('发现了');await close()
+      await mission();await choose('领取校园卡');await report()
+      await page.reload();await ready();assert.equal((await state()).slot,1)
+      await mission();await shot('class');await quiz(['A','B','C'])
+      await mission();await shot('food');await choose('刀削面');await report()
+      await mission();await shot('run')
+      assert.equal(await page.locator('#metres').textContent(),'0 m')
+      await close()
+      assert.equal((await state()).slot,3,'leaving the track must not advance the timetable')
+      await mission()
+      for(let i=0;i<5;i++){await page.waitForTimeout(240);await press('Space')}
+      await page.locator('#metres').filter({hasText:'100 m'}).waitFor({timeout:45000})
+      await choose('冲过终点');await report()
+      await mission();await shot('pairs')
+      const known={}
+      for(let i=0;i<8;i+=2){
+        for(const index of [i,i+1]){
+          const tile=page.locator('.tile').nth(index)
+          await tile.click()
+          const word=await tile.innerText()
+          assert.notEqual(word,'?')
+          ;(known[word]??=[]).push(index)
+        }
+        await page.waitForTimeout(750)
+      }
+      for(const [a,b] of Object.values(known)){
+        if(await page.locator('.tile').nth(a).isEnabled()){
+          await page.locator('.tile').nth(a).click()
+          await page.locator('.tile').nth(b).click()
+        }
+      }
+      await choose('放回原位');await report()
+      await mission();await choose('研究解法');await report()
+      await mission();await shot('dorm');await choose('睡一觉')
+      assert.equal((await state()).day,1)
+      await mission();await quiz(['A','C','A'])
+      await mission();await quiz(['B','A','C'])
+      await mission();await choose('莜面');await report()
+      await mission();await choose('换个主题');await choose('更换配色');await shot('art')
+      await choose('完成海报');await report()
+      assert.deepEqual((await state()).art,[1,1])
+      await mission();await choose('一起贴');await report()
+      await mission();await choose('睡一觉')
+      assert.equal((await state()).day,2)
+      await mission();await choose('接过');await report()
+      await mission();await choose('慢跑');await report()
+      await mission();await choose('烧饼');await report()
+      await mission();await choose('未来');await report()
+      await mission();await shot('music')
+      for(const key of '512343454343231')await press(key)
+      await choose('谢幕');await report()
+      await mission();await choose('收好三天');await expectTitle('最暖心')
+      await shot('end')
+      assert.equal((await state()).done,true)
+      await close();await page.reload();await ready();await shot('night')
+      await mission();await choose('清晨')
+      assert.equal(await page.locator('#clock').textContent(),'07:25')
+      assert((await state()).done && (await state()).items.includes('star'))
+      await mission();await choose('重新入学');await choose('保留进度')
+      assert.equal((await state()).done,true)
+      await mission();await choose('重新入学');await choose('清空存档')
+      assert.deepEqual((await state()).items,[])
+      for(const [name,door,room] of [
+        ['下沉广场','教学楼','school'],['学生餐厅','学生餐厅','hall'],
+        ['图书馆','图书馆','books'],['学生公寓','学生公寓','dorm']
+      ]){
+        await mapTo(name)
+        await press('m')
+        await page.locator('.links button').filter({hasText:door}).click()
+        await page.locator('#leave').waitFor()
+        assert.equal((await state()).room,room)
+        await shot('room-'+room)
+        await close()
+        assert.equal((await state()).room,null)
+      }
+      await mapTo('双钟楼校门');await shot('gate')
+      await page.keyboard.down('Shift');await page.keyboard.down('w')
+      try {
+        await page.locator('#place span').filter({hasText:'下沉广场'}).waitFor()
+      } finally {await page.keyboard.up('w');await page.keyboard.up('Shift')}
+      await mapTo('下沉广场')
+      for(const [width,height] of [[390,844],[320,600],[812,375],[1024,768],[1920,1080]]){
+        await page.setViewportSize({width,height});await shot('layout'+width)
+        assert.equal(await page.evaluate(()=>document.body.scrollWidth>innerWidth),false)
+      }
+      const mobile=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true})
+      mobile.on('pageerror',e=>issues.push(e.message))
+      await mobile.goto(pathToFileURL(target).href)
+      await mobile.locator('#loading').waitFor({state:'detached',timeout:58000})
+      const session=await mobile.context().newCDPSession(mobile)
+      const touch=(type,x,y)=>session.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]})
+      await touch('touchStart',90,640);await touch('touchMove',90,565)
+      await mobile.locator('#touchpad').waitFor()
+      await mobile.waitForTimeout(380)
+      const dual=(type,x)=>session.send('Input.dispatchTouchEvent',{type,touchPoints:[{x:90,y:565,id:0},{x,y:395,id:1}]})
+      await dual('touchStart',254);await dual('touchMove',322);await touch('touchEnd')
+      await mobile.locator('#sound').tap()
+      await mobile.waitForFunction(key=>localStorage.getItem(key)!==null,storageKey)
+      const pose=await mobile.evaluate(key=>JSON.parse(localStorage.getItem(key)),storageKey)
+      assert(pose.z<29 && pose.yaw>.2 && pose.sound,'touch movement, turning and one audio toggle')
+      await mobile.locator('#sound').tap()
+      await mobile.waitForFunction(key=>!JSON.parse(localStorage.getItem(key)).sound,storageKey)
+      await mobile.locator('#marker').tap()
+      await mobile.locator('dialog[open] #title').filter({hasText:'新生分班榜'}).waitFor()
+      await mobile.close()
+      assert.deepEqual(issues,[])
+      console.log('PASS: three days, race, quests, save, download, restart, four rooms, gate, layouts and touch')
+    } catch(error){
+      console.error('Last screen:',await page.locator('#contents').innerText({timeout:1000}).catch(()=>''),issues)
+      await shot('failed')
+      throw error
+    }
+  } finally {await browser.close()}
+}
+test().catch(error=>{console.error(error);process.exitCode=1})

@@ -1,0 +1,173 @@
+import {groundHeight,spots,outside,rooms} from './campus.js'
+
+// Scalar distance field for one active objective. The route and the player's
+// collision checks share the scene's rectangles. The extra grid clearance
+// allows a straight line between the centres of adjacent half-metre cells.
+const stride=801,rows=1029,size=stride*rows
+const offsets=[-stride,1,stride,-1,-stride+1,stride+1,stride-1,-stride-1]
+const cell=(x,z)=>Math.round((x+184)*2)+stride*Math.round((z+278)*2)
+const point=i=>({x:i%stride*.5-184,z:Math.floor(i/stride)*.5-278})
+const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
+// Clip the shoulder camera's arm before its near plane can cross a wall.
+export function cameraReach(solids,x,z,dx,dz){
+  let t=1
+  const ix=1/(dx||1e-9),iz=1/(dz||1e-9)
+  for(const [a,b,c,d] of solids){
+    const x0=(a-x-.207)*ix,x1=(c-x+.207)*ix
+    const z0=(b-z-.207)*iz,z1=(d-z+.207)*iz
+    const low=Math.max(0,Math.min(x0,x1),Math.min(z0,z1))
+    const high=Math.min(t,Math.max(x0,x1),Math.max(z0,z1))
+    if(low<=high)t=low
+  }
+  return t
+}
+// Indoor aisles need finer spacing than the half-metre outdoor grid.
+export function insidePath(room,from,goal,free,toLevel=0){
+  if(room!==rooms.jinhe)return aislePath(room,from,goal,free)
+  // Plan each gallery separately. Only the landing joins two height fields.
+  const path=[]
+  let level=from.level||0
+  if(from.x>=23.715&&Math.abs(from.z)<.18){
+    const side=from.z>=0?1:-1
+    from={x:from.x,z:.36*side}
+    path.push([from.x,from.z,side>0?Math.PI:0,-.09])
+  }
+  const dir=Math.sign(toLevel-level)
+  for(;;){
+    const end=level===toLevel?goal:[24.16,dir*1.02]
+    const leg=aislePath(room,from,end,(x,z)=>free(x,z,level)&&(x<23.715||Math.abs(z)>=.18))
+    if(!leg)return null
+    path.push(...leg)
+    if(level===toLevel)return path
+    from={x:24.16,z:-dir*1.02}
+    path.push([from.x,from.z,dir>0?0:Math.PI,-.12])
+    level+=dir
+  }
+}
+function aislePath({bounds},from,[gx,gz],free){
+  const [x0,z0,x1,z1]=bounds,step=.18
+  const w=Math.ceil((x1-x0)/step)+3,n=w*(Math.ceil((z1-z0)/step)+3)
+  const point=i=>[x0+(i%w-1)*step,z0+(Math.floor(i/w)-1)*step]
+  const start=[from.x,from.z],end=[gx,gz]
+  function clear([x,z],[u,v]){
+    const count=Math.ceil(Math.hypot(u-x,v-z)*25)
+    let px=x,pz=z
+    for(let i=1;i<=count;i++){
+      const nx=x+(u-x)*i/count,nz=z+(v-z)*i/count
+      if(!free(nx,nz)||!free(nx,pz)||!free(px,nz))return false
+      px=nx;pz=nz
+    }
+    return true
+  }
+  const route=[end]
+  if(!clear(start,end)){
+    const prev=new Int32Array(n).fill(-1),queue=[],steps=[1,-1,w,-w]
+    const origin=1+Math.round((from.x-x0)/step)+w*(1+Math.round((from.z-z0)/step))
+    for(const i of [origin,...steps.map(d=>origin+d)])if(clear(start,point(i))){
+      queue.push(i);prev[i]=i
+    }
+    let last=-1
+    for(let j=0;j<queue.length;j++){
+      const i=queue[j],[x,z]=point(i)
+      if(Math.hypot(x-gx,z-gz)<.32&&clear([x,z],end)){last=i;break}
+      for(const d of steps){
+        const k=i+d
+        if(prev[k]!==-1)continue
+        prev[k]=i
+        if(free(...point(k)))queue.push(k)
+      }
+    }
+    if(last<0)return null
+    for(let i=last;;i=prev[i]){
+      route.push(point(i))
+      if(prev[i]===i)break
+    }
+  }
+  const path=[]
+  let pos=start
+  while(route.length){
+    const i=route.findIndex(p=>clear(pos,p))
+    if(i<0)return null
+    const [x,z]=route[i]
+    path.push([x,z,Math.atan2(x-pos[0],pos[1]-z),-.075])
+    pos=route[i];route.length=i
+  }
+  return path
+}
+export function navigatorFor(solids){
+  const blocked=new Uint8Array(size)
+  const next=new Int32Array(size),queue=new Int32Array(size)
+  const cost=new Float32Array(size)
+  let objective=null,lastIndex=-1,last=null
+  function wall(x0,z0,x1,z1,r){
+    const minX=Math.max(0,Math.ceil((x0-r+184)*2)),maxX=Math.min(stride-1,Math.floor((x1+r+184)*2))
+    const minZ=Math.max(0,Math.ceil((z0-r+278)*2)),maxZ=Math.min(rows-1,Math.floor((z1+r+278)*2))
+    if(maxX<minX)return
+    for(let j=minZ;j<=maxZ;j++)blocked.fill(1,j*stride+minX,j*stride+maxX+1)
+  }
+  for(let j=0;j<rows;j++)for(let i=0;i<stride;i++)
+    if(groundHeight(i/2-184,j/2-278)===null)blocked[j*stride+i]=1
+  for(const s of solids)wall(...s,.645)
+  for(const o of Object.values(spots))if(o.id)wall(o.x,o.z,o.x,o.z,.945)
+  function find(origin,valid,max=6){
+    const i=cell(origin.x,origin.z)
+    for(let r=0;r<=max;r++){
+      let best=-1,dist=Infinity
+      for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++){
+        if(a!==r&&a!==-r&&b!==r&&b!==-r)continue
+        const q=i+stride*b+a
+        if(!valid(q))continue
+        const d=distance(origin,point(q))
+        if(d<dist){best=q;dist=d}
+      }
+      if(best>=0)return best
+    }
+    return -1
+  }
+  function rebuild(goal){
+    next.fill(-1)
+    const [x,z]=outside(goal,1.65)
+    const target=find({x,z},i=>!blocked[i],4)
+    objective=goal;lastIndex=-1;last=null
+    if(target<0)return
+    queue[0]=target;next[target]=target;cost[target]=0
+    let n=1
+    for(let j=0;j<n;j++){
+      const a=queue[j]
+      for(let k=0;k<8;k++){
+        const q=a+offsets[k]
+        if(blocked[q]||next[q]!==-1)continue
+        if(k>=4&&(blocked[a+offsets[k-4]]||blocked[a+offsets[(k-3)%4]]))continue
+        queue[n++]=q;next[q]=a
+        cost[q]=cost[a]+(k<4?.5:Math.SQRT1_2)
+      }
+    }
+  }
+  function clear(from,to){
+    const steps=Math.ceil(distance(from,to)*6)
+    for(let j=1;j<=steps;j++){
+      const t=j/steps
+      if(blocked[cell(from.x+(to.x-from.x)*t,from.z+(to.z-from.z)*t)])return false
+    }
+    return true
+  }
+  return (from,goal)=>{
+    if(goal!==objective)rebuild(goal)
+    const index=cell(from.x,from.z)
+    if(lastIndex===index&&last)return last
+    const start=next[index]>=0?index:find(from,i=>next[i]>=0)
+    if(start<0)return null
+    let q=start
+    // Look ahead to the first turn. Prefer clear straight runs over a zigzag
+    // sequence of cell centres. End on the accessible side of the doorway.
+    for(let j=0;j<100&&next[q]!==q;j++){
+      const step=next[q]
+      if(j>0&&!clear(from,point(step)))break
+      q=step
+    }
+    const dest=point(q)
+    lastIndex=index
+    last={...dest,metres:distance(from,dest)+cost[q]+1.65,final:q===next[q]}
+    return last
+  }
+}

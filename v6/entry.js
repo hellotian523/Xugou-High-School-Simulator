@@ -1,0 +1,171 @@
+import * as T from 'three'
+import {rooms,floorAt} from './campus.js'
+
+const pi=Math.PI,metal=0x647478,paint=0xacc4bf,stone=0x7a7873
+export function entranceHall(b,key,lamp,block){
+  const {box,group,sign,plane,rod,cylinder,m}=b
+  const hall=key==='hall',books=key==='books',red=key==='red'
+  const {stairs,site}=rooms[key],low=.13-site[1]
+  const pane=new T.MeshStandardMaterial({color:0xc5e6e6,metalness:.43,roughness:.13,transparent:true,opacity:.19,depthWrite:false,side:T.DoubleSide})
+  function plant(x,z){
+    block(x,z,.542,.542)
+    group(x,low,z,0,()=>{
+      b.shade(0,0,1.38,1.179)
+      cylinder(0,.279,0,.186,.558,0x934b35,.271)
+      cylinder(0,.547,0,.284,.068,0xb96043)
+      cylinder(0,.581,0,.247,.022,0x503931)
+      for(let j=0;j<23;j++)group(0,0,0,j*2.4,()=>{
+        const h=.41+.489*(1-j/23),r=.193+.264*j/23
+        rod([0,.54,0],[r*.595,.588+h*.62,0],.008,0x4e7438)
+        const leaf=new T.PlaneGeometry(1,1,12,2),p=leaf.attributes.position
+        for(let i=0;i<p.count;i++){
+          const t=p.getX(i)+.5,u=p.getY(i),bend=Math.sin(t*pi)
+          p.setXYZ(i,r*(.29+.771*t),.581+h*(.376+.513*t+.303*bend)-.037*Math.abs(u),u*.132*bend)
+        }
+        leaf.computeVertexNormals()
+        const mat=b.mat([0x44682e,0x376633,0x669647][j%3])
+        mat.side=T.DoubleSide
+        b.put(leaf,mat,0,0,0)
+      })
+    })
+  }
+  function door(x,z,yaw,width,h){
+    group(x,low,z,yaw,()=>{
+      const w=width/4
+      box(0,h/2+1.31,0,width,h-2.62,.175,m.plaster)
+      sign('安 全 出 口',0,2.795,.094,.955,.226,'#f5fffa','#187554','Microsoft YaHei',true)
+      for(let i=-2;i<=2;i++)box(i*w,1.31,0,.075,2.625,.096,metal)
+      for(const y of [.12,2.21,2.582])box(0,y,0,width,.091,.097,metal)
+      plane(0,1.32,0,width,2.578,pane)
+      for(const d of [-1,1]){
+        box(d*w,1.181,.057,width*.494,.087,.011,0xa93a36)
+        rod([d*.166,.804,.124],[d*.166,1.441,.124],.021,m.steel)
+        for(const y of [.82,1.425])rod([d*.166,y,.12],[d*.166,y,.025],.014,m.steel)
+        box(d*w,.134,.061,width/2,.204,.031,metal)
+      }
+      box(0,.008,.757,2.329,.014,1.192,0x6c3b30)
+      for(let k=-8;k<=8;k++)box(0,.019,.757+k*.063,2.303,.008,.021,0x875142)
+    })
+  }
+  function wall(x,z,w,d,y,h){
+    box(x,y+h/2,z,w,h,d,m.plaster)
+    box(x,y+.566,z,w+.018,1.132,d+.018,hall?m.facade:red?m.wood:paint)
+    box(x,y+1.146,z,w+.036,.033,d+.036,metal)
+    box(x,y+.069,z,w+.042,.138,d+.042,stone)
+  }
+  function landing(x,z,w,d,y,h){
+    box(x,y-.078,z,w,.156,d,m.tile)
+    box(x,y+h+.086,z,w,.172,d,m.plaster)
+    box(x,y+h-.062,z,1.304,.127,.354,metal)
+    box(x,y+h-.134,z,1.256,.022,.299,lamp)
+    for(let i=-4;i<=4;i++)box(x+i*.133,y+h-.157,z,.012,.03,.316,m.trim)
+  }
+  function board(text,x,y,z,yaw,width=1.746){
+    group(x,y,z,yaw,()=>{
+      box(0,0,0,width,.491,.062,metal,.008)
+      sign(text,0,.002,.033,width-.056,.433,'#fffcf4','#24545a')
+    })
+  }
+  if(hall){
+    plant(-2.953,22.668)
+    plant(3.017,22.633)
+    landing(0,21.211,7.506,4.422,0,4.05)
+    for(const d of [-1,1])wall(d*3.708,21.166,.174,4.388,0,4.05)
+    wall(-2.613,23.382,2.207,.163,0,4.05)
+    wall(3.61,23.382,.205,.163,0,4.05)
+    door(1,23.382,pi,5.016,4.05)
+    box(0,3.664,19,7.46,.774,.158,m.plaster)
+    board('← 取餐区　　就餐区 ↑',0,3.584,19.125,0,3.137)
+    board('南  门',0,3.584,18.875,pi)
+    board('节约粮食　按需取餐',-3.569,1.914,21.35,pi/2,2.652)
+    for(const d of [-1,1]){
+      box(d*3.311,.014,21.129,.086,.013,4.162,0x746452)
+      for(let k=0;k<4;k++)group(d*2.517,.016,19.589+k*.896,d<0?0:pi,()=>{
+        for(const t of [-1,1])box(.082*t,0,0,.228,.012,.048,0x476968).rotation.y=t*.645
+      })
+    }
+    return
+  }
+  if(red){
+    landing(2.14,0,4.28,14.63,low,3.68)
+    for(const d of [-1,1]){
+      wall(.144,d*4.409,.17,5.814,low,3.68)
+      wall(4.28,d*4.41,.184,5.821,low,3.68)
+      wall(2.17,d*7.286,4.293,.166,low,3.68)
+      plant(.75,d*6.654)
+    }
+    door(.059,0,pi/2,3,3.68)
+    board('← 校史展廊　　教师办公 ↑',4.167,low+3.02,0,-pi/2,2.806)
+  }else if(books){
+    plant(-15.807,-4.037)
+    landing(-17.77,-2.946,5.35,3.452,low,3.751)
+    wall(-17.77,-4.663,5.354,.172,low,3.751)
+    wall(-15.104,-2.946,.181,3.443,low,3.751)
+    wall(-19.331,-1.223,2.205,.161,low,3.751)
+    door(-20.442,-2.951,pi/2,3.407,3.751)
+    board('图 书 馆',-15.244,low+2.217,-2.899,-pi/2,2.079)
+    board('开架阅览　2F  →',-15.242,low+1.607,-2.899,-pi/2,2.079)
+  }else{
+    plant(-27.304,4.05)
+    plant(-23.174,8.216)
+    landing(-25.253,6.144,5.646,5.806,low,3.036)
+    wall(-28.079,6.133,.172,5.831,low,3.036)
+    wall(-25.25,3.229,5.654,.168,low,3.036)
+    wall(-22.436,7.297,.174,3.488,low,3.036)
+    for(const d of [-1,1])wall(-25.25+d*2.458,9.042,.743,.156,low,3.036)
+    door(-25.25,9.042,pi,4.226,3.036)
+    board('1 号学生公寓　楼梯 →',-25.341,low+2.269,3.363,0,2.79)
+    box(-25.345,low+1.353,3.366,2.526,1.156,.086,m.trim,.013)
+    for(const [i,text] of ['宿 舍 号　 /　床 位 号','1　–　302　–　1','一号楼　三层 02 室　一号床'].entries())
+      sign(text,-25.345,low+1.753-i*.381,3.418,2.365,i===1?.37:.223,i===1?'#9a392b':'#24545a')
+    for(const z of [4.281,6.622]){
+      box(-27.944,low+1.647,z,.103,.924,1.574,m.trim)
+      sign(z>5?'早 睡 早 起':'轻 声 慢 行',-27.888,low+1.643,z,1.397,.252,'#24545a','#f6f6ed').rotation.y=pi/2
+    }
+  }
+  const {start,flights,count,run,landing:gap}=stairs
+  const length=count*run,w=books?3.123:red?3:2.336,h=books?3.752:red?3.36:3.036
+  const delta=-low/flights,end=books?7.534:red?11.82:-6.895
+  group(books?-16.661:0,0,books||red?0:4.397,books?-pi/2:0,()=>{
+    const height=t=>(books?floorAt(key,-16.661,t):floorAt(key,t,red?0:4.397))-site[1]
+    for(let j=0;j<flights;j++){
+      const a=start+j*(length+gap),b=a+length,c=j===flights-1?end:b+gap
+      const base=height(a),y=height(b)
+      for(let k=0;k<count;k++){
+        const x=a+(k+.5)*run,floor=height(x)
+        box(x,floor-.133,0,run+.002,.266,w,m.tile)
+        box(x-run*.477,floor-.058,0,.019,.117,w-.103,stone)
+        for(const dx of [.034,.063])box(x-run*.5+dx,floor+.005,0,.014,.013,w-.167,metal)
+      }
+      box((b+c)/2,y-.082,0,c-b,.164,w,m.tile)
+      const mid=(a+b)/2
+      box(mid,(base+y)/2+h+.082,0,Math.hypot(delta,length)+.052,.191,w+.03,m.plaster).rotation.z=Math.atan2(delta,length)
+      box((b+c)/2,y+h+.08,0,c-b+.071,.19,w,m.plaster)
+      box(mid,base+delta/2+h-.092,0,.321,.062,1.162,lamp).rotation.z=Math.atan2(delta,length)
+      for(const d of [-1,1]){
+        const z=d*w/2,rail=z-d*.183
+        box(mid,(base+y)/2+h*.5,z,length+.001,h+delta+.084,.16,m.plaster)
+        const closed=!books||j<flights-1||d===1
+        if(closed)wall((b+c)/2,z,c-b,.16,y,h)
+        for(const [dy,thick,color] of [[.578,1.155,red?m.wood:paint],[1.156,.036,metal],[.067,.142,stone]]){
+          const trim=box(mid,base+delta/2+dy,z,length,thick,.185,color)
+          trim.geometry.applyMatrix4(new T.Matrix4().makeShear(delta/length,0,0,0,0,0))
+        }
+        rod([a,base+.945,rail],[b,y+.945,rail],.035,m.wood)
+        if(closed)rod([b,y+.945,rail],[c,y+.945,rail],.035,m.wood)
+        for(const t of [a+.062,mid,b-.062]){
+          const fy=height(t)
+          rod([t,fy+.796,rail],[t,fy+.933,rail],.014,m.steel)
+          rod([t,fy+.796,rail],[t,fy+.796,z],.014,m.steel)
+        }
+        if(closed)for(const f of [.12,.817])cylinder(b+(c-b)*f,y+.493,rail,.018,.91,metal)
+      }
+      const level=books||j===1?'2F':j===3?'3F':'↑'
+      if(!red||j===0)board(level,(b+c)/2,y+1.968,w/2-.139,pi,Math.min(.819,c-b+.081))
+      if(j===flights-1&&books){
+        wall(end,0,.147,w,0,h)
+        board('← 开架借阅室',end-.131,1.795,0,-pi/2,2.085)
+      }
+    }
+  })
+}
