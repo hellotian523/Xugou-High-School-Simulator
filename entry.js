@@ -4,7 +4,7 @@ import {rooms,floorAt} from './campus.js'
 const pi=Math.PI,metal=0x647478,paint=0xacc4bf,stone=0x7a7873
 export function entranceHall(b,key,lamp,block){
   const {box,group,sign,plane,rod,cylinder,m}=b
-  const hall=key==='hall',books=key==='books'
+  const hall=key==='hall',books=key==='books',red=key==='red'
   const {stairs,site}=rooms[key],low=.13-site[1]
   const pane=new T.MeshStandardMaterial({color:0xc5e6e6,metalness:.43,roughness:.13,transparent:true,opacity:.19,depthWrite:false,side:T.DoubleSide})
   function plant(x,z){
@@ -49,7 +49,7 @@ export function entranceHall(b,key,lamp,block){
   }
   function wall(x,z,w,d,y,h){
     box(x,y+h/2,z,w,h,d,m.plaster)
-    box(x,y+.566,z,w+.018,1.132,d+.018,hall?m.facade:paint)
+    box(x,y+.566,z,w+.018,1.132,d+.018,hall?m.facade:red?m.wood:paint)
     box(x,y+1.146,z,w+.036,.033,d+.036,metal)
     box(x,y+.069,z,w+.042,.138,d+.042,stone)
   }
@@ -86,7 +86,17 @@ export function entranceHall(b,key,lamp,block){
     }
     return
   }
-  if(books){
+  if(red){
+    landing(2.14,0,4.28,14.63,low,3.68)
+    for(const d of [-1,1]){
+      wall(.144,d*4.409,.17,5.814,low,3.68)
+      wall(4.28,d*4.41,.184,5.821,low,3.68)
+      wall(2.17,d*7.286,4.293,.166,low,3.68)
+      plant(.75,d*6.654)
+    }
+    door(.059,0,pi/2,3,3.68)
+    board('← 校史展廊　　教师办公 ↑',4.167,low+3.02,0,-pi/2,2.806)
+  }else if(books){
     plant(-15.807,-4.037)
     landing(-17.77,-2.946,5.35,3.452,low,3.751)
     wall(-17.77,-4.663,5.354,.172,low,3.751)
@@ -114,10 +124,10 @@ export function entranceHall(b,key,lamp,block){
     }
   }
   const {start,flights,count,run,landing:gap}=stairs
-  const length=count*run,w=books?3.123:2.336,h=books?3.752:3.036
-  const delta=-low/flights,end=books?7.534:-6.895
-  group(books?-16.661:0,0,books?0:4.397,books?-pi/2:0,()=>{
-    const height=t=>(books?floorAt(key,-16.661,t):floorAt(key,t,4.397))-site[1]
+  const length=count*run,w=books?3.123:red?3:2.336,h=books?3.752:red?3.36:3.036
+  const delta=-low/flights,end=books?7.534:red?11.82:-6.895
+  group(books?-16.661:0,0,books||red?0:4.397,books?-pi/2:0,()=>{
+    const height=t=>(books?floorAt(key,-16.661,t):floorAt(key,t,red?0:4.397))-site[1]
     for(let j=0;j<flights;j++){
       const a=start+j*(length+gap),b=a+length,c=j===flights-1?end:b+gap
       const base=height(a),y=height(b)
@@ -137,7 +147,7 @@ export function entranceHall(b,key,lamp,block){
         box(mid,(base+y)/2+h*.5,z,length+.001,h+delta+.084,.16,m.plaster)
         const closed=!books||j<flights-1||d===1
         if(closed)wall((b+c)/2,z,c-b,.16,y,h)
-        for(const [dy,thick,color] of [[.578,1.155,paint],[1.156,.036,metal],[.067,.142,stone]]){
+        for(const [dy,thick,color] of [[.578,1.155,red?m.wood:paint],[1.156,.036,metal],[.067,.142,stone]]){
           const trim=box(mid,base+delta/2+dy,z,length,thick,.185,color)
           trim.geometry.applyMatrix4(new T.Matrix4().makeShear(delta/length,0,0,0,0,0))
         }
@@ -150,8 +160,8 @@ export function entranceHall(b,key,lamp,block){
         }
         if(closed)for(const f of [.12,.817])cylinder(b+(c-b)*f,y+.493,rail,.018,.91,metal)
       }
-      const level=books?'2F':j===1?'2F':j===3?'3F':'↑'
-      board(level,(b+c)/2,y+1.968,w/2-.139,pi,Math.min(.819,c-b+.081))
+      const level=books||j===1?'2F':j===3?'3F':'↑'
+      if(!red||j===0)board(level,(b+c)/2,y+1.968,w/2-.139,pi,Math.min(.819,c-b+.081))
       if(j===flights-1&&books){
         wall(end,0,.147,w,0,h)
         board('← 开架借阅室',end-.131,1.795,0,-pi/2,2.085)

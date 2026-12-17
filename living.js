@@ -177,9 +177,9 @@ export function canteen(b,env){
   })
   env.block(x,z,47.644,47.02)
   box(x,.011,-85.949,45.7,.044,11.94,m.tile)
-  box(94.044,.012,z,10.693,.047,44.071,m.tile)
+  box(96.122,.012,z,6.538,.047,44.071,m.tile)
   for(const d of [-1,1]){
-    for(const [px,pz,w,depth] of [[x+d*13.139,-86.201,5.879,2.801],[93.582,z+d*9.538,2.959,5.128]]){
+    for(const [px,pz,w,depth] of [[x+d*13.139,-86.201,5.879,2.801],[95.147,z+d*11.456,2.959,5.128]]){
       box(px,.241,pz,w,.482,depth,m.terracotta)
       box(px,.473,pz,w+.112,.108,depth+.113,0xaa5b41)
       box(px,.524,pz,w-.202,.064,depth-.204,m.lawn)

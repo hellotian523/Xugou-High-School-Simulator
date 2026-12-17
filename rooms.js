@@ -1,12 +1,13 @@
 import * as T from 'three'
 import {drawn,seeded} from './model.js'
 import {entranceHall} from './entry.js'
+import {redInterior} from './red.js'
 
 const pi=Math.PI,frame=0xced2cf,edge=0x878c88,white=0xf1f2f0
 export function livingInterior(b,block,key,seated,solids){
   const {box,group,shade,sign,rod,cylinder,ball,plane,put,m}=b
   const rand=seeded(428),hall=key==='hall',books=key==='books'
-  const h=hall?4.05:books?3.61:3.04
+  const h=hall?4.05:books?3.61:key==='red'?3.36:3.04
   const lamp=new T.MeshStandardMaterial({color:0xf5f8ff,emissive:0xfffaf0,emissiveIntensity:1.37})
   const glass=new T.MeshStandardMaterial({color:0xdaf3fb,roughness:.14,metalness:.28,transparent:true,opacity:.132,depthWrite:false,side:T.DoubleSide})
   function windows(x,z,yaw,width,n,bottom=.93,top=h-.41){
@@ -75,6 +76,7 @@ export function livingInterior(b,block,key,seated,solids){
     })
   }
   entranceHall(b,key,lamp,block)
+  if(key==='red')return redInterior(b,block,{windows,desk,chair,book,lamp,glass})
   if(hall)dining()
   else if(books)stacks()
   else apartment()

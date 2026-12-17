@@ -1,7 +1,7 @@
 import {createCampus} from './scene.js'
 import {birdView} from './flight.js'
 import {navigatorFor,insidePath} from './navigation.js'
-import {places,spots,rooms,zone,lane,groundHeight,approach,roomName,schoolViews,inRoom,routeToClass,outside,floorAt} from './campus.js'
+import {places,spots,rooms,zone,lane,groundHeight,approach,roomName,inRoom,outside,floorAt} from './campus.js'
 
 async function main(){
   'use strict'
@@ -51,7 +51,7 @@ async function main(){
     star:['全勤印章','完成了徐中的三天校园生活。']
   }
   const labels=[['energy','体力','#f7b22b'],['book','学识','#429cf3'],['heart','心情','#f76263']]
-  const saveKey='xuzhong.3d.v5'
+  const saveKey='xuzhong.3d.v6'
   function fresh(){
     const [,,x,z,yaw,pitch]=places[5]
     return {day:0,slot:0,stats:[80,12,56],items:[],flags:[],log:[],x,z,yaw,pitch,room:null,done:false,art:[],sound:false,
@@ -177,12 +177,15 @@ async function main(){
     await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)))
   },s.quality!==false)
   const held=new Set()
-  const entries=()=>Object.entries(rooms[s.room]?.spots||spots)
+  const outdoorSpots=Object.entries(spots)
+  const roomSpots=Object.fromEntries(Object.entries(rooms).map(([key,room])=>[key,Object.entries(room.spots)]))
+  const entries=()=>roomSpots[s.room]||outdoorSpots
   const spot=key=>rooms[s.room]?.spots[key]||spots[key]
   const district=()=>s.room?zone(spots[s.room].x,spots[s.room].z):zone(s.x,s.z)
   const place=()=>s.room?roomName(s.room,s.x,s.z):places[district()][0]
-  const venue=()=>!s.room&&({0:'dorm',3:'hall',4:'books'})[district()]
+  const venue=()=>!s.room&&({0:'dorm',3:'hall',4:'books',6:'red',7:'school'})[district()]
   const exists=o=>!o.item||(!has(o.item)&&!flagged(o.item+'-given'))
+  const sameRoom=o=>!s.room||roomName(s.room,s.x,s.z)===roomName(s.room,o.x,o.z)
   const distance=o=>Math.hypot(o.x-s.x,o.z-s.z)
   let time=3,prior=0,aim=null,hover=null,step=0,bob=0,stick=null,drag=null,guide=null
   const nearBtn=$('#action'),marker=$('#marker'),tip=$('#tip')
@@ -205,7 +208,7 @@ async function main(){
     for(const [key,o] of entries()){
       const d=distance(o)
       if(!exists(o)||d>(o.radius||2.8))continue
-      if(s.room==='dorm'&&(Math.abs(s.x)>2.3||s.z>3.2))continue
+      if(!sameRoom(o))continue
       const alignment=(Math.sin(s.yaw)*(o.x-s.x)-Math.cos(s.yaw)*(o.z-s.z))/(d||1)
       const cost=d-alignment*.85
       if(cost<min){found=key;min=cost}
@@ -213,22 +216,22 @@ async function main(){
     return found
   }
   function cancelWalk(){
+    if(guide)save()
     held.clear();aim=null;stick=null;drag=null;bob=0;guide=null
     $('#touchpad').hidden=true
   }
   function tour(){
-    if(guide){cancelWalk();save();return}
+    if(guide)return cancelWalk()
     if(dialog.open)close()
     teleport(...places[5].slice(2))
     hideHints()
     guide={index:0,stuck:0}
   }
   function walkToTask(){
-    if(guide){cancelWalk();save();return}
+    if(guide)return cancelWalk()
     if(s.done)return summary()
     if(dialog.open)close()
-    if(s.room==='school'&&current()[2]==='school'&&s.z>5.2)return schoolWalk()
-    if(s.room===current()[2])return rooms[s.room].views?indoorWalk():go(s.room)
+    if(s.room===current()[2])return indoorWalk()
     if(s.room)leaveRoom()
     walkOutside(current()[2])
   }
@@ -254,7 +257,7 @@ async function main(){
     const nx=s.x+r*dx,nz=s.z+r*dz
     const delta=yaw-s.yaw
     s.yaw+=Math.atan2(Math.sin(delta),Math.cos(delta))*Math.min(1,dt*(goal||guide.indoors?5.22:1.89))
-    const slope=rooms[s.room]?.stairs&&d>.1?Math.atan2(floorAt(s.room,nx,nz)-floorAt(s.room,s.x,s.z),d*r):0
+    const slope=guide.lesson&&d>.1?Math.atan2(floorAt(s.room,nx,nz)-floorAt(s.room,s.x,s.z),d*r):0
     s.pitch+=(pitch+slope*.82-s.pitch)*Math.min(1,dt*4.36)
     if(!free(nx,nz)){
       guide.stuck+=dt
@@ -285,24 +288,16 @@ async function main(){
     hover=null
     drawGame();save()
   }
-  function schoolWalk(){
+  function enterRoom(key,view=key==='school'||key==='red'?'entry':'foyer'){
     if(dialog.open)close()
-    if(guide){cancelWalk();save();return}
-    if(s.room!=='school'||s.z<5.2)enterRoom('school')
-    cancelWalk()
-    guide={lesson:routeToClass(s.x,s.z),index:0,stuck:0}
-  }
-  function enterRoom(key,view='foyer'){
-    if(dialog.open)close()
-    if(key==='school')teleport(...schoolViews[view],key)
-    else teleport(...rooms[key].views[view].slice(1),key)
+    teleport(...rooms[key].views[view].slice(1),key)
     play(72,.24)
   }
   function indoorWalk(key=s.room){
     if(dialog.open)close()
-    if(guide){cancelWalk();save();return}
+    if(guide)return cancelWalk()
     const room=rooms[s.room],exit=key==='exit',o=room.spots[key]
-    if(!exit&&distance(o)<(o.radius||2.3))return visit(key)
+    if(!exit&&sameRoom(o)&&distance(o)<(o.radius||2.3))return visit(key)
     const lesson=insidePath(room,s,exit?room.views.entry.slice(1,3):o.stand,free)
     if(!lesson)return toast('请挪到过道上再试，也可按 M 选地点。')
     cancelWalk();guide={key,lesson,index:0,stuck:0,indoors:true,exit}
@@ -326,11 +321,6 @@ async function main(){
       return visit(key)
     }
     if(!s.room&&rooms[key])return enterRoom(key)
-    if(s.room==='school'&&distance(o)>2.6){
-      if(key==='exit')return leaveRoom()
-      const pose={school:[0,-1.294,0,.016],math:[1.167,-2.546,1.29,-.04],bulletin:[-3.429,-3.016,0,.078],window:[-4.037,1.289,-1.571,-.13],globe:[-.33,-11.69,0,-.029]}[key]
-      if(pose&&free(...pose))teleport(...pose,'school')
-    }
     if(!s.room&&distance(o)>24){
       for(const offset of key==='entrance'?[6,-6]:[5,3.1,-4.25]){
         if(free(o.x,o.z+offset)){
@@ -349,9 +339,7 @@ async function main(){
   }
   function free(x,z){
     if(s.room?!inRoom(s.room,x,z):groundHeight(x,z)===null)return false
-    for(const [x0,z0,x1,z1] of app.solids(s.room)){
-      if(x>x0-.3&&x<x1+.3&&z>z0-.3&&z<z1+.3)return false
-    }
+    for(const r of app.solids(s.room))if(x>r[0]-.3&&x<r[2]+.3&&z>r[1]-.3&&z<r[3]+.3)return false
     for(const [,o] of entries()){
       if(o.id&&Math.hypot(x-o.x,z-o.z)<.62)return false
     }
@@ -362,7 +350,7 @@ async function main(){
     let side=Number(held.has('d'))-Number(held.has('a'))
     const turn=Number(held.has('arrowright'))-Number(held.has('arrowleft'))
     if(stick){forward=-stick.dy;side=stick.dx}
-    if(side||forward||turn){aim=null;guide=null}
+    if(side||forward||turn){if(guide)save();aim=null;guide=null}
     if(guide)return follow(dt)
     s.yaw+=turn*dt*1.93
     let dx=side*Math.cos(s.yaw)+forward*Math.sin(s.yaw)
@@ -397,6 +385,9 @@ async function main(){
     const a=s.x,b=s.z
     if(free(x,s.z))s.x=x
     if(free(s.x,z))s.z=z
+    if(!s.room&&dz<0&&Math.abs(s.x-spots.school.x)<1.02&&s.z>=spots.school.z&&s.z<spots.school.z+.79)return enterRoom('school')
+    if(!s.room&&dx>0&&Math.abs(s.z-spots.red.z)<1.08&&s.x>spots.red.x-.74&&s.x<=spots.red.x)return enterRoom('red')
+    if(s.room==='red'&&s.x<.577&&Math.abs(s.z)<1.26)return leaveRoom()
     if(s.room==='school'&&s.x< -5.982)return leaveRoom()
     if(s.room==='hall'&&s.z>22.67&&Math.abs(s.x-1)<1.71||
        s.room==='books'&&s.x< -19.81&&Math.abs(s.z+2.951)<1.453||
@@ -418,14 +409,13 @@ async function main(){
     const near=nearest(),key=current()[2],o=spot(key)
     const value=place()
     const walk=$('#promenade')
-    const upstairs=s.room==='school'&&s.z>5.2
-    const indoors=rooms[s.room]?.views
+    const indoors=!!s.room
     const nearby=venue()
-    walk.hidden=!guide&&!upstairs&&!indoors&&!nearby&&(s.room!==null||district()!==5)
-    const label=guide?'停止导览':upstairs?'走到教室':indoors?'去'+rooms[s.room].spots[s.room].name:nearby?'走进'+spots[nearby].name:'步行入校'
+    walk.hidden=!guide&&!indoors&&!nearby&&district()!==5
+    const label=guide?'停止导览':indoors?'去'+rooms[s.room].spots[s.room].name:nearby?'走进'+(nearby==='school'?'教学楼':spots[nearby].name):'步行入校'
     if(walk.dataset.label!==label){
       walk.dataset.label=label
-      walk.title=guide?'停止导览 (Esc)':upstairs?'沿楼梯和外廊步行进班 (G)':indoors||nearby?label+' (G)':'从南门步行前往分班榜 (G)'
+      walk.title=guide?'停止导览 (Esc)':indoors||nearby?label+' (G)':'从南门步行前往分班榜 (G)'
       walk.classList.toggle('leading',!!guide)
       walk.innerHTML=guide?'停止导览　×':label+' '+icon('arrow')
     }
@@ -435,7 +425,7 @@ async function main(){
     nearBtn.hidden=!near
     if(near&&nearBtn.lastElementChild.textContent!==spot(near).name)nearBtn.lastElementChild.textContent=spot(near).name
     const p=!s.done&&(!s.room||key===s.room)&&projection(o)
-    marker.hidden=!!guide||upstairs||!!indoors||s.done||s.room&&key!==s.room||distance(o)<1.4
+    marker.hidden=!!guide||indoors||s.done||distance(o)<1.4
     if(!marker.hidden){
       const step=!s.room&&distance(o)>5?navigate(s,o):null
       const at=step||o
@@ -540,7 +530,7 @@ async function main(){
     $('#fly').after(button('从南门步行到分班榜',tour,'primary stroll'))
     if(!s.done)$('#fly').after(button('步行前往当前任务',walkToTask,'primary stroll'))
     const z=district()
-    if(rooms[s.room]?.views){
+    if(s.room){
       $('#fly').after(button('沿过道步行出楼',()=>indoorWalk('exit'),'primary stroll'))
       for(const [view,[title]] of Object.entries(rooms[s.room].views))
         $('.links').append(button(title,()=>enterRoom(s.room,view),''))
@@ -549,13 +539,13 @@ async function main(){
       for(const key of ['hall','dorm','books'])if(s.room!==key)
         $('.links').append(button('走进'+spots[key].name,()=>enterRoom(key),''))
     }
-    if(s.room==='school'||z===7){
-      for(const [view,title] of [['foyer','一楼门厅'],['hall','二层外廊'],['seat','六班后排'],['lab','地理教室']])
-        $('.links').append(button(title,()=>enterRoom('school',view),''))
-    }
+    for(const [key,title] of [['school','教学楼'],['red','红楼']])if(s.room!==key)
+      $('.links').append(button('走进'+title,()=>enterRoom(key,'entry'),''))
+    if(!s.room&&z===10)$('.links').append(button('艺术馆西路口',()=>{close();teleport(79.77,-54,-3.044,-.041)},''))
+    if(!s.room&&z===1)$('.links').append(button('从球门后看主席台',()=>{close();teleport(-128,-111,.019,.041)},''))
     if((z===2||z===5)&&!s.room){
       $('.links').append(button('看北侧雕塑',()=>{close();teleport(6,1,-.162,.262)},''),
-        button('看教学楼与国旗台',()=>arrive(2),''),button('走进教学楼',()=>enterRoom('school'),''))
+        button('看教学楼与国旗台',()=>arrive(2),''))
     }
     for(const [i,[name,desc]] of places.entries()){
       const b=button(name,()=>arrive(i),'destination'+(i===z?' active':''))
@@ -567,6 +557,7 @@ async function main(){
       $('.destinations').append(b)
     }
     for(const [key,o] of entries()){
+      if(!s.room&&key==='red')continue
       if((s.room||zone(o.x,o.z)===z)&&exists(o))$('.links').append(button(o.name,()=>go(key),''))
     }
     choices([s.done?'查看纪念册':'前往任务　·　'+current()[3],mission])
@@ -802,7 +793,7 @@ async function main(){
     })
     dispose=()=>clearTimeout(timeout)
   }
-  function paint(readonly=false){
+  function paint(readonly=false,practice=false){
     let [theme=0,palette=0]=s.art
     panel('美术社　/　海报设计',readonly?'我的招新海报':'给社团设计一张海报',
       '<canvas class="snapshot" width="900" height="560" aria-label="海报预览"></canvas><div class="links"></div>')
@@ -847,7 +838,8 @@ async function main(){
     if(!readonly){
       $('.links').append(button('换个主题',()=>{theme=(theme+1)%3;draw()},''),
         button('更换配色',()=>{palette=(palette+1)%3;draw()},''))
-      choices(['完成海报',()=>{
+      if(practice)choices(['保存练习稿',()=>download(canvas,themes[theme])],['回到美术教室',close])
+      else choices(['完成海报',()=>{
         s.art=[theme,palette]
         advance('为社团设计了《'+themes[theme]+'》，可以在书包里翻看。',[-18,4,5],'art')
       }])
@@ -1010,7 +1002,7 @@ async function main(){
   }
   function visit(key){
     cancelWalk();hideHints()
-    if(rooms[key]&&s.room!==key)return enterRoom(key,rooms[key].views?'entry':'foyer')
+    if(rooms[key]&&s.room!==key)return enterRoom(key,'entry')
     if(!s.done&&current()[2]===key)return story()
     const o=spot(key)
     if(o.item&&exists(o)){
@@ -1024,7 +1016,24 @@ async function main(){
         else choices(['帮忙擦黑板',()=>{use('duty');reward('干干净净','一束阳光落在了黑板上。值日生把一颗糖塞进你手里。',[-5,0,4])},'体力 -5　心情 +4'])
         break
       case 'window':return postcard()
-      case 'exit':return leaveRoom()
+      case 'red':
+        panel('红楼二层　/　荣誉廊','玻璃柜里的奖杯','<p>奖杯映着走廊的灯光。底座旁夹着一张旧纸条，上面写着「接力不用回头看，听见我的声音就伸手」。</p>')
+        choices(['去教师办公室',()=>indoorWalk('planner')],['去教研室',()=>indoorWalk('seminar')],['去一层看校史',()=>indoorWalk('history')])
+        break
+      case 'planner':
+        panel('教师办公室　/　备课本','写在页边的问题','<p>「如果把摆线从 36 厘米换成 81 厘米，往返一次要多久？」旁边画了两段长短不同的线。中楼物理教室里摆着这组实验。</p>')
+        choices(['去物理教室',()=>enterRoom('school','physics')],['合上备课本',close])
+        break
+      case 'seminar':
+        panel('教研室　/　校园速写','画面里的对称轴','<p>投影上画着双钟塔和校门前的大路。试试以楼顶校徽为中心，让两座钟塔和画面边缘的距离相等。</p>')
+        choices(['去楼前取景',()=>arrive(6)],['去美术教室',()=>enterRoom('school','studio')],['留在教研室',close])
+        break
+      case 'easel':return paint(false,true)
+      case 'pendulum':
+        panel('物理教室　/　单摆演示','哪只摆球先回来？','<p>两只摆球从相同的小角度释放。左边的摆线长 36 厘米，右边长 81 厘米。哪只摆球先完成一次往返？</p>')
+        choices(['左边',()=>{const learned=once('swing');use('swing');reward('观察正确','短摆往返三次，长摆刚好往返两次。试着看它们什么时候再次同步。',[0,learned?0:2,0])}],
+          ['右边',()=>reward('再观察一下','小角度摆动时，摆线越长，往返一次的时间越长。',[0,0,0])])
+        break
       case 'globe':
         panel('中楼二层　/　地理教室','倾斜的地轴','<p>地球仪的转轴是倾斜的。北半球的夏季，太阳在太原的正午高度更高，还是更低？</p>')
         choices(['更高',()=>{const learned=once('globe');use('globe');reward('夏日的影子','正午的太阳升得更高，旗杆的影子会更短。',[0,learned?0:2,0])}],['更低',()=>reward('再看一眼地球仪','夏季北半球朝向太阳倾斜，正午太阳高度会升高。',[0,0,0])])
@@ -1036,8 +1045,8 @@ async function main(){
           ['09　登鹳雀楼',()=>indoorWalk('poem'),'古典诗词　·　可阅览'],['退出检索',close])
         break
       case 'listening':return listening()
-      case 'archive':
-        panel('借阅室　/　校史书架','从金河书院到徐中',
+      case 'history':case 'archive':
+        panel(key==='history'?'红楼一层　/　校史展廊':'借阅室　/　校史书架','从金河书院到徐中',
           '<p>翻开校史，几行年份映入眼帘。</p><div class="box"><p>1862 年　金河书院创立</p><p>1946 年　徐沟中学创办</p><p>2002 年　学校迁建新校园</p></div>')
         choices([flagged('history')?'合上书':'记下这三个年份',()=>{
           if(flagged('history'))return close()
@@ -1116,8 +1125,8 @@ async function main(){
   function settings(){
     panel('徐中时光　/　游戏设置','校园生活指南',
       '<p>拖动转头，点地面行走，走近后点击人物或入口互动。左下角任务可以直接前往。手机上可在左下区域拖动行走，右侧拖动转头。</p>'+
-      '<div class="box"><p>WASD 移动　·　← → 转头　·　Shift 加速<br>C 室外切换人称　·　G 步行入校或上楼进班<br>R 带路　·　Q 直达任务　·　E 互动<br>M 地图　·　F 鸟瞰　·　T 切换光照<br>B 书包　·　P 拍照　·　V 声音　·　Esc 返回</p><p>在南校门或下沉广场按 M，可以看北侧雕塑、国旗台或进入教学楼。楼内按 M 可到外廊、六班和地理教室。</p><p>按 T 或点时钟旁的图标，可以预览五种光照。完成任务后自动跟随课表。鸟瞰时拖动旋转、滚轮或双指缩放。点地面聚焦，点地名到达。H 隐藏地名，P 保存全景。</p></div>'+
-      '<div class="links"></div><p>在地图上选公寓、餐厅或图书馆的编号地点，按 G 从楼外走进门厅，沿楼梯和过道到目的地。按 X 步行出楼。南门按 M 也可直接进楼，室内按 M 切换视角。</p><p class="muted">山西省太原市清徐县徐沟镇<br>参照历年校园图集、公开航拍和 2024 级报到图重建。宿舍房型、楼层和楼梯走向为示意，实际陈设可能不同。人物与剧情虚构。本作品为非官方模拟。'+(saved?'进度保存在本浏览器。':'当前无法写入浏览器存档。')+'</p>')
+      '<div class="box"><p>WASD 移动　·　← → 转头　·　Shift 加速<br>C 室外切换人称　·　G 自动带路　·　X 步行出楼<br>R 步行去任务点　·　Q 直达任务　·　E 互动<br>M 地图　·　F 鸟瞰　·　T 切换光照<br>B 书包　·　P 拍照　·　V 声音　·　Esc 返回</p><p>按 M 可直接走进教学楼或红楼。教学楼入口在中楼西翼南面，红楼入口在双钟塔楼中央通廊东侧。进入后可自由走动，也可按 M 选择房间。</p><p>按 T 可预览五种光照。鸟瞰时拖动旋转，滚轮或双指缩放。点地面聚焦，点地名到达。H 隐藏地名，P 保存全景。</p></div>'+
+      '<div class="links"></div><p>在地图上选红楼、中楼、公寓、餐厅或图书馆的编号地点，按 G 从楼外步行到室内。按 X 走回门口，Esc 可停止带路或直接离开。</p><p class="muted">山西省太原市清徐县徐沟镇<br>参照校园图集、航拍和 2024 级报到图制作。室内布局、展品与陈设为模拟设计，人物与剧情虚构。本作品为非官方模拟。'+(saved?'进度保存在本浏览器。':'当前无法写入浏览器存档。')+'</p>')
     $('.links').append(button(s.sound?'关闭声音':'开启声音',()=>{toggleAudio();settings()},''),
       button(s.still?'恢复场景动画':'减少场景动画',()=>{s.still=!s.still;save();settings()},''),
       button(document.fullscreenElement?'退出全屏':'进入全屏',async()=>{
@@ -1146,7 +1155,7 @@ async function main(){
     let hit=null,best=Infinity
     for(const [key,o] of entries()){
       if(!exists(o)||distance(o)>43)continue
-      if(s.room==='dorm'&&(Math.abs(s.x)>2.3||s.z>3.2))continue
+      if(!sameRoom(o))continue
       const top=projection(o),low=app.project(o.x,.08,o.z)
       if(!top)continue
       const h=(low?.y||innerHeight)-top.y
@@ -1164,6 +1173,7 @@ async function main(){
     stage.focus({preventScroll:true})
     stage.setPointerCapture(e.pointerId)
     const data={x:e.clientX,y:e.clientY,id:e.pointerId,dx:0,dy:0}
+    if(guide)save()
     aim=null;guide=null;hideHints()
     if(e.pointerType==='touch'&&e.clientX<innerWidth*.38&&e.clientY>innerHeight*.49&&!stick)stick=data
     else drag=data
@@ -1214,7 +1224,7 @@ async function main(){
   $('#camera').onclick=postcard
   $('#timeToggle').onclick=changeLight
   $('#vista').onclick=fly
-  $('#promenade').onclick=()=>guide?cancelWalk():s.room==='school'?schoolWalk():s.room?indoorWalk():venue()?walkOutside(venue()):tour()
+  $('#promenade').onclick=()=>guide?cancelWalk():s.room?indoorWalk():venue()?walkOutside(venue()):tour()
   marker.onclick=mission
   $('#action').onclick=()=>{const key=nearest();if(key)visit(key)}
   $('#close').onclick=close

@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {seeded,workshop} from './model.js'
 import {southGate,enclosure} from './gate.js'
-import {office,monument} from './front.js'
+import {office,officeSide,monument} from './front.js'
 import {facadeKit} from './details.js'
 import {plaza} from './campus.js'
 import {square} from './plaza.js'
@@ -31,7 +31,7 @@ function campusGround(b){
   for(let i=-80;i<164;i+=8)box(i,.016,191,3.2,.007,.115,0xebe9df)
   box(0,-.037,205,500,.075,6.1,m.stone)
   box(-45,0,174,50,.145,22.9,m.lawn)
-  box(79,0,174,118,.145,22.9,m.lawn)
+  for(const [a,b] of [[20,71.67],[79.42,138]])box((a+b)/2,0,174,b-a,.145,22.9,m.lawn)
 }
 
 export async function makeWorld(root,m,progress,compact){
@@ -55,6 +55,7 @@ export async function makeWorld(root,m,progress,compact){
   district(southGate)
   district(monument)
   env.setClock=district(office)
+  env.shells.red=district(officeSide)
   await progress('铺设西大街与南校门',.49)
   district(enclosure)
   district(teaching)

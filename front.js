@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {drawn,vec,seeded} from './model.js'
-import {glazing,calligraphy,lamp} from './details.js'
+import {glazing,calligraphy,lamp,entry} from './details.js'
 
 const {PI,sin,cos}=Math
 
@@ -241,13 +241,19 @@ export function monument(b,env){
   }
 }
 
-export function office(b,env){
-  const {m,box,group,sign,plane,rod,cylinder,shade}=b
-  const hands=[]
+export function officeSide(b,env,d=1){
+  const {m,box,group,shade}=b
   const Z=146
+  mainWing(b,d,env)
+  if(d>0)group(5.386,0,138.67,-PI/2,()=>{
+    entry(b,0,0,2.8)
+    box(0,3.136,.103,2.89,.947,.189,0x82261e)
+    b.sign('红 楼',0,3.196,.203,1.827,.683,'#ffe6aa','','STKaiti')
+    box(0,.03,.548,2.666,.021,1.02,0x793b30)
+    for(const side of [-1,1])box(side*.667,1.195,.126,1.258,.086,.019,0xa9382b)
+  })
   group(0,0,Z,0,()=>{
     // Tall square tiled arcade with a deep reveal between each pair of columns.
-    for(const d of [-1,1]){
       const X=d*15.38
       box(X,9.547,-7.57,19.23,19.094,14.38,m.facade)
       box(X,7.122,-.155,18.95,14.244,.55,m.terracotta)
@@ -286,7 +292,13 @@ export function office(b,env){
         const text=d>0?'中学':'徐沟'
         calligraphy(b,text[j],d*(d>0?13.5+5.82*j:19.32-5.82*j),21.137,.027,2.664,2.812,true)
       }
-    }
+  })
+}
+export function office(b,env){
+  const {m,box,group,sign,plane,rod,cylinder}=b
+  const hands=[],Z=146
+  officeSide(b,env,-1)
+  group(0,0,Z,0,()=>{
     // Central curtain wall, a walk-through ground floor and the tile penthouse.
     box(0,12.37,-7.56,11.78,16.54,14.84,m.facade)
     box(0,10.428,.104,11.67,12.047,.557,m.wallGlass)
@@ -301,11 +313,13 @@ export function office(b,env){
     box(0,4.517,1.58,13.03,.584,4.37,m.facade)
     box(0,4.874,1.558,13.37,.142,4.69,m.trim)
     for(const d of [-1,1]){
-      box(d*5.69,2.116,-7.392,.28,4.232,14.774,m.granite)
+      if(d<0)box(d*5.69,2.116,-7.392,.28,4.232,14.774,m.granite)
+      else for(const side of [-1,1])box(5.69,2.116,-7.33+side*4.44,.28,4.232,5.94,m.granite)
       box(d*4.28,2.097,.045,2.774,4.18,.167,m.wallGlass)
       for(const a of [2.91,4.309,5.569])box(d*a,2.097,.177,.084,4.18,.148,m.steel)
       box(d*4.28,2.934,.174,2.81,.089,.155,m.steel)
       for(let i=0;i<5;i++){
+        if(d===1&&i===2)continue
         box(d*5.513,2.194,-1.69-i*2.82,.087,3.671,2.73,m.facade)
         box(d*5.428,1.956,-1.69-i*2.82,.086,1.52,1.96,m.wood)
         box(d*5.388,1.958,-1.69-i*2.82,.087,1.345,1.77,m.cream)
@@ -314,6 +328,8 @@ export function office(b,env){
       env.block(d*4.29,Z+.06,2.83,.24)
       env.block(d*5.54,Z-7.28,.45,14.36)
     }
+    box(3.844,3.49,1.21,2.814,.547,.11,0x7a2821)
+    sign('红楼入口　↗',3.844,3.49,1.271,2.568,.41,'#fff2c9')
     box(0,3.626,.021,5.98,1.082,.174,m.glass)
     box(0,3.061,.126,6,.11,.222,m.steel)
     for(const z of [-2,-5,-8,-11,-14]){
@@ -351,7 +367,6 @@ export function office(b,env){
     }
   })
   for(const d of [-1,1]){
-    mainWing(b,d,env)
     tower(b,d*54.8,153.93,hands,env)
     lamp(b,env,d*14.48,162.2,true)
   }

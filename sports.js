@@ -121,7 +121,8 @@ function football(b){
 
 function bleachers(b,env){
   const {box,rod,group,m,sign}=b
-  group(-71.123,0,-176,-PI/2,()=>{
+  const west=field.x-51.877,east=field.x+51.8
+  group(west,0,field.z,PI/2,()=>{
     const palette=[0xf1b7bf,0xf6dcaa,0xafcedc,0xffdaaa,0xeab0b3]
     for(const d of [-1,1]){
       for(let j=0;j<5;j++){
@@ -148,14 +149,14 @@ function bleachers(b,env){
     for(let i=0;i<4;i++)calligraphy(b,'徐沟中学'[i],(i-1.5)*3.51,6.989,.394,1.414,1.616,true)
     for(const d of [-1,1])for(let i=0;i<3;i++)box(d*4.14,.913,3.668+i*.037,3.655,1.681,.066,i===2?m.wallGlass:m.steel)
   })
-  env.block(-71.123,-176,7.49,102.912)
+  env.block(west,field.z,7.63,103)
   for(const d of [-1,1]){
-    for(let k=0;k<6;k++)box(-172.45-k*.71,.199+k*.308,-176+27*d,.72,.397,52.15,m.facade)
-    box(-176.222,1.063,-176+27*d,.391,2.126,52.43,m.masonry)
+    for(let k=0;k<6;k++)box(east-1.75+k*.71,.199+k*.308,field.z+27*d,.72,.397,52.15,m.facade)
+    box(east+2.022,1.063,field.z+27*d,.391,2.126,52.43,m.masonry)
   }
-  env.block(-174.2,-176,4.33,106.8)
-  box(-173.61,4.377,-176,7.136,.279,25.13,0x3e82a8)
-  for(let j=0;j<6;j++)box(-176.104,2.308,-186+4*j,.214,4.491,.126,m.steel)
+  env.block(east,field.z,4.44,106.8)
+  box(east-.59,4.377,field.z,7.136,.279,25.13,0x3e82a8)
+  for(let j=0;j<6;j++)box(east+1.904,2.308,field.z-10+4*j,.214,4.491,.126,m.steel)
 }
 
 export function stadium(b,env){

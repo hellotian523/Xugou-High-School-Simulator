@@ -9,7 +9,7 @@ const skirt=0x72a399, trim=0x426461, enamel=0x48657b
 export function teachingInterior(b,block,board){
   const {box,group,m,sign,rod,cylinder,ball}=b
   const {floor:h,foot,top,stairZ:z}=wing
-  const fans=[]
+  const fans=[],swings=[]
   // The open stair shares the building's south entrance and north gallery.
   box(-3.2,-.104,z,7,.205,5.65,m.tile)
   for(const d of [-1,1]){
@@ -21,7 +21,9 @@ export function teachingInterior(b,block,board){
     const side=z+d*1.723
     box(-.23,1.979,side,7.22,3.98,.161,m.plaster)
     block(-1.2,side,10,.151)
-    rod([foot,1.037,side-d*.128],[top,h+1.037,side-d*.128],.04,m.steel)
+    const ramp=box((foot+top)/2,h/2+.57,side-d*.086,top-foot,1.14,.024,skirt)
+    ramp.geometry.applyMatrix4(new T.Matrix4().makeShear(h/(top-foot),0,0,0,0,0))
+    rod([foot,1.037,side-d*.143],[top,h+1.037,side-d*.143],.04,m.wood)
     for(let j=0;j<10;j++){
       const u=j/9
       rod([foot+(top-foot)*u,h*u+.138,side-d*.128],[foot+(top-foot)*u,h*u+1.037,side-d*.128],.025,m.steel)
@@ -51,10 +53,17 @@ export function teachingInterior(b,block,board){
     box(4.41,h+1.267,z+d*2.243,.45,2.542,1.18,m.facade)
     block(4.41,z+d*2.243,.45,1.18)
   }
-  for(const d of [-1,1])sign('二层　←　高一（6）班',4.487+d*.192,h+2.89,z,3.18,.49,'#ffffff','#245270').rotation.y=d*PI/2
+  for(const d of [-1,1])sign(d<0?'← 六班　　2F　　美术 →':'↓ 一层　　南门出口',4.487+d*.192,h+2.89,z,3.18,.49,'#ffffff','#245270').rotation.y=d*PI/2
+  for(const d of [-1,1]){
+    group(-2.08,2.93,z+d*1.621,d<0?0:PI,()=>{
+      box(0,0,0,1.674,.693,.045,trim)
+      sign('中楼　/　1F → 2F',0,0,.025,1.622,.625,'#124850','#f9f3dd')
+    })
+    for(const x of [-1.18,1.4])box(x,6.948,z+d*1.014,1.38,.062,.153,m.light)
+  }
   group(0,h,0,0,()=>{
     // Real window openings in the south wall. The trees outside are the courtyard trees.
-    for(const origin of [0,-10.34]){
+    for(const origin of [0,-10.34,-20.68,16]){
       box(0,-.122,origin,9.14,.245,10.34,m.tile)
       box(0,3.604,origin,9.35,.23,10.52,m.plaster)
       box(-4.602,.478,origin,.243,.956,10.37,m.facade)
@@ -84,10 +93,10 @@ export function teachingInterior(b,block,board){
       }
       hallWall(b,block,origin)
     }
-    for(const [z,d] of [[-15.51,1],[-5.17,1],[5.17,-1]]){
+    for(const [z,d] of [[-25.85,1],[-15.51,1],[-5.17,1],[5.17,-1],[10.83,1],[21.17,-1]]){
       box(0,1.74,z,9.15,3.496,.17,m.plaster)
       block(0,z,9.15,.17)
-      for(const a of z===-5.17?[-1,1]:[d]){
+      for(const a of z===-5.17||z===-15.51?[-1,1]:[d]){
         box(0,.504,z+.093*a,9.08,1.008,.036,skirt)
         box(0,.074,z+.109*a,9.1,.148,.044,m.granite)
         box(0,1.016,z+.104*a,9.1,.033,.043,trim)
@@ -96,9 +105,14 @@ export function teachingInterior(b,block,board){
     board()
     rearWall(b)
     geography(b,block)
+    physics(b,block,swings)
+    studio(b,block)
     gallery(b,block)
   })
-  return time=>{for(const [i,fan] of fans.entries())fan.rotation.y=time*(4.56+i*.13)}
+  return time=>{
+    for(const [i,fan] of fans.entries())fan.rotation.y=time*(4.56+i*.13)
+    for(const [arm,length] of swings)arm.rotation.z=.194*cos(time*Math.sqrt(9.81/length))
+  }
 }
 
 function windowBay(b,z,i){
@@ -150,7 +164,7 @@ function hallWall(b,block,z){
     })
     block(4.742,gate+1.307*d,.088,1.248)
   }
-  const name=z===0?'高一（6）班':'地理教室'
+  const name=z===0?'高一（6）班':z>0?'美术教室':z< -15?'物理教室':'地理教室'
   box(5.085,2.667,z+2.712,1.117,.324,.086,0x174779)
   for(const d of [-1,1])sign(name,5.085,2.667,z+2.712+d*.048,1.036,.255,'#ffffff','#1e506f').rotation.y=d>0?0:PI
 }
@@ -195,7 +209,7 @@ function gallery(b,block){
     box(6.31,3.165,z,1.183,.081,.238,m.light)
     for(let j=1;j<=3;j++)box(8.109,.966,z+j*.976,.051,.437,.045,m.steel)
   }
-  for(const [z,d] of [[-24.517,18.1],[18.491,15.32]]){
+  for(const [z,d] of [[-29.6,7.5],[23.585,4.83]]){
     box(0,3.72,z,9.13,14.81,d,m.facade)
     block(0,z,9.12,d)
     for(let u=z-d*.5+2.36;u<z+d*.5-1;u+=4.58){
@@ -206,11 +220,11 @@ function gallery(b,block){
       box(4.74,1.876,u+1.817,.033,.965,1.693,m.window)
     }
   }
-  for(const z of [-1.002,-11.32]){
+  for(const z of [-1.002,-11.32,-21.663,15]){
     group(4.683,1.901,z,PI/2,()=>{
       box(0,0,0,2.767,1.293,.064,m.steel)
       box(0,0,.042,2.67,1.217,.038,0x27666e)
-      sign(z< -5?'学科天地':'年级公告',0,.423,.069,1.041,.213,'#ffefd1')
+      sign(z>5?'习作展览':z< -15?'实验守则':z< -5?'学科天地':'年级公告',0,.423,.069,1.041,.213,'#ffefd1')
       for(let i=0;i<5;i++){
         const x=(i-2)*.486
         box(x,-.119,.067,.412,.692,.013,0xfdfaf4)
@@ -219,7 +233,7 @@ function gallery(b,block){
       }
     })
   }
-  for(const z of [-20.28,17.92]){
+  for(const z of [-28.32,23.97]){
     box(6.217,1.052,z,3.568,2.114,.156,m.facade)
     box(6.217,2.812,z,3.568,1.425,.164,m.window)
     for(const d of [-1,1]){
@@ -227,6 +241,168 @@ function gallery(b,block){
       box(6.217+d*.586,1.617,z,.768,.84,.243,m.window)
     }
     sign('年级办公室',6.217,2.555,z-Math.sign(z)*.156,1.23,.251,'#ffffff','#215268').rotation.y=z<0?0:PI
+  }
+}
+
+function physics(b,block,swings){
+  const {box,group,rod,cylinder,ball,sign,m,shade}=b
+  const resin=0x284846,casework=0xd9e2e1
+  box(0,1.876,-25.669,5.96,1.726,.126,m.steel)
+  box(0,1.876,-25.592,5.86,1.614,.036,0x16403d)
+  sign('单摆的周期',-.12,2.404,-25.568,1.62,.269,'#ffe4a6','','STKaiti')
+  sign('T ≈ 2π √( L / g )',-.22,1.864,-25.566,2.193,.393,'#fffdec')
+  sign('摆长 L　　　 周期 T',1.921,2.111,-25.566,1.45,.208,'#e8f5f2')
+  sign('0.36 m　　 1.20 s',1.921,1.831,-25.566,1.45,.193,'#fff7d6')
+  sign('0.81 m　　 1.81 s',1.921,1.544,-25.566,1.45,.193,'#fff7d6')
+  for(const dx of [0,.374,-.374]){
+    rod([-2.203,2.467,-25.559],[-2.203+dx,1.37+dx*dx*.47,-25.559],.008,m.trim)
+    ball(-2.203+dx,1.37+dx*dx*.47,-25.56,.051,dx?0xebcf8d:m.trim,10)
+  }
+  function table(x,z,w,deep){
+    box(x,.42,z,w-.088,.821,deep-.08,casework)
+    box(x,.862,z,w,.069,deep,resin,.016)
+    box(x,.067,z,w-.068,.134,deep-.066,m.granite)
+    for(const d of [-1,1]){
+      box(x+d*w*.236,.457,z+deep/2-.04,w*.455,.676,.041,0xb5ccce)
+      box(x+d*.16,.702,z+deep/2-.002,.166,.025,.041,m.steel)
+    }
+    shade(x,z,w*1.55,deep*2.1)
+    block(x,z,w,deep)
+  }
+  table(0,-23.64,3.236,1.056)
+  for(const d of [-1,1]){
+    const x=.587*d,length=d<0?.36:.81
+    box(x,.921,-23.64,.95,.046,.403,m.black,.017)
+    cylinder(x,1.469,-23.779,.015,1.086,m.steel)
+    rod([x,1.946,-23.79],[x,1.946,-23.551],.018,m.steel)
+    group(x,1.94,-23.6,0,arm=>{
+      cylinder(0,-length/2,0,.004,length,0xe4e2cd).userData.mobile=true
+      ball(0,-length,0,.046,m.gold,24).userData.mobile=true
+      swings.push([arm,length])
+    })
+    sign(d<0?'36 cm':'81 cm',x,.729,-23.062,.354,.134,'#fefcf0','#234848')
+    for(let j=0;j<3;j++){
+      const X=d*2.112,z=-21.54+j*1.985
+      table(X,z,2.421,.802)
+      box(X,1.029,z-.226,.692,.269,.271,0xb7c6cd,.018)
+      box(X-.106,1.034,z-.087,.361,.152,.016,0x193033)
+      for(const s of [-1,1]){
+        cylinder(X+s*.259,1.088,z-.046,.029,.046,m.black).rotation.x=PI/2
+        const u=X+s*.576
+        cylinder(u,.487,z+.721,.2,.058,0x526672)
+        cylinder(u,.239,z+.721,.03,.478,m.steel)
+        cylinder(u,.019,z+.721,.183,.038,m.black)
+        shade(u,z+.721,.878,.72)
+        block(u,z+.721,.405,.405)
+      }
+      box(X+.711,.904,z,.356,.014,.261,m.trim).rotation.y=.15
+      rod([X+.641,.921,z-.064],[X+.83,.921,z+.036],.007,m.black)
+      for(let k=0;k<6;k++)box(X-.23+.054*k,1.033+.035*sin(k*1.31),z-.075,.05,.011,.008,0x99fbae)
+    }
+  }
+  for(let i=-2;i<=2;i++){
+    const x=1.228*i
+    box(x,1.128,-15.899,1.205,2.256,.548,0x637579)
+    for(let j=0;j<3;j++){
+      const y=.963+j*.412
+      box(x,y,-16.18,1.12,.372,.042,0x354a51)
+      for(let k=-2;k<=2;k++){
+        cylinder(x+k*.192,y-.083,-16.238,.048,.185,j===1?m.gold:m.steel)
+        cylinder(x+k*.192,y+.03,-16.238,.022,.065,m.black)
+      }
+      box(x,y-.184,-16.231,1.106,.035,.173,m.trim)
+    }
+    block(x,-15.955,1.202,.739)
+  }
+}
+
+function studio(b,block){
+  const {box,ball,cylinder,rod,group,plane,shade,sign,m}=b
+  const sketches=Array.from({length:7},(_,i)=>new T.MeshStandardMaterial({map:drawn(512,640,(c,w,h)=>{
+    const rand=seeded(1632+i),color=i%2===1
+    c.fillStyle=['#f1eadb','#e7e1ce','#fffaec'][i%3];c.fillRect(0,0,w,h)
+    c.fillStyle=color?'#9999784a':'#87785d1a'
+    c.fillRect(0,377,w,h-377)
+    c.save()
+    if(i%3===1){c.translate(w,0);c.scale(-1,1)}
+    c.translate((i%3-1)*21,11*i-40)
+    const shadow=(x,y,a,b,shade)=>{
+      c.save();c.translate(x,y);c.scale(a,b);c.beginPath();c.arc(0,0,1,0,PI*2)
+      const g=c.createRadialGradient(-.43,-.5,.02,-.3,-.39,1.48)
+      g.addColorStop(0,'#fffaee');g.addColorStop(.84,shade);g.addColorStop(1,'#aba89e')
+      c.fillStyle=g;c.fill();c.restore()
+    }
+    c.fillStyle='#887f7144';c.beginPath();c.ellipse(292,448,185,33,-.11,0,PI*2);c.fill()
+    if(i===0||i===3||i===4){
+      shadow(226,325,118,118,color?'#867762':'#696057')
+    }else if(i===1||i===2){
+      c.fillStyle=color?'#375955':'#706d64'
+      c.beginPath();c.moveTo(166,154);c.lineTo(249,154);c.bezierCurveTo(202,258,358,274,268,426)
+      c.bezierCurveTo(255,454,167,451,148,422);c.bezierCurveTo(57,274,217,249,166,154);c.fill()
+      c.fillStyle='#fcf7e677';c.beginPath();c.ellipse(156,307,12,43,.31,0,2*PI);c.fill()
+      c.fillStyle='#323e41';c.fillRect(165,151,86,11)
+    }else{
+      for(const [face,tone] of [[[102,266,235,308,235,458,102,413],'#dad1bd'],[[235,308,314,274,314,423,235,458],'#817363'],[[102,266,172,234,314,274,235,308],'#fff9ed']]){
+        c.fillStyle=tone;c.beginPath()
+        for(let j=0;j<face.length;j+=2)c.lineTo(face[j],face[j+1])
+        c.fill()
+      }
+      shadow(211,197,71,71,'#8b837a')
+    }
+    shadow(339,407,68,68,color?'#973629':'#514d48')
+    if(i%3)shadow(219,448,41,41,color?'#b9771c':'#777066')
+    c.restore()
+    for(let j=0;j<3600;j++){
+      const x=rand()*w,y=rand()*h
+      c.strokeStyle=rand()>.5?'#302b2423':'#fff9ee56'
+      c.beginPath();c.moveTo(x,y);c.lineTo(x+3+rand()*14,y-rand()*21);c.stroke()
+    }
+  })}))
+  box(0,1.958,10.987,6.16,2.077,.1,m.wood)
+  box(0,1.958,11.044,6.024,1.941,.033,0x956c43)
+  sign('光影与形体',0,2.627,11.073,2.379,.32,'#ffeaca','','STKaiti')
+  for(let i=-3;i<=3;i++){
+    plane(i*.792,1.833,11.075,.674,.843,sketches[i+3]).rotation.z=.032*sin(i*37)
+    ball(i*.792,2.212,11.079,.025,m.red,8)
+  }
+  box(0,.774,13.52,2.771,.112,1.079,m.wood,.023)
+  for(const x of [-1.21,1.21])for(const z of [13.119,13.923])box(x,.364,z,.074,.73,.074,m.wood)
+  box(0,.836,13.52,2.769,.019,1.074,0x778b85)
+  box(.724,1.068,13.51,.449,.45,.451,0xf9f6eb).rotation.y=.481
+  ball(.644,1.507,13.493,.219,m.trim,34)
+  ball(-.128,1.087,13.74,.242,m.trim,36)
+  const path=[[.117,0],[.135,.022],[.111,.045],[.224,.176],[.24,.323],[.184,.433],[.091,.523],[.084,.664],[.112,.687],[.108,.709],[.089,.707],[.067,.634],[.069,.56]]
+  const porcelain=new T.MeshStandardMaterial({color:0x396365,roughness:.205,side:T.DoubleSide})
+  b.put(new T.LatheGeometry(path.map(v=>new T.Vector2(...v)),48),porcelain,-.721,.844,13.438)
+  for(let j=0;j<3;j++)ball(.36-j*.323,.931,13.911,.089,[0xb6341d,0xef9924,0x98aa49][j]).scale.y=.925
+  block(0,13.52,2.78,1.086);shade(0,13.52,4.412,2.28)
+  for(const d of [-1,1])for(let j=0;j<3;j++){
+    const x=d*(1.779+.287*(2-j)),z=15.88+j*1.556
+    group(x,0,z,-d*(.674-.175*j),()=>{
+      for(const s of [-1,1])rod([s*.35,.025,.28],[s*.142,1.67,-.084],.033,m.wood)
+      rod([0,.025,-.585],[0,1.536,-.112],.036,m.wood)
+      box(0,1.236,0,.773,1.013,.046,m.desk).rotation.x=-.214
+      plane(0,1.236,.029,.672,.84,sketches[2*j+(d>0?1:0)]).rotation.x=-.214
+      box(0,1.662,-.053,.126,.057,.038,m.steel)
+      box(0,.704,.141,.905,.046,.153,m.wood)
+      for(let k=0;k<4;k++)box(-.319+.09*k,.737,.182,.075,.027,.046,[0x872817,0x194964,0xf3d05b,m.trim][k])
+      box(0,.416,.838,.388,.05,.388,m.desk,.014)
+      for(const a of [-1,1])for(const t of [-1,1])box(a*.154,.196,.838+t*.154,.038,.392,.038,m.wood)
+      shade(0,.211,1.71,2.49)
+    })
+    block(x, z+.195,1.305,1.536)
+  }
+  for(let i=-2;i<=2;i++){
+    const x=i*1.285
+    box(x,.427,20.761,1.264,.853,.59,m.wood)
+    box(x,.868,20.761,1.278,.049,.611,m.desk)
+    for(const s of [-1,1]){
+      box(x+s*.307,.454,20.453,.588,.724,.042,m.desk)
+      box(x+s*.095,.598,20.418,.046,.133,.039,m.steel)
+    }
+    cylinder(x,.985,20.628,.083,.192,porcelain)
+    for(let j=-3;j<=3;j++)rod([x,.931,20.628],[x+j*.051,1.273+sin(j*7)*.058,20.616],.008,m.wood)
+    block(x,20.761,1.265,.647)
   }
 }
 

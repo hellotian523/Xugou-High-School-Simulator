@@ -145,5 +145,5 @@ export function arts(b,env){
     if(x===141&&z>=-12&&z<=14)continue
     env.tree(x+rand()*4,z+rand()*6,8.5+rand()*5.1,true)
   }
-  for(const z of [-15,49,116])lamp(b,env,76.84,z)
+  for(const z of [-38,-15,33])lamp(b,env,70.486,z)
 }

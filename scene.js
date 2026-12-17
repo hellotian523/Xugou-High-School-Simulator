@@ -138,10 +138,16 @@ export async function createCampus(canvas,progress,quality=true){
     lights.visible=night
     for(const [i,[light,power,pos,reach]] of accent.entries()){
       if(room==='school'){
-        light.position.set(wing.x+[0,-10.34,8][i],i===2?3.8:wing.floor+2.391,wing.z+(i===2?2.79:0))
+        light.position.set(wing.x+[0,-16,13][i],wing.floor+2.47,wing.z-.22)
         light.color.setHex(0xfff5e9)
-        light.distance=10.9
-        light.intensity=i===2?10.5:night?28.7:17.6
+        light.distance=14.7
+        light.intensity=night?34:19
+      }else if(room==='red'){
+        const [x,y,z]=rooms.red.site
+        light.position.set(x+(i?11:2.16),i?y+2.72:3.21,z+[0,-3.58,3.58][i])
+        light.color.setHex(0xffefd9)
+        light.distance=12
+        light.intensity=night?25:19
       }else if(room){
         const [x,y,z]=rooms[room].site
         const small=room==='dorm',hall=room==='hall'
@@ -276,10 +282,11 @@ export async function createCampus(canvas,progress,quality=true){
   function ground(x,y){
     ray.setFromCamera(new T.Vector2(2*x/canvas.clientWidth-1,1-2*y/canvas.clientHeight),camera)
     const r=ray.ray
-    if(rooms[room]?.stairs){
-      const [x0,,z0]=rooms[room].site
+    if(room==='school'||rooms[room]?.stairs){
+      const site=rooms[room].site
       for(let t=.1;t<39;t+=.057){
-        const x=r.origin.x-x0+r.direction.x*t,z=r.origin.z-z0+r.direction.z*t
+        const u=r.origin.x+r.direction.x*t,v=r.origin.z+r.direction.z*t
+        const x=site?u-site[0]:wing.z-v,z=site?v-site[2]:u-wing.x
         if(!inRoom(room,x,z))return null
         if(r.origin.y+r.direction.y*t<=floorAt(room,x,z))return {x,z}
       }
@@ -287,11 +294,6 @@ export async function createCampus(canvas,progress,quality=true){
     }
     if(r.direction.y>=-.035)return null
     const point=r.at(-r.origin.y/r.direction.y,vec())
-    if(room==='school'){
-      const height=schoolHeight(wing.z-camera.position.z,camera.position.x-wing.x)
-      r.at((height-r.origin.y)/r.direction.y,point)
-      return {x:wing.z-point.z,z:point.x-wing.x}
-    }
     if(room){
       const [x0,h,z0]=rooms[room].site
       r.at((h-r.origin.y)/r.direction.y,point)

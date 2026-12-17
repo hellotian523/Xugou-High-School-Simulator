@@ -16,12 +16,13 @@ new Function('require','module','document',output.outputFiles[0].text)(require,e
 const {makeWorld,surfaces,places,spots,zone,groundHeight,anchors,lane,approach,plaza}=exportsForTest.exports
 const T=require('three')
 const {navigatorFor,cameraReach,insidePath}=require('./navigation.js')
-const {schoolHeight,wing,schoolViews,routeToClass,inWing,constructRoom,rooms}=exportsForTest.exports
+const {schoolHeight,wing,field,constructRoom,rooms}=exportsForTest.exports
 
 async function check(){
   const group=new T.Group()
   const tex=new Proxy({},{get:()=>new T.Texture()})
-  const env=await makeWorld(group,surfaces(tex),async()=>{},false)
+  const materials=surfaces(tex)
+  const env=await makeWorld(group,materials,async()=>{},false)
   let triangles=0,meshes=0
   group.traverse(object=>{
     if(!object.isMesh)return
@@ -52,21 +53,27 @@ async function check(){
   }
   const {inRoom,outside,floorAt}=exportsForTest.exports
   let indoorRoutes=0
-  for(const key of ['hall','dorm','books']){
+  for(const key of Object.keys(rooms)){
     const room=rooms[key],{solids,seated,root}=constructRoom(new T.Group(),key,surfaces(tex))
     assert(env.shells[key].parent===group)
     const targets=Object.values(room.spots)
     const [,ex,ez]=room.views.entry
-    assert(Math.abs(floorAt(key,ex,ez)-.13)<1e-5,key+' start floor')
-    assert(Math.hypot(ex+room.site[0]-spots[key].x,ez+room.site[2]-spots[key].z)<3.5,key+' door alignment')
+    const school=key==='school'
+    if(school)assert.equal(seated.length,13)
+    assert(Math.abs(floorAt(key,ex,ez)-(school?0:.13))<1e-5,key+' start floor')
+    const [mx,mz]=school?[wing.x+ez,wing.z-ex]:[ex+room.site[0],ez+room.site[2]]
+    assert(Math.hypot(mx-spots[key].x,mz-spots[key].z)<3.5,key+' door alignment')
     root.traverse(obj=>{
       if(!obj.isMesh)return
       const bounds=obj.isInstancedMesh?obj:obj.geometry
       bounds.computeBoundingBox()
       assert(bounds.boundingBox.min.toArray().every(Number.isFinite),key+' invalid geometry')
     })
-    const free=(x,z)=>inRoom(key,x,z)&&!solids.some(([a,b,c,d])=>x>a-.3&&x<c+.3&&z>b-.3&&z<d+.3)
-      &&!targets.some(o=>o.id&&Math.hypot(x-o.x,z-o.z)<.62)
+    const free=(x,z)=>{
+      if(!inRoom(key,x,z))return false
+      for(const rect of solids)if(x>rect[0]-.3&&x<rect[2]+.3&&z>rect[1]-.3&&z<rect[3]+.3)return false
+      return !targets.some(o=>o.id&&Math.hypot(x-o.x,z-o.z)<.62)
+    }
     for(const [label,x,z] of Object.values(room.views)){
       assert(free(x,z),'blocked view '+label)
       for(const target of targets){
@@ -89,32 +96,38 @@ async function check(){
           px=u;pz=v
         }
         assert(Math.hypot(px-target.x,pz-target.z)<(target.radius||2.8),msg)
-        assert(Math.abs(floorAt(key,px,pz)-room.site[1])<1e-5,msg+' floor')
+        const height=school?wing.floor:target===room.spots.history ? .13 : room.site[1]
+        assert(Math.abs(floorAt(key,px,pz)-height)<1e-5,msg+' floor')
         assert(insidePath(room,{x:px,z:pz},[ex,ez],free),'no return '+msg)
         indoorRoutes++
       }
     }
     console.log(key,{solids:solids.length,seated:seated.length,indoorRoutes})
   }
-  const school=constructRoom(new T.Group(),'school',surfaces(tex))
-  const {foyer,hall,lab}=schoolViews
-  assert.equal(schoolHeight(...foyer),0)
-  assert.equal(schoolHeight(...hall),wing.floor)
-  assert.equal(school.seated.length,13)
-  function indoor(x,z){
-    const hit=school.solids.find(([a,b,c,d])=>x>a-.3&&x<c+.3&&z>b-.3&&z<d+.3)
-    if(hit||!inWing(x,z)||Object.values(rooms.school.spots).some(o=>o.id&&Math.hypot(o.x-x,o.z-z)<.62))
-      problems.push(['indoor',x,z,hit])
+  assert.equal(schoolHeight(...rooms.school.views.hall.slice(1)),wing.floor)
+  group.updateMatrixWorld(true)
+  const asphalt=[],stands=[]
+  group.traverse(o=>{
+    if(!o.isMesh)return
+    if(o.material===materials.asphalt)asphalt.push(o)
+    if([0x922039,0x3e82a8].includes(o.material.color?.getHex()))stands.push(o)
+  })
+  const ray=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0))
+  for(const d of [-1,1]){
+    const x=field.x+d*51.6
+    ray.ray.origin.set(x,10,field.z)
+    const hit=ray.intersectObjects(stands,false)[0]
+    assert.equal(hit?.object.material.color.getHex(),d===-1?0x922039:0x3e82a8,'stadium roof')
+    assert(env.solids.some(([a,b,c,e])=>a<x&&x<c&&b<field.z&&field.z<e),'stand collision')
+    if(d<0)assert(Math.abs(spots.dorm.x-x)>Math.abs(spots.dorm.x-field.x),'podium away from dorm')
   }
-  for(const pose of Object.values(schoolViews))indoor(...pose)
-  for(const path of [[foyer,...routeToClass(...foyer)],[hall,...routeToClass(...hall)],
-    [hall,[6,-6.646],[lab[0],-6.646],lab],[hall,[6,-3.7],[2,-3.7]]]){
-    let [px,pz]=path[0]
-    for(const [x,z] of path.slice(1)){
-      const steps=Math.ceil(Math.hypot(x-px,z-pz)/.05)
-      for(let i=1;i<=steps;i++)indoor(px+(x-px)*i/steps,pz+(z-pz)*i/steps)
-      px=x;pz=z
+  for(const [x,z0,z1] of [[75.545,-60.74,189],[89.073,-261.11,-60.74]]){
+    for(let z=z0;z<z1;z+=.25)for(const dx of [-3,0,3]){
+      test('road',x+dx,z)
+      ray.ray.origin.set(x+dx,1,z)
+      assert(ray.intersectObjects(asphalt,false).length,'missing asphalt at '+x+', '+z)
     }
+    for(const [lx,,lz] of env.lamps)assert(Math.abs(lx-x)>3.91||lz<z0||lz>z1,'lamp in road '+lx+', '+lz)
   }
   assert(plaza.spireZ<0 && plaza.flagZ>0 && Math.hypot(spots.board.x,spots.board.z-plaza.flagZ)<10)
   assert.equal(groundHeight(0,plaza.flagZ),0)
@@ -131,7 +144,7 @@ async function check(){
     if(zone(x,z)!==i)problems.push([name,'district',zone(x,z)])
     assert.equal(anchors[i].length,3)
   }
-  for(const key of ['dorm','books','hall','school']){
+  for(const key of Object.keys(rooms)){
     test('leave '+key,...outside(spots[key],4))
   }
   for(const n of [2,3,4])for(let i=0;i<101;i++){
@@ -171,7 +184,7 @@ async function check(){
       problems.push(['out of reach',key])
   }
   const navigate=navigatorFor(env.solids)
-  const goals=['board','school','hall','field','books','dorm','friend','captain','poet']
+  const goals=['board','school','red','hall','field','books','dorm','friend','captain','poet']
   let routes=0
   // Walk the real guide waypoints with frame times that vary between steps.
   for(const goal of goals)for(const [name,,x,z] of places){
@@ -202,4 +215,4 @@ async function check(){
   if(problems.length)console.error(problems.slice(0,12))
   assert.equal(problems.length,0)
 }
-check().catch(e=>{console.error(e.message);process.exitCode=1})
+check().catch(e=>{console.error(e.stack);process.exitCode=1})

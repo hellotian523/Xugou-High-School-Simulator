@@ -114,6 +114,7 @@ function parterres(b,env){
     const n=right?14:6
     for(let i=0;i<n;i++){
       const x=d*(25+i*7.69)
+      if(right&&Math.abs(x-75.545)<4.4)continue
       for(const side of [-1,1]){
         const z=174+side*8.084
         if(i!==0||side===1)env.tree(x,z,5.76+(i*3%5)+side*.427,i%4===1)
@@ -121,20 +122,23 @@ function parterres(b,env){
       }
     }
     for(const side of [-1,1]){
-      hedge(b,env,d*21,174+side*10.57,Math.round(n*5.86),1.311*d,false,1.282)
-      box(d*(right?79:45),.177,174+side*11.427,right?118:50,.337,.287,m.sandstone)
+      for(const [a,c] of right?[[20,71.67],[79.42,138]]:[[-70,-20]]){
+        hedge(b,env,a+1,174+side*10.57,Math.floor((c-a-1)/1.311),1.311,false,1.282)
+        box((a+c)/2,.177,174+side*11.427,c-a,.337,.287,m.sandstone)
+      }
     }
     hedge(b,env,d*20.621,164,10,2.053,true,1.992)
     flowerbed(b,d*17.317,176.338,3.26,12.35,d>0?1:0)
     flowerbed(b,d*18.44,166.626,2.23,5.216,d>0?2:4)
     for(let i=0;i<42;i++){
       const x=(21.031+i*(right?2.763:1.143))*d
+      if(right&&Math.abs(x-75.545)<5.6)continue
       const z=174.447+2.902*sin(i*.333)
       const path=box(x,.098,z,right?3.135:1.737,.064,2.42,m.stone)
       path.rotation.y=-.283*cos(i*.333)*d
     }
     for(let i=0;i<(right?4:2);i++){
-      const x=(26+i*23.8)*d
+      const x=right&&i===2?67.2:(26+i*23.8)*d
       bench(b,x,171.35)
       env.block(x,171.35,2.137,.612)
       lamp(b,env,x+1.697*d,179.276)
@@ -168,23 +172,32 @@ function parterres(b,env){
 
 export function streets(b,env){
   const {m,box}=b
-  road(b,-78,-26,8.36,427)
-  road(b,75.545,73,7.713,219)
-  road(b,90.753,-150.464,8.017,233.389)
+  // End at the cross streets' edges so neither the kerbs nor a second surface span the junction.
+  const north=-60.74-9.517/2,south=-60.74+9.517/2
+  function section(x,w,a,c){road(b,x,(a+c)/2,w,c-a)}
+  section(-78,8.36,-86,north)
+  section(-78,8.36,south,48.97-4.815/2)
+  section(-78,8.36,48.97+4.815/2,186.29)
+  section(75.545,7.713,south,48.97-4.815/2)
+  section(75.545,7.713,48.97+4.815/2,186.29)
+  section(89.073,7.56,-261.11+6.23/2,north)
   road(b,151.5,-33.923,8.188,458)
   road(b,0,-163,10.963,234)
   road(b,0,-60.74,354,9.517,false)
-  road(b,0,48.97,162,4.815,false)
+  road(b,-1.39,48.97,161.58,4.815,false)
   road(b,78,-261.11,157.884,6.23,false)
   road(b,-214,-33.44,20.437,497.286,false)
   road(b,244,-36.16,17.612,489.146,false)
-  for(let i=-5;i<9;i++)box(4+i*10,.021,-60.749,4.433,.012,.116,0xe6ded1)
+  for(let i=-5;i<7;i++)box(4+i*10,.021,-60.749,4.433,.012,.116,0xe6ded1)
+  for(const [x,z] of [[75.545,-52.7],[89.073,-68.8],[75.545,25.1]]){
+    for(let j=-4;j<=4;j++)box(x+j*.8,.018,z,.42,.009,2.6,0xe9e7d9).castShadow=false
+  }
   for(const z of [-260,-217,-172,-123,-82]){
     lamp(b,env,6.72,z)
     lamp(b,env,-6.72,z+6.16)
   }
   for(const z of [-242,-157,-92,-51,1,60,114,151]){
-    lamp(b,env,-72.657,z)
+    lamp(b,env,z===-157?-66.67:-72.657,z)
     if(z<0)lamp(b,env,95.619,z)
     else lamp(b,env,70.486,z)
   }
