@@ -50,12 +50,15 @@ async function check(){
     }
     assert(Math.abs(bottom-groundHeight(0,z))<.036,'shoe height at frame '+frame)
   }
-  const {inRoom,outside}=exportsForTest.exports
+  const {inRoom,outside,floorAt}=exportsForTest.exports
   let indoorRoutes=0
   for(const key of ['hall','dorm','books']){
     const room=rooms[key],{solids,seated,root}=constructRoom(new T.Group(),key,surfaces(tex))
     assert(env.shells[key].parent===group)
     const targets=Object.values(room.spots)
+    const [,ex,ez]=room.views.entry
+    assert(Math.abs(floorAt(key,ex,ez)-.13)<1e-5,key+' start floor')
+    assert(Math.hypot(ex+room.site[0]-spots[key].x,ez+room.site[2]-spots[key].z)<3.5,key+' door alignment')
     root.traverse(obj=>{
       if(!obj.isMesh)return
       const bounds=obj.isInstancedMesh?obj:obj.geometry
@@ -75,10 +78,19 @@ async function check(){
         for(const [u,v,yaw,pitch] of steps){
           assert([u,v,yaw,pitch].every(Number.isFinite))
           const n=Math.ceil(Math.hypot(u-px,v-pz)/.033)
-          for(let i=1;i<=n;i++)assert(free(px+(u-px)*i/n,pz+(v-pz)*i/n),'collision '+msg)
+          let last=floorAt(key,px,pz)
+          for(let i=1;i<=n;i++){
+            const a=px+(u-px)*i/n,b=pz+(v-pz)*i/n
+            assert(free(a,b),'collision '+msg)
+            const floor=floorAt(key,a,b)
+            assert(Math.abs(floor-last)<.025,'unexpected step '+msg)
+            last=floor
+          }
           px=u;pz=v
         }
         assert(Math.hypot(px-target.x,pz-target.z)<(target.radius||2.8),msg)
+        assert(Math.abs(floorAt(key,px,pz)-room.site[1])<1e-5,msg+' floor')
+        assert(insidePath(room,{x:px,z:pz},[ex,ez],free),'no return '+msg)
         indoorRoutes++
       }
     }

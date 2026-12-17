@@ -127,19 +127,25 @@ export const rooms={
     globe:{x:-.26,z:-13.39,y:1.42,name:'地理教室 · 地球仪'},
     exit:{x:-6.09,z:8,y:1.7,name:'走出教学楼',radius:.39}
   }},
-  books:{name:'图书馆 · 开架借阅室',site:[103.5,4.28,26.22],bounds:[-14.7,-7.12,14.7,7.12],
+  books:{name:'图书馆 · 开架借阅室',site:[103.5,4.28,27.86],bounds:[-20.01,-7.12,14.7,7.12],
+    stairs:{start:-1.22,flights:2,count:12,run:.252,landing:1.192},
     views:{
+      entry:['图书馆西门厅',-19.21,-2.76,2.029,.031],
       foyer:['开架书库',.78,6.96,-.54,-.111],
       shelves:['书架之间',-1.187,2.582,-1.624,-.057],
       reading:['临窗阅览区',2.84,5.788,.728,-.136],
+      digital:['电子阅览区',3.12,-2.675,.891,-.165],
       desk:['借阅台',.372,-1.718,-.052,-.082]
     },spots:{
     books:{x:0,z:-5.98,y:1.43,name:'借阅处',stand:[0,-4.265]},
     archive:{x:-1.96,z:3.46,y:1.65,name:'校史书架',stand:[-.69,3.46],radius:1.65},
-    poem:{x:-1.96,z:-3.42,y:1.58,name:'诗集',stand:[-.69,-3.42],radius:1.65}
+    poem:{x:-1.96,z:-3.42,y:1.58,name:'诗集',stand:[-.69,-3.42],radius:1.65},
+    catalog:{x:4.54,z:-4.925,y:1.13,name:'电子检索台',stand:[4.55,-3.16],radius:2.16},
+    listening:{x:8.408,z:-4.96,y:1.16,name:'视听座位',stand:[8.41,-3.16],radius:2.16}
   }},
-  hall:{name:'学生餐厅 · 就餐大厅',site:[122,.13,-115.31],bounds:[-14.6,-18.7,14.6,18.7],
+  hall:{name:'学生餐厅 · 就餐大厅',site:[122,.13,-115.31],bounds:[-14.6,-18.7,14.6,22.97],
     views:{
+      entry:['餐厅南门厅',1,22.14,-.279,-.068],
       foyer:['就餐大厅',-3.971,16.59,-.295,-.104],
       counter:['取餐长廊',-9.66,12.037,-.43,-.106],
       table:['窗边餐桌',8.95,-.33,.698,-.209],
@@ -150,15 +156,17 @@ export const rooms={
     roomie:{x:-9.87,z:-7.9,id:3,name:'苏禾',angle:.17,stand:[-9.89,-6.21]},
     vinegar:{x:-5.38,z:2.34,y:.885,name:'陈醋小碟',stand:[-5.39,.665],radius:2.11}
   }},
-  dorm:{name:'学生公寓',site:[49,6.52,-107.87],bounds:[-6.58,-2.89,6.58,5.2],
+  dorm:{name:'学生公寓',site:[74.24,6.65,-107.73],bounds:[-27.71,-2.89,6.58,8.74],
+    stairs:{start:-22.43,flights:4,count:10,run:.276,landing:1.36},
     views:{
+      entry:['公寓一层门厅',-25.24,7.966,.357,-.049],
       foyer:['八人间',0,2.721,0,-.1],
       six:['六人间',4.66,2.727,-.059,-.12],
       four:['四人间',-4.6,2.73,.018,-.106],
       corridor:['公寓走廊',-5.889,4.87,1.359,-.036]
     },spots:{
     dorm:{x:0,z:-2.52,y:1.12,name:'我的书桌',stand:[0,-1.017],radius:1.98},
-    bed:{x:-1.457,z:1.304,y:1.28,name:'我的床铺',stand:[-.084,1.304],radius:1.76},
+    bed:{x:-1.457,z:1.304,y:1.28,name:'我的床铺 · 1-302-1',stand:[-.084,1.304],radius:1.76},
     journal:{x:1.316,z:-.514,y:1.26,name:'宿舍留言簿',stand:[.128,-.514],radius:1.56}
   }}
 }
@@ -168,13 +176,42 @@ export function outside(o,offset){
 }
 export function roomName(key,x,z){
   if(key==='school')return schoolZone(x,z)
+  if(key==='dorm'&&x< -6.9)return x< -22.43?'学生公寓 · 一层门厅':x< -15?'学生公寓 · 一至二层':'学生公寓 · 二至三层'
+  if(key==='books'&&x< -15.1)return z< -1.22?'图书馆 · 西门厅':'图书馆 · 阅览室楼梯'
+  if(key==='hall'&&z>19)return '学生餐厅 · 南门厅'
   if(key==='dorm')return '学生公寓 · '+(z>3.23?'走廊':x< -2.3?'四人间':x>2.3?'六人间':'八人间')
   if(key==='hall'&&x< -8.3)return '学生餐厅 · 取餐区'
+  if(key==='books'&&x>3&&z< -2.58)return '图书馆 · 电子阅览区'
   if(key==='books'&&x>2.67)return '图书馆 · 阅览区'
   return rooms[key].name
 }
 export function inRoom(key,x,z){
   if(key==='school')return inWing(x,z)
   const [x1,z1,x2,z2]=rooms[key].bounds
-  return x>=x1&&x<=x2&&z>=z1&&z<=z2
+  if(x<x1||x>x2||z<z1||z>z2)return false
+  if(key==='hall')return z<=18.62||Math.abs(x)<3.25
+  if(key==='books'){
+    if(x>=-14.7)return true
+    if(z>=6.356)return x>=-17.81
+    if(z< -4.268||x> -15.53)return false
+    return z< -1.654||x>=-17.81
+  }
+  return (x>=-6.58&&z<=5.2)||(x< -6.58&&z>=3.68&&z<=5.12)||(x<=-22.84&&z>5.12)
+}
+
+// One continuous height profile drives the treads, handrails, eye and click ray.
+export function floorAt(key,x,z){
+  if(key==='school')return schoolHeight(x,z)
+  const room=rooms[key]
+  if(!room)return groundHeight(x,z)
+  const stairs=room.stairs
+  if(!stairs||key==='books'&&x>=-15.1)return room.site[1]
+  const {start,flights,count,run,landing}=stairs
+  const length=count*run
+  let rise=0
+  for(let i=0;i<flights;i++){
+    const distance=(key==='dorm'?x:z)-start-i*(length+landing)
+    rise+=Math.max(0,Math.min(1,distance/length))
+  }
+  return .13+(room.site[1]-.13)*rise/flights
 }

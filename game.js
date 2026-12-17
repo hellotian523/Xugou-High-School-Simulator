@@ -1,7 +1,7 @@
 import {createCampus} from './scene.js'
 import {birdView} from './flight.js'
 import {navigatorFor,insidePath} from './navigation.js'
-import {places,spots,rooms,zone,lane,groundHeight,approach,roomName,schoolViews,inRoom,routeToClass,outside} from './campus.js'
+import {places,spots,rooms,zone,lane,groundHeight,approach,roomName,schoolViews,inRoom,routeToClass,outside,floorAt} from './campus.js'
 
 async function main(){
   'use strict'
@@ -39,7 +39,7 @@ async function main(){
   ]
   const days=['初到徐中','社团招新','秋日运动会']
   const keepsakes={
-    card:['校园卡','高一（6）班 · 2026 级'],
+    card:['校园卡','高一（6）班 · 宿舍 1-302-1'],
     fish:['小橘的爪印','它把爪印留在了你的笔记本上。'],
     thanks:['手写感谢信','高远说，接力赛的第一棒交给你了。'],
     leaf:['银杏书签','图书馆外捡到的书签，背面写着「满」。'],
@@ -51,7 +51,7 @@ async function main(){
     star:['全勤印章','完成了徐中的三天校园生活。']
   }
   const labels=[['energy','体力','#f7b22b'],['book','学识','#429cf3'],['heart','心情','#f76263']]
-  const saveKey='xuzhong.3d.v4'
+  const saveKey='xuzhong.3d.v5'
   function fresh(){
     const [,,x,z,yaw,pitch]=places[5]
     return {day:0,slot:0,stats:[80,12,56],items:[],flags:[],log:[],x,z,yaw,pitch,room:null,done:false,art:[],sound:false,
@@ -181,6 +181,7 @@ async function main(){
   const spot=key=>rooms[s.room]?.spots[key]||spots[key]
   const district=()=>s.room?zone(spots[s.room].x,spots[s.room].z):zone(s.x,s.z)
   const place=()=>s.room?roomName(s.room,s.x,s.z):places[district()][0]
+  const venue=()=>!s.room&&({0:'dorm',3:'hall',4:'books'})[district()]
   const exists=o=>!o.item||(!has(o.item)&&!flagged(o.item+'-given'))
   const distance=o=>Math.hypot(o.x-s.x,o.z-s.z)
   let time=3,prior=0,aim=null,hover=null,step=0,bob=0,stick=null,drag=null,guide=null
@@ -229,10 +230,17 @@ async function main(){
     if(s.room==='school'&&current()[2]==='school'&&s.z>5.2)return schoolWalk()
     if(s.room===current()[2])return rooms[s.room].views?indoorWalk():go(s.room)
     if(s.room)leaveRoom()
-    const goal=spots[current()[2]]
-    if(distance(goal)<(goal.radius||2.5))return visit(current()[2])
+    walkOutside(current()[2])
+  }
+  function walkOutside(key){
+    const goal=spots[key]
     cancelWalk();hideHints()
-    guide={goal,stuck:0}
+    if(distance(goal)<(goal.radius||2.5))return rooms[key]?.views?walkThrough(key):visit(key)
+    guide={key,goal,stuck:0}
+  }
+  function walkThrough(key){
+    enterRoom(key,'entry')
+    indoorWalk()
   }
   function follow(dt){
     const goal=guide.goal,turn=goal&&navigate(s,goal)
@@ -245,8 +253,9 @@ async function main(){
     const r=Math.min(speed*dt,d)/(d||1)
     const nx=s.x+r*dx,nz=s.z+r*dz
     const delta=yaw-s.yaw
-    s.yaw+=Math.atan2(Math.sin(delta),Math.cos(delta))*Math.min(1,dt*(goal?5.22:1.89))
-    s.pitch+=(pitch-s.pitch)*Math.min(1,dt*2.09)
+    s.yaw+=Math.atan2(Math.sin(delta),Math.cos(delta))*Math.min(1,dt*(goal||guide.indoors?5.22:1.89))
+    const slope=rooms[s.room]?.stairs&&d>.1?Math.atan2(floorAt(s.room,nx,nz)-floorAt(s.room,s.x,s.z),d*r):0
+    s.pitch+=(pitch+slope*.82-s.pitch)*Math.min(1,dt*4.36)
     if(!free(nx,nz)){
       guide.stuck+=dt
       if(guide.stuck>.47){cancelWalk();toast('前方有障碍，请稍微挪开后再试。')}
@@ -255,14 +264,16 @@ async function main(){
     s.x=nx;s.z=nz;guide.stuck=0
     if(goal){
       if(!turn.final||d>.37)return
+      if(rooms[guide.key]?.views)return walkThrough(guide.key)
       s.yaw=Math.atan2(goal.x-s.x,s.z-goal.z)
       s.pitch=0
       cancelWalk();save();toast('到达'+goal.name+'　·　按 E 互动')
     }else if(d<=speed*dt&&++guide.index===(guide.lesson||approach).length){
       if(guide.lesson){
-        const target=rooms[s.room].spots[s.room]
+        if(guide.exit)return leaveRoom()
+        const target=rooms[s.room].spots[guide.key||s.room]
         s.yaw=Math.atan2(target.x-s.x,s.z-target.z)
-        s.pitch=Math.atan2(target.y-1.68,distance(target))
+        s.pitch=Math.atan2((target.y??1.57)-1.68,distance(target))
         guide=null;save();toast('到达'+target.name+'　·　按 E 互动');return
       }
       guide=null;save();toast('到达国旗台　·　走近分班榜查看班级')
@@ -287,14 +298,14 @@ async function main(){
     else teleport(...rooms[key].views[view].slice(1),key)
     play(72,.24)
   }
-  function indoorWalk(){
+  function indoorWalk(key=s.room){
     if(dialog.open)close()
     if(guide){cancelWalk();save();return}
-    const room=rooms[s.room],o=room.spots[s.room]
-    if(distance(o)<(o.radius||2.3))return visit(s.room)
-    const lesson=insidePath(room,s,o.stand,free)
+    const room=rooms[s.room],exit=key==='exit',o=room.spots[key]
+    if(!exit&&distance(o)<(o.radius||2.3))return visit(key)
+    const lesson=insidePath(room,s,exit?room.views.entry.slice(1,3):o.stand,free)
     if(!lesson)return toast('请挪到过道上再试，也可按 M 选地点。')
-    cancelWalk();guide={lesson,index:0,stuck:0}
+    cancelWalk();guide={key,lesson,index:0,stuck:0,indoors:true,exit}
   }
   function leaveRoom(){
     if(!s.room)return
@@ -387,6 +398,9 @@ async function main(){
     if(free(x,s.z))s.x=x
     if(free(s.x,z))s.z=z
     if(s.room==='school'&&s.x< -5.982)return leaveRoom()
+    if(s.room==='hall'&&s.z>22.67&&Math.abs(s.x-1)<1.71||
+       s.room==='books'&&s.x< -19.81&&Math.abs(s.z+2.951)<1.453||
+       s.room==='dorm'&&s.z>8.523&&Math.abs(s.x+25.25)<1.79)return leaveRoom()
     const travelled=Math.hypot(s.x-a,s.z-b)
     if(aim)aim.blocked=travelled<stepSize*.24?aim.blocked+dt:0
     step+=travelled*(aim?1.8:3.5)
@@ -406,11 +420,12 @@ async function main(){
     const walk=$('#promenade')
     const upstairs=s.room==='school'&&s.z>5.2
     const indoors=rooms[s.room]?.views
-    walk.hidden=!guide&&!upstairs&&!indoors&&(s.room!==null||district()!==5)
-    const label=guide?'停止导览':upstairs?'走到教室':indoors?'去'+rooms[s.room].spots[s.room].name:'步行入校'
+    const nearby=venue()
+    walk.hidden=!guide&&!upstairs&&!indoors&&!nearby&&(s.room!==null||district()!==5)
+    const label=guide?'停止导览':upstairs?'走到教室':indoors?'去'+rooms[s.room].spots[s.room].name:nearby?'走进'+spots[nearby].name:'步行入校'
     if(walk.dataset.label!==label){
       walk.dataset.label=label
-      walk.title=guide?'停止导览 (Esc)':upstairs?'沿楼梯和外廊步行进班 (G)':indoors?label+' (G)':'从南门步行前往分班榜 (G)'
+      walk.title=guide?'停止导览 (Esc)':upstairs?'沿楼梯和外廊步行进班 (G)':indoors||nearby?label+' (G)':'从南门步行前往分班榜 (G)'
       walk.classList.toggle('leading',!!guide)
       walk.innerHTML=guide?'停止导览　×':label+' '+icon('arrow')
     }
@@ -526,6 +541,7 @@ async function main(){
     if(!s.done)$('#fly').after(button('步行前往当前任务',walkToTask,'primary stroll'))
     const z=district()
     if(rooms[s.room]?.views){
+      $('#fly').after(button('沿过道步行出楼',()=>indoorWalk('exit'),'primary stroll'))
       for(const [view,[title]] of Object.entries(rooms[s.room].views))
         $('.links').append(button(title,()=>enterRoom(s.room,view),''))
     }
@@ -837,9 +853,40 @@ async function main(){
       }])
     }else choices(['保存海报',()=>download(canvas,themes[theme])],['回到书包',bag,'查看其他纪念品'])
   }
+  const notes=[60,62,64,67,69],songs=[[0,1,2,3],[2,3,4,3,2],[3,2,1,2,0]]
+  function listening(){
+    panel('图书馆　/　视听阅览','放学铃 · 试听',
+      '<p>这段旋律来自学校音乐社的排练。戴上耳机，跟着亮起的音符听一遍。</p><div class="chalk"><small>第一段</small><div class="notes"></div></div>')
+    let i=0,timer=null
+    function show(){
+      const line=Math.floor(i/5)
+      $('.chalk small').textContent='第 '+(line+1)+' / 3 小节'
+      $('.notes').innerHTML=songs[line].map((n,k)=>'<b class="'+(k===i%5?'now':'')+'">'+(n+1)+'</b>').join('')
+    }
+    function tick(){
+      if(i===15){
+        clearInterval(timer);timer=null
+        $('.chalk small').textContent='试听结束'
+        toggle.textContent='再听一次';i=0;return
+      }
+      show()
+      const n=songs[Math.floor(i/5)][i%5]
+      if(n!==undefined)play(notes[n],.76,0,.341)
+      i++
+    }
+    show()
+    choices([s.sound?'开始试听':'开启声音并试听',()=>{
+      if(timer){clearInterval(timer);timer=null;toggle.textContent='继续试听';return}
+      if(!s.sound){s.sound=true;audioStart();if(volume)volume.gain.value=.36;save();hud()}
+      if(!audio){toggle.textContent='当前设备不支持音频';return}
+      toggle.textContent='暂停试听'
+      timer=setInterval(tick,416);tick()
+    }],['放回耳机',close])
+    const toggle=$('.stack button span')
+    dispose=()=>clearInterval(timer)
+  }
   function recital(){
-    const names=['哆','来','咪','嗦','啦'],notes=[60,62,64,67,69]
-    const songs=[[0,1,2,3],[2,3,4,3,2],[3,2,1,2,0]]
+    const names=['哆','来','咪','嗦','啦']
     let verse=0,idx=0,miss=0
     panel('社团展演　/　音乐教室','弹一段放学铃',
       '<p>按谱面顺序点琴键，或按键盘 1 到 5。点错了可以继续。</p><div class="chalk"></div><div class="piano"></div>')
@@ -927,7 +974,7 @@ async function main(){
       case 'roll':
         panel('下沉广场　/　国旗下','新生分班榜',
           '<p>人群里有同学喊着「六班在这边！」你在第三张名单上找到了自己的名字。</p>'+
-          '<div class="box"><strong>高一（6）班　·　学号 26</strong><p>中楼西侧，二层靠窗的座位。从楼梯上去左转，沿外廊走到六班。</p></div>')
+          '<div class="box"><strong>高一（6）班　·　学号 26</strong><p>中楼西侧，二层靠窗的座位。从楼梯上去左转，沿外廊走到六班。</p><strong>住宿安排　1-302-1</strong><p>1 号公寓三层，302 室 1 号床。床位号已印在校园卡上。</p></div>')
         choices(['领取校园卡',()=>advance('找到了自己的班级，被分到高一（6）班。',[0,0,3],'card')])
         break
       case 'class': case 'science':case 'read':quiz(current()[4]);break
@@ -963,7 +1010,7 @@ async function main(){
   }
   function visit(key){
     cancelWalk();hideHints()
-    if(rooms[key]&&s.room!==key)return enterRoom(key)
+    if(rooms[key]&&s.room!==key)return enterRoom(key,rooms[key].views?'entry':'foyer')
     if(!s.done&&current()[2]===key)return story()
     const o=spot(key)
     if(o.item&&exists(o)){
@@ -982,6 +1029,13 @@ async function main(){
         panel('中楼二层　/　地理教室','倾斜的地轴','<p>地球仪的转轴是倾斜的。北半球的夏季，太阳在太原的正午高度更高，还是更低？</p>')
         choices(['更高',()=>{const learned=once('globe');use('globe');reward('夏日的影子','正午的太阳升得更高，旗杆的影子会更短。',[0,learned?0:2,0])}],['更低',()=>reward('再看一眼地球仪','夏季北半球朝向太阳倾斜，正午太阳高度会升高。',[0,0,0])])
         break
+      case 'catalog':
+        panel('图书馆　/　电子检索台','馆藏定位',
+          '<p>从阅览区往西，沿着书架端头的编号找书。选择一个条目就能步行到书架旁。</p>')
+        choices(['01　徐中校史',()=>indoorWalk('archive'),'校史资料　·　可阅览'],
+          ['09　登鹳雀楼',()=>indoorWalk('poem'),'古典诗词　·　可阅览'],['退出检索',close])
+        break
+      case 'listening':return listening()
       case 'archive':
         panel('借阅室　/　校史书架','从金河书院到徐中',
           '<p>翻开校史，几行年份映入眼帘。</p><div class="box"><p>1862 年　金河书院创立</p><p>1946 年　徐沟中学创办</p><p>2002 年　学校迁建新校园</p></div>')
@@ -1063,7 +1117,7 @@ async function main(){
     panel('徐中时光　/　游戏设置','校园生活指南',
       '<p>拖动转头，点地面行走，走近后点击人物或入口互动。左下角任务可以直接前往。手机上可在左下区域拖动行走，右侧拖动转头。</p>'+
       '<div class="box"><p>WASD 移动　·　← → 转头　·　Shift 加速<br>C 室外切换人称　·　G 步行入校或上楼进班<br>R 带路　·　Q 直达任务　·　E 互动<br>M 地图　·　F 鸟瞰　·　T 切换光照<br>B 书包　·　P 拍照　·　V 声音　·　Esc 返回</p><p>在南校门或下沉广场按 M，可以看北侧雕塑、国旗台或进入教学楼。楼内按 M 可到外廊、六班和地理教室。</p><p>按 T 或点时钟旁的图标，可以预览五种光照。完成任务后自动跟随课表。鸟瞰时拖动旋转、滚轮或双指缩放。点地面聚焦，点地名到达。H 隐藏地名，P 保存全景。</p></div>'+
-      '<div class="links"></div><p>南门按 M 可直接进入学生餐厅、学生公寓和图书馆。室内再按 M 切换视角，或按 G 沿过道走到服务台、窗口和书桌。</p><p class="muted">山西省太原市清徐县徐沟镇<br>参照历年校园图集、公开航拍和 2024 级报到图重建。宿舍三种房型按公开介绍示意。实际楼层分布、家具和装修可能不同，人物与剧情虚构。本作品为非官方模拟。'+(saved?'进度保存在本浏览器。':'当前无法写入浏览器存档。')+'</p>')
+      '<div class="links"></div><p>在地图上选公寓、餐厅或图书馆的编号地点，按 G 从楼外走进门厅，沿楼梯和过道到目的地。按 X 步行出楼。南门按 M 也可直接进楼，室内按 M 切换视角。</p><p class="muted">山西省太原市清徐县徐沟镇<br>参照历年校园图集、公开航拍和 2024 级报到图重建。宿舍房型、楼层和楼梯走向为示意，实际陈设可能不同。人物与剧情虚构。本作品为非官方模拟。'+(saved?'进度保存在本浏览器。':'当前无法写入浏览器存档。')+'</p>')
     $('.links').append(button(s.sound?'关闭声音':'开启声音',()=>{toggleAudio();settings()},''),
       button(s.still?'恢复场景动画':'减少场景动画',()=>{s.still=!s.still;save();settings()},''),
       button(document.fullscreenElement?'退出全屏':'进入全屏',async()=>{
@@ -1160,7 +1214,7 @@ async function main(){
   $('#camera').onclick=postcard
   $('#timeToggle').onclick=changeLight
   $('#vista').onclick=fly
-  $('#promenade').onclick=()=>s.room==='school'?schoolWalk():s.room?indoorWalk():tour()
+  $('#promenade').onclick=()=>guide?cancelWalk():s.room==='school'?schoolWalk():s.room?indoorWalk():venue()?walkOutside(venue()):tour()
   marker.onclick=mission
   $('#action').onclick=()=>{const key=nearest();if(key)visit(key)}
   $('#close').onclick=close
@@ -1196,6 +1250,7 @@ async function main(){
       held.add(key);e.preventDefault();hideHints();return
     }
     if(e.repeat)return
+    if(key==='x'&&rooms[s.room]?.views)return indoorWalk('exit')
     if(key==='c'){$('#perspective').click();return}
     const fn={q:mission,r:walkToTask,m:tourMap,t:changeLight,f:fly,g:()=>$('#promenade').click(),b:bag,p:postcard,v:toggleAudio,escape:guide?cancelWalk:s.room?leaveRoom:settings,e:()=>{
       const o=nearest()

@@ -16,7 +16,7 @@ export function constructRoom(scene,key,m){
     b.bake()
     return {root,solids,animate,seated}
   }
-  livingInterior(b,block,key,seated)
+  livingInterior(b,block,key,seated,solids)
   b.bake()
   return {root,solids,seated}
   function desk(x,z,w,d,h=.78){

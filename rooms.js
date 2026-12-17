@@ -1,8 +1,9 @@
 import * as T from 'three'
 import {drawn,seeded} from './model.js'
+import {entranceHall} from './entry.js'
 
 const pi=Math.PI,frame=0xced2cf,edge=0x878c88,white=0xf1f2f0
-export function livingInterior(b,block,key,seated){
+export function livingInterior(b,block,key,seated,solids){
   const {box,group,shade,sign,rod,cylinder,ball,plane,put,m}=b
   const rand=seeded(428),hall=key==='hall',books=key==='books'
   const h=hall?4.05:books?3.61:3.04
@@ -29,7 +30,6 @@ export function livingInterior(b,block,key,seated){
     })
   }
   function room(w,d,nx,nz){
-    box(0,-.08,0,w,.16,d,m.tile)
     const map=drawn(512,512,c=>{
       c.fillStyle='#85847f';c.fillRect(0,0,512,512)
       for(let i=0;i<4;i++)for(let j=0;j<4;j++){
@@ -74,26 +74,97 @@ export function livingInterior(b,block,key,seated){
       shade(0,0,.916,.838)
     })
   }
+  entranceHall(b,key,lamp,block)
   if(hall)dining()
   else if(books)stacks()
   else apartment()
+  const [width,depth,center]=hall?[30,38,0]:books?[30.2,15.06,0]:[13.89,8.91,1.15]
+  const floor=m.tile.clone()
+  floor.color.set(hall?0xb4a896:books?0xc4b6a6:0xd5d1c5)
+  floor.roughness=hall?.333:.364
+  // Bake broad contact shadows into the floor, including the feet of the shelves.
+  floor.aoMap=drawn(Math.round(width*35),Math.round(depth*35),(c,w,h)=>{
+    c.fillStyle='#f8f8f8';c.fillRect(0,0,w,h)
+    c.fillStyle='#353535'
+    for(const [x0,z0,x1,z1] of solids){
+      const dx=x1-x0,dz=z1-z0
+      c.globalAlpha=hall&&dx>2?.274:books&&dz>1?.29:.415
+      c.shadowColor='#131313';c.shadowBlur=9
+      c.fillRect(w/2+x0*35,h/2+(z0-center)*35,dx*35,dz*35)
+    }
+    c.globalAlpha=.9;c.shadowBlur=26
+    c.strokeStyle='#373737';c.lineWidth=7;c.strokeRect(0,0,w,h)
+  })
+  floor.aoMap.channel=1;floor.aoMap.colorSpace=T.NoColorSpace
+  const slab=box(0,-.08,center,width,.16,depth,floor)
+  slab.geometry.setAttribute('uv1',new T.BoxGeometry().attributes.uv)
+
+  function server(z,variant){
+    const coat=0xf4f5f1,skin=0xddaa86,apron=variant?0x316669:0x3b6583
+    group(-14.307,-.017*variant,z,pi/2,()=>{
+      const ell=(x,y,z,a,b,c,m)=>ball(x,y,z,1,m,18).scale.set(a,b,c)
+      ell(0,1.173,0,.216,.352,.156,coat)
+      cylinder(0,1.447,0,.072,.14,skin)
+      box(0,1.183,.145,.282,.434,.05,apron,.024)
+      box(0,1.149,.174,.173,.081,.008,0x8eaeaa)
+      sign('徐中餐厅',0,1.149,.182,.156,.056,'#172a3c')
+      ell(0,1.582,.016,.106,.139,.119,skin)
+      ell(0,1.628,-.005,.111,.116,.126,0x272222)
+      for(const d of [-1,1]){
+        ell(.106*d,1.565,.023,.015,.032,.021,skin)
+        ell(.041*d,1.589,.127,.022,.009,.006,0xf2eee7)
+        ell(.041*d,1.588,.132,.009,.009,.004,0x211e1a)
+        rod([.02*d,1.611,.133],[.065*d,1.615,.112],.005,0x32241e,.003)
+        rod([.074*d,1.557,.102],[.116*d,1.587,.019],.003,coat)
+        rod([.074*d,1.502,.103],[.116*d,1.548,.019],.003,coat)
+        rod([.11*d,1.397,.144],[.101*d,1.476,-.012],.018,apron)
+        const hand=[d===1?.302:-.259,d===1?1.309:1.175,d===1?.517:.466]
+        const elbow=[d*.256,1.117,.23]
+        rod([d*.176,1.365,0],elbow,.095,coat,.073,14)
+        ell(elbow[0],elbow[1],elbow[2],.076,.076,.076,coat)
+        rod(elbow,hand,.073,coat,.047,14)
+        ell(...hand,.051,.054,.071,0xe0dece)
+      }
+      ell(0,1.535,.113,.098,.064,.042,0xa4cdd6)
+      for(let k=-1;k<=1;k++)rod([-.069,1.531+k*.018,.142],[.069,1.531+k*.018,.142],.002,0x79acae)
+      cylinder(0,1.704,.001,.124,.144,coat,.142,24)
+      ell(0,1.779,0,.144,.04,.144,coat)
+      cylinder(0,1.652,0,.134,.021,apron,.134,24)
+      rod([.274,1.381,.459],[.396,1.109,.857],.011,m.steel)
+      ell(.398,1.117,.86,.067,.021,.085,m.steel)
+      cylinder(-.265,1.182,.557,.094,.048,m.trim,.142)
+      cylinder(-.265,1.211,.557,.111,.014,0xf6edd7)
+    })
+  }
 
   function dining(){
     room(30,38,3,4)
     windows(0,-19,0,30,8)
     windows(15,0,-pi/2,38,10)
-    windows(0,19,pi,30,8)
-    box(-15,2,0,.23,4.1,38,m.plaster)
-    box(-13.684,.494,0,1.45,.988,33.46,m.facade)
+    for(const d of [-1,1])windows(d*9.375,19,pi,11.25,3)
+    box(-15,2,0,.23,4.1,38,m.facade)
+    box(-14.707,.45,0,.352,.901,33.49,edge)
+    box(-14.704,.937,0,.372,.078,33.53,m.steel)
+    box(-14.463,2.306,0,.894,.445,33.595,m.steel)
+    box(-14.111,2.051,0,.113,.064,33.451,lamp)
+    box(-13.38,.494,0,.852,.988,33.46,m.facade)
     box(-13.49,1.006,0,1.376,.067,33.51,m.steel)
     box(-13.04,3.335,0,.233,1.444,33.59,m.plaster)
     block(-13.9,0,2.25,33.56)
-    for(const y of [1.055,1.72,2.65])box(-13.114,y,0,.066,.044,33.5,m.steel)
+    for(const y of [1.055,1.843,2.65])box(-13.114,y,0,.066,.044,33.5,m.steel)
+    for(const j of [-5,-3,0,2,5])server(j*2.56,j%2!==0)
     for(let j=-6;j<=6;j++){
       const z=j*2.56
       for(const t of [-1.28,-.81,.81])box(-13.10,1.844,z+t,.055,1.619,.052,frame)
-      plane(-13.108,2.194,z,2.55,.925,glass,[0,pi/2,0])
-      for(const t of [-1.03,1.03])plane(-13.102,1.387,z+t,.47,.639,glass,[0,pi/2,0])
+      plane(-13.108,2.246,z,2.55,.793,glass,[0,pi/2,0])
+      for(const t of [-1.03,1.03])plane(-13.102,1.45,z+t,.47,.762,glass,[0,pi/2,0])
+      for(const a of [-.98,0,.98]){
+        cylinder(-14.697,1.094,z+a,.139,.242,m.steel,.146)
+        cylinder(-14.697,1.224,z+a,.162,.023,m.trim,.123)
+        cylinder(-14.697,1.248,z+a,.049,.032,m.black)
+      }
+      for(const t of [-1.18,-.617,0,.617,1.18])box(-13.985,2.287,z+t,.075,.113,.326,m.black)
+      sign(['清徐莜面','家常小炒','刀削面'][(j+8)%3],-13.047,1.999,z,.741,.161,'#faf9ed','#943c2d').rotation.y=pi/2
       if(j===3){
         box(-13.046,2.064,z,.087,1.086,1.477,m.trim)
         for(const [i,text] of ['今 日 菜 单','过油肉　　西红柿炒蛋','刀削面　　小米粥','馒头　　　花卷'].entries())
@@ -105,11 +176,18 @@ export function livingInterior(b,block,key,seated){
         const z0=z+k*.456
         box(-13.384,1.058,z0,.46,.066,.39,m.steel,.029)
         box(-13.395,1.095,z0,.397,.013,.329,[0x936030,0x72894d,0xcd9137][k+1],.006)
-        for(let f=0;f<6;f++)ball(-13.545+rand()*.29,1.105,z0+rand()*.23-.113,.037,[0xc38240,0x4f733c,0xfacd70][k+1],7)
+        for(let f=0;f<45;f++){
+          const col=f%6===0?0xb54222:[0xb77538,0x50742e,0xf5ce66][k+1]
+          const piece=ball(-13.548+rand()*.296,1.099+rand()*.033,z0+rand()*.258-.129,.03,col,6)
+          piece.scale.set(1.432,.56,.811)
+          piece.rotation.y=rand()*pi
+        }
       }
       for(let k=0;k<6;k++)cylinder(-13.03,1.067+k*.018,z+.996,.101,.026,m.trim,.116)
       box(-12.927,1.123,z-.827,.15,.182,.25,m.black,.018)
       box(-12.846,1.148,z-.827,.016,.074,.172,0x48887a)
+      sign('请刷卡',-12.834,1.15,z-.827,.124,.044,'#affdd4','#114740','Microsoft YaHei',true).rotation.y=pi/2
+      for(let i=-1;i<=1;i++)box(-12.837,1.082,z-.827+i*.044,.011,.016,.027,i===1?0xeca237:0xd4d8dc)
     }
     const tvMap=drawn(384,288,(c,w,h)=>{
       const g=c.createLinearGradient(0,0,0,h)
@@ -207,7 +285,9 @@ export function livingInterior(b,block,key,seated){
     room(30.2,15.06,3,1)
     windows(0,7.53,pi,30.2,8,.78)
     windows(0,-7.53,0,30.2,8)
-    windows(-15.1,0,pi/2,15.06,4,.76)
+    box(-15.122,1.801,-.755,.204,3.602,13.55,m.plaster)
+    box(-15.012,.082,-.755,.029,.164,13.55,edge)
+    sign('借阅处　 →',-14.998,2.117,4.832,1.477,.324,'#fffcf4','#24545a').rotation.y=pi/2
     windows(15.1,0,-pi/2,15.06,4,.76)
     const editions=[
       ['通史','344355'],['文集','d6cabc'],['汉语词典','ad4733'],['地理','52837d'],
@@ -294,11 +374,64 @@ export function livingInterior(b,block,key,seated){
     for(let i=0;i<4;i++)book(-1.14,1.005+.027*i,-5.88,.226,i%2?0x834637:0x648379)
     book(-.141,1.005,-5.929,.27)
     cylinder(.29,1.077,-5.918,.048,.144,m.red)
+    const monitors=['电子检索','视听阅览'].map((title,i)=>{
+      const map=drawn(576,324,(c,w,h)=>{
+        c.fillStyle=i?'#17324c':'#e5eee9';c.fillRect(0,0,w,h)
+        c.fillStyle=i?'#152f42':'#25636a';c.fillRect(0,0,w,61)
+        c.fillStyle='#faf7e7';c.font='bold 25px Microsoft YaHei'
+        c.fillText('徐沟中学图书馆　/　'+title,21,39)
+        if(i){
+          c.fillStyle='#fcce70'
+          for(let k=0;k<82;k++){
+            const amp=6+Math.abs(Math.sin(k*.53)*Math.cos(k*.17))*109
+            c.fillRect(42+6*k,168-amp/2,4,amp)
+          }
+          c.fillStyle='#fff';c.fillText('▶　放学铃　　音乐欣赏',115,279)
+        }else{
+          c.fillStyle='#fff';c.fillRect(45,102,486,64)
+          c.fillStyle='#316067';c.fillText('馆藏查询',68,144)
+          c.fillRect(451,102,80,64);c.fillStyle='#fff';c.fillText('查找',464,143)
+          c.fillStyle='#6c7876';c.fillText('01　校史资料　　　　09　古典诗词',48,237)
+        }
+      })
+      return new T.MeshBasicMaterial({map})
+    })
+    function terminal(x,z,audio){
+      box(x,.813,z-.164,.26,.031,.173,edge,.012)
+      box(x,.971,z-.176,.069,.305,.036,m.black)
+      box(x,1.16,z-.133,.579,.353,.051,m.black,.012)
+      plane(x,1.164,z-.105,.541,.305,monitors[Number(audio)])
+      box(x,.815,z+.251,.418,.034,.142,m.black,.007)
+      for(let r=0;r<4;r++)for(let k=0;k<14;k++)
+        box(x-.19+k*.029,.837,z+.204+r*.032,.025,.011,.027,0x505455)
+      box(x+.291,.798,z+.258,.149,.009,.19,0x254151)
+      ball(x+.3,.821,z+.254,.041,m.black,12).scale.set(.879,.668,1.32)
+      rod([x+.306,.814,z+.214],[x+.221,.812,z-.089],.003,m.black)
+      rod([x+.221,.812,z-.089],[x,.844,z-.175],.003,m.black)
+      box(x-.44,.985,z-.177,.154,.378,.351,0x42494b,.008)
+      box(x-.44,1.077,z+.003,.132,.029,.02,m.black)
+      ball(x-.4,1.014,z+.014,.008,0x7aeb9b,7)
+      if(audio){
+        put(new T.TorusGeometry(.092,.012,6,24,pi),m.black,x-.411,1.139,z+.071)
+        for(const d of [-1,1]){
+          rod([x-.411+d*.082,1.147,z+.071],[x-.411+d*.081,1.058,z+.071],.009,m.steel)
+          ball(x-.411+d*.078,1.057,z+.071,.056,m.black,14).scale.set(.441,1,1)
+        }
+        rod([x-.336,1.024,z+.071],[x-.379,.802,z+.148],.003,m.black)
+      }
+    }
     for(const x of [5.17,9.03,12.89])for(const z of [-4.84,-1.55,1.74,5.03]){
       desk(x,z,2.575,1.077)
       block(x,z,2.593,2.01)
       for(const d of [-1,1])for(const side of [-1,1]){
         const cx=x+d*.631,cz=z+side*.735
+        if(z===-4.84){
+          if(side===1){
+            terminal(cx,z,x>6)
+            chair(cx,cz,0)
+          }
+          continue
+        }
         chair(cx,cz,side>0?0:pi)
         if(rand()<.374)book(cx,.796,z+side*.25,.185,rand()<.5?0x954e37:0x40678a)
         if(z<0&&side===1&&rand()<.68)seated.push([cx,cz])
@@ -308,11 +441,10 @@ export function livingInterior(b,block,key,seated){
 
   function apartment(){
     const paint=0xc6d9d4,iron=0x4b686f
-    box(0,-.082,1.15,13.89,.164,8.91,m.tile)
     box(0,h+.066,1.15,13.95,.132,8.91,m.plaster)
     windows(0,5.565,pi,13.83,6,.98,2.59)
     for(const x of [-6.896,-2.3,2.3,6.896]){
-      const outer=Math.abs(x)>6
+      const outer=x>6
       const z=outer?1.15:0,d=outer?8.9:6.5
       box(x,1.513,z,.15,3.026,d,m.plaster)
       box(x,.597,z,.162,1.194,d,paint)
@@ -361,7 +493,8 @@ export function livingInterior(b,block,key,seated){
           box(x,y+.181+j*.098,z+.642,.806-j*.012,.101,.529-j*.004,green,.047)
           box(x,y+.179+j*.098,z+.642,.811-j*.012,.014,.491,0x526962,.006)
         }
-        const label=sign(String(n).padStart(2,'0'),inner-side*.024,y-.033,z-.62,.138,.073,'#fff','#354d57')
+        const id='1-'+(302+Math.round(cx/4.6))+'-'+n
+        const label=sign(id,inner-side*.024,y-.033,z-.62,.294,.073,'#fff','#354d57')
         label.rotation.y=-side*pi/2
       }
       for(const zz of [z+.303,z+.636])cylinder(inner-side*.027,.963,zz,.017,1.449,iron)
@@ -411,7 +544,7 @@ export function livingInterior(b,block,key,seated){
       box(cx,2.244,3.231,1.246,.101,.226,iron)
       box(cx,2.418,3.231,1.219,.271,.034,m.window)
       box(cx,2.409,3.231,.037,.314,.201,iron)
-      sign(String(301+i),cx+.901,1.846,3.323,.398,.189,'#ffffff','#346271')
+      sign('1-'+(301+i),cx+.901,1.846,3.328,.463,.189,'#ffffff','#346271')
       box(cx+1.245,1.097,3.399,1.155,2.192,.074,0x628481)
       box(cx+1.244,1.664,3.442,.856,.737,.034,frame)
       box(cx+1.244,1.666,3.463,.778,.671,.019,m.window)
@@ -460,16 +593,41 @@ export function livingInterior(b,block,key,seated){
           block(cx+d*.697,-1.981,.417,.417)
           for(let j=0;j<3;j++)book(cx+d*.593,.796+j*.028,-2.684,.205,j%2?0x8d4e36:0x506a86)
         }
-        book(cx,.797,-2.433,.204,0x653f31)
-        box(cx,.827,-2.431,.191,.007,.264,0xf4ecd7)
-        rod([cx-.043,.837,-2.365],[cx+.105,.837,-2.419],.006,m.black)
+        group(cx,.796,-2.475,-.103,()=>{
+          shade(0,0,.789,.575,.001)
+          box(0,.011,0,.419,.018,.289,0x633c28,.008)
+          for(const d of [-1,1]){
+            const x=d*.103
+            box(x,.03,0,.201,.024,.277,0xf6edd6,.006)
+            for(let n=0;n<13;n++)box(x,.043,.119-n*.017,.18,.001,.001,0xb4c2bb)
+          }
+          for(let j=-6;j<=6;j++)put(new T.TorusGeometry(.009,.0014,4,10),m.steel,0,.041,.021*j)
+          sign('九月 · 住校日记',-.105,.045,-.108,.171,.025,'#364946','','STKaiti').rotation.x=-pi/2
+          for(const [j,text] of ['宿舍  1-302-1','记得带校园卡','明天去看看图书馆'].entries())
+            sign(text,-.105,.045,-.059+j*.034,.151,.017,'#29405c','','STKaiti').rotation.x=-pi/2
+          rod([.05,.051,.112],[.16,.051,-.036],.006,m.black)
+          rod([.05,.051,.112],[.041,.051,.124],.005,m.steel,.001)
+          rod([.137,.052,-.006],[.16,.052,-.036],.007,m.gold)
+        })
+        for(const d of [-1,1]){
+          shade(cx+d*.59,-2.685,.406,.453,.793)
+          sign(d>0?'数 学':'语 文',cx+d*.593,.88,-2.715,.147,.046,'#ffe1ab','','STKaiti').rotation.x=-pi/2
+        }
+        const cupX=cx+.379
+        cylinder(cupX,.866,-2.829,.05,.147,0x69929b,.061)
+        cylinder(cupX,.941,-2.829,.055,.003,0x233336)
+        for(let n=-2;n<=2;n++)rod([cupX+n*.014,.91,-2.829],[cupX+n*.031,1.057+.012*n,-2.812+.015*Math.sin(n*4)],.006,n%2?m.black:0xb55c3e)
         cylinder(cx-.875,.969,-2.771,.085,.342,0x497e82,.069)
         cylinder(cx-.875,1.156,-2.771,.062,.044,m.steel)
+        put(new T.TorusGeometry(.061,.011,7,20),iron,cx-.935,.977,-2.773).scale.y=1.489
+        cylinder(cx-.875,.83,-2.771,.085,.022,m.steel)
+        shade(cx-.875,-2.771,.334,.275,.794)
         cylinder(cx+.926,.816,-2.671,.094,.044,frame)
         rod([cx+.926,.829,-2.671],[cx+.87,1.123,-2.734],.016,iron)
         rod([cx+.87,1.123,-2.734],[cx+.696,1.353,-2.562],.011,iron)
         cylinder(cx+.696,1.347,-2.562,.109,.088,iron,.051)
         cylinder(cx+.696,1.301,-2.562,.088,.013,lamp)
+        shade(cx+.916,-2.671,.342,.311,.794)
       }
     }
   }

@@ -6,7 +6,7 @@ const path = require('node:path')
 const fs = require('node:fs')
 const target = process.argv[2] || path.join(__dirname,'index.html')
 const chrome = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe'
-const storageKey = 'xuzhong.3d.v4'
+const storageKey = 'xuzhong.3d.v5'
 const captures = process.env.CAMPUS_SCREENSHOTS
 async function test() {
   const {spots,places,lane,groundHeight,rooms,outside}=await import('./campus.js')
@@ -34,7 +34,7 @@ async function test() {
     const shot=async name=>{
       if(!captures)return
       await page.waitForTimeout(220)
-      await page.screenshot({path:path.join(captures,'v4-'+name+'.png')})
+      await page.screenshot({path:path.join(captures,'v5-'+name+'.png')})
     }
     const click=selector=>page.locator(selector).first().click()
     const choose=label=>page.locator('#contents button').filter({hasText:label}).first().click()
@@ -257,11 +257,37 @@ async function test() {
             const at=await state()
             assert(at.room===room&&[at.yaw,at.pitch].every(Number.isFinite),k+' invalid pose')
             assert.deepEqual([at.x,at.z],o.stand,k+' interaction')
+            if(k==='listening'){
+              await choose('试听')
+              await choose('暂停试听')
+              await choose('继续试听')
+              await page.getByText('试听结束').waitFor()
+            }
             await close()
+          }
+          if(room==='books'){
+            await nearby('电子检索台')
+            await choose('登鹳雀楼')
+            await page.locator('#promenade.leading').waitFor()
+            await page.locator('#promenade.leading').waitFor({state:'detached',timeout:29000})
+            await press('e');await expectTitle('登鹳雀楼');await close()
           }
         }
         await close()
         assert.equal((await state()).room,null)
+        if(room!=='school'){
+          await mapTo(name)
+          await press('g')
+          await page.locator('#promenade.leading').waitFor()
+          await page.locator('#place span').filter({hasText:'门厅'}).waitFor({timeout:46000})
+          await page.locator('#promenade.leading').waitFor({state:'detached',timeout:76000})
+          const at=await state(),[tx,tz]=rooms[room].spots[room].stand
+          assert(at.room===room&&Math.hypot(at.x-tx,at.z-tz)<.01,'arrival from outside '+room)
+          await press('x')
+          await page.locator('#promenade.leading').waitFor()
+          await page.locator('#promenade.leading').waitFor({state:'detached',timeout:75000})
+          assert.equal((await state()).room,null,'return from '+room)
+        }
       }
       await mapTo('北楼')
       await press('r')
@@ -285,7 +311,7 @@ async function test() {
       mobile.on('pageerror',e=>issues.push(e.message))
       await mobile.goto(pathToFileURL(target).href)
       await mobile.locator('#loading').waitFor({state:'detached',timeout:58000})
-      if(captures)await mobile.screenshot({path:path.join(captures,'v4-mobile-gate.png')})
+      if(captures)await mobile.screenshot({path:path.join(captures,'v5-mobile-gate.png')})
       const session=await mobile.context().newCDPSession(mobile)
       const touch=(type,x,y)=>session.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]})
       await touch('touchStart',90,640);await touch('touchMove',90,565)
@@ -300,7 +326,7 @@ async function test() {
       await mobile.locator('#sound').tap()
       await mobile.waitForFunction(key=>!JSON.parse(localStorage.getItem(key)).sound,storageKey)
       await mobile.locator('#vista').tap()
-      if(captures)await mobile.screenshot({path:path.join(captures,'v4-mobile-flight.png')})
+      if(captures)await mobile.screenshot({path:path.join(captures,'v5-mobile-flight.png')})
       await mobile.locator('#nearer').tap()
       await mobile.locator('#orient').tap()
       await mobile.locator('#exitView').tap()

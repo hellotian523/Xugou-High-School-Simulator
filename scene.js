@@ -5,7 +5,7 @@ import {landscape} from './landscape.js'
 import {population,walker} from './people.js'
 import {cameraReach} from './navigation.js'
 import {constructRoom} from './interiors.js'
-import {rooms,spots,groundHeight,wing,schoolHeight} from './campus.js'
+import {rooms,spots,groundHeight,wing,schoolHeight,floorAt,inRoom} from './campus.js'
 import {optics} from './optics.js'
 
 const {PI}=Math
@@ -145,10 +145,10 @@ export async function createCampus(canvas,progress,quality=true){
       }else if(room){
         const [x,y,z]=rooms[room].site
         const small=room==='dorm',hall=room==='hall'
-        light.position.set(x+(hall?-4:(i-1)*(small?4.6:9)),y+(small?2.64:hall?3.64:3.25),z+(hall?(i-1)*11:0))
+        light.position.set(x+(hall?-4:(i-1)*(small?4.6:9)),y+(small?2.32:hall?3.14:2.83),z+(hall?(i-1)*11:0))
         light.color.setHex(small?0xffefda:0xfff8ed)
         light.distance=small?5.5:15.5
-        light.intensity=(small?6.1:hall?17.9:14.2)*(night?1.36:1)
+        light.intensity=(small?4.91:hall?12.9:10.2)*(night?1.36:1)
       }else{
         light.position.copy(pos);light.color.setHex(0xffd395);light.distance=reach
         light.intensity=night?power:evening?power*.22:0
@@ -201,7 +201,7 @@ export async function createCampus(canvas,progress,quality=true){
       room=pose.room
       for(const [key,group] of Object.entries(env.shells))group.visible=key!==room
       weather(pose.phase)
-      const radius=school?27:room==='dorm'?15:room?32:flying?370:76
+      const radius=school?27:room==='dorm'?22:room?32:flying?370:76
       Object.assign(sun.shadow.camera,{left:-radius,right:radius,top:radius,bottom:-radius,far:flying?1180:276})
       sun.shadow.camera.updateProjectionMatrix()
       sun.shadow.normalBias=flying?.174:.029
@@ -220,7 +220,7 @@ export async function createCampus(canvas,progress,quality=true){
       anchorX=x;anchorZ=z
       if(flying)sun.target.position.set(8,0,-34)
       else if(school)sun.target.position.set(wx,4.6,wz)
-      else if(site)sun.target.position.set(site[0],site[1]+1.6,site[2])
+      else if(site)sun.target.position.set(site[0]-(room==='dorm'?10:0),site[1]+1.6,site[2])
       else sun.target.position.set(x,4,z-24)
       sun.position.copy(sun.target.position).add(direction)
       renderer.shadowMap.needsUpdate=true
@@ -249,7 +249,7 @@ export async function createCampus(canvas,progress,quality=true){
       camera.rotation.set(angle,-yaw,0,'YXZ')
     }else{
       reach=1
-      camera.position.set(wx,1.68+(school?schoolHeight(x,z):site?site[1]:groundHeight(x,z))+(pose.bob||0),wz)
+      camera.position.set(wx,1.68+floorAt(room,x,z)+(pose.bob||0),wz)
       camera.rotation.set(pitch,(school?PI/2:0)-yaw,0,'YXZ')
     }
     lastTime=time
@@ -269,13 +269,22 @@ export async function createCampus(canvas,progress,quality=true){
   function project(x,y,z){
     const site=rooms[room]?.site
     const point=(room==='school'?vec(wing.x+z,y+schoolHeight(x,z),wing.z-x):
-      site?vec(x+site[0],y+site[1],z+site[2]):vec(x,y+groundHeight(x,z),z)).project(camera)
+      site?vec(x+site[0],y+floorAt(room,x,z),z+site[2]):vec(x,y+groundHeight(x,z),z)).project(camera)
     if(point.z<0||point.z>1||Math.abs(point.x)>1||Math.abs(point.y)>1)return null
     return {x:(1+point.x)*canvas.clientWidth/2,y:(1-point.y)*canvas.clientHeight/2}
   }
   function ground(x,y){
     ray.setFromCamera(new T.Vector2(2*x/canvas.clientWidth-1,1-2*y/canvas.clientHeight),camera)
     const r=ray.ray
+    if(rooms[room]?.stairs){
+      const [x0,,z0]=rooms[room].site
+      for(let t=.1;t<39;t+=.057){
+        const x=r.origin.x-x0+r.direction.x*t,z=r.origin.z-z0+r.direction.z*t
+        if(!inRoom(room,x,z))return null
+        if(r.origin.y+r.direction.y*t<=floorAt(room,x,z))return {x,z}
+      }
+      return null
+    }
     if(r.direction.y>=-.035)return null
     const point=r.at(-r.origin.y/r.direction.y,vec())
     if(room==='school'){
