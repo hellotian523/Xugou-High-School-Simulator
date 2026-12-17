@@ -8,6 +8,19 @@ const offsets=[-stride,1,stride,-1,-stride+1,stride+1,stride-1,-stride-1]
 const cell=(x,z)=>Math.round((x+184)*2)+stride*Math.round((z+278)*2)
 const point=i=>({x:i%stride*.5-184,z:Math.floor(i/stride)*.5-278})
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
+// Clip the shoulder camera's arm before its near plane can cross a wall.
+export function cameraReach(solids,x,z,dx,dz){
+  let t=1
+  const ix=1/(dx||1e-9),iz=1/(dz||1e-9)
+  for(const [a,b,c,d] of solids){
+    const x0=(a-x-.207)*ix,x1=(c-x+.207)*ix
+    const z0=(b-z-.207)*iz,z1=(d-z+.207)*iz
+    const low=Math.max(0,Math.min(x0,x1),Math.min(z0,z1))
+    const high=Math.min(t,Math.max(x0,x1),Math.max(z0,z1))
+    if(low<=high)t=low
+  }
+  return t
+}
 export function navigatorFor(solids){
   const blocked=new Uint8Array(size)
   const next=new Int32Array(size),queue=new Int32Array(size)

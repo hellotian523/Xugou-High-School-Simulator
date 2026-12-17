@@ -42,16 +42,42 @@ function arcade(b,env,x,z,length,width,yaw=0,roof=false){
 
 function block(b,env,x,z,width,labs,middle){
   const {m,box,group,sign,cylinder}=b
-  const facade=middle?m.facade:labs?m.facade:m.terracotta
+  const facade=m.facade
   const d=Math.sign(x)
   group(x,0,z,0,()=>{
-    box(0,7.46,0,width,14.92,13.26,facade)
+    box(0,7.46,1.53,width,14.92,10.2,facade)
     box(0,14.943,0,width+.83,.334,14.37,m.facade)
     box(0,15.127,0,width-.23,.063,13.21,m.masonry)
-    box(0,.324,0,width+.14,.65,13.41,m.granite)
+    box(0,.324,1.53,width+.14,.65,10.35,m.granite)
     const bays=15,bay=width/bays
     for(const side of [-1,1]){
       group(0,0,side*6.683,side===1?0:PI,()=>{
+        if(side<0&&middle){
+          for(let f=0;f<4;f++){
+            const y=f*3.72
+            box(0,y+3.565,-1.62,width,.31,3.4,m.facade)
+            box(0,y+.354,.005,width,.708,.172,m.facade)
+            box(0,y+.714,.005,width,.046,.246,m.granite)
+            for(const h of [.813,.963,1.119])box(0,y+h,0,width,.04,.04,m.steel)
+            env.ribbon(b,0,y+1.954,-3.06,width-.74,1.836,bays,f)
+            for(let i=0;i<bays;i++){
+              const u=bay*(i-(bays-1)/2)
+              box(u,y+2,-3.013,.38,2.06,.087,m.plaster)
+              box(u,y+1.022,-.016,.049,.719,.061,m.steel)
+              if(i%3===1){
+                box(u,y+1.292,-2.966,1.29,2.617,.104,0x40565b)
+                box(u,y+1.77,-2.894,.866,.687,.042,m.window)
+              }
+            }
+          }
+          for(let i=0;i<=bays;i++){
+            const X=(i-bays/2)*bay
+            box(X,7.404,0,.456,14.81,.465,m.facade)
+            box(X,7.406,-3,.617,14.812,.296,m.facade)
+          }
+          return
+        }
+        if(side<0)box(0,7.45,-1.582,width,14.9,3.05,m.facade)
         for(let f=0;f<4;f++){
           const y=2.076+3.72*f
           env.ribbon(b,0,y,0,width-.77,2.101,bays,f+(labs?1:0))
@@ -60,10 +86,11 @@ function block(b,env,x,z,width,labs,middle){
         }
         for(let i=0;i<=bays;i++){
           const X=(i-bays/2)*bay
-          box(X,7.449,.044,i%3?.734:1.192,14.916,i%3?.199:.54,i%3?facade:middle?m.terracotta:m.facade)
-          if(i%3===0)box(X,7.387,.323,.606,13.738,.081,0xb5c1bd)
+          box(X,7.449,.044,i%3?.984:1.36,14.916,i%3?.199:.347,facade)
+          if(!middle)box(X,1.863,.189,1.199,3.71,.076,m.terracotta)
         }
         for(const l of [-1,1])for(let f=0;f<4;f++){
+          if(!middle&&side<0)continue
           const X=width*.368*l
           box(X,f*3.72+1.157,.417,.894,.541,.502,m.plaster)
           for(let i=0;i<4;i++)box(X,f*3.72+1.02+i*.094,.68,.78,.037,.036,m.steel)
@@ -75,6 +102,11 @@ function block(b,env,x,z,width,labs,middle){
           for(const X of [-3.34,0,3.34])box(X,2.05+3.72*f,.01,.474,2.19,.134,m.facade)
         }
       })
+    }
+    if(!middle){
+      box(0,15.8,-6.75,width-.2,1.885,.207,m.red)
+      sign(d>0?'厚 德 笃 志':'博 学 敏 思',0,15.8,-6.861,24,1.638,'#ffebad','#a51f17','STKaiti').rotation.y=PI
+      for(let i=-7;i<=7;i++)box(i*bay,15.83,-6.44,.057,2.051,.051,m.steel)
     }
     const offset=middle?d*23-x:0
     const title=middle?(d<0?'中楼  ·  西':'中楼  ·  东'):labs?'实 验 楼':'高三教学区'
@@ -116,7 +148,12 @@ function cloister(b,env,z){
         for(let i=-3;i<=3;i++)box(i*1.179,9.409,.376,.059,11.123,.112,m.steel)
         for(let i=0;i<7;i++)box(0,3.935+i*1.767,.389,8.545,.07,.13,m.steel)
         box(0,3.705,.623,10.689,.453,1.438,m.facade)
-        sign(z>80?'中　楼':'北　楼',0,4.727,.443,4.386,1.012,'#f7dfbe','','STKaiti')
+        if(z===60&&d<0){
+          box(0,6.986,.68,10.34,6.15,.72,m.steel)
+          box(0,6.986,1.05,9.925,5.787,.068,m.led)
+          sign('徐 沟 中 学',0,7.53,1.094,6.894,1.472,'#ffa65d','','STKaiti',true)
+          sign('厚德笃志　博学敏思',0,5.912,1.095,6.92,.748,'#fae5c2')
+        }else sign(z>80?'中　楼':'北　楼',0,4.727,.443,4.386,1.012,'#f7dfbe','','STKaiti')
       })
       env.block(d*4.848,z,.632,13.2)
     }
@@ -166,11 +203,16 @@ function garden(b,env,x,z,name){
   env.block(x-12.5,z+5.95,2.09,.543)
 }
 
+export function westClassrooms(b,env){
+  block(b,env,-34.774,100,59.59,false,true)
+  return b.root
+}
+
 export function teaching(b,env){
   const {m,box}=b
   for(const z of [100,60]){
     cloister(b,env,z)
-    for(const d of [-1,1])block(b,env,34.774*d,z,59.59,z===60&&d===1,z===100)
+    for(const d of [-1,1])if(z!==100||d>0)block(b,env,34.774*d,z,59.59,z===60&&d===1,z===100)
   }
   for(const [z,l] of [[79.798,26.342],[119.12,24.82]]){
     // Upper bridges span both gardens. The ground-floor openings on the sides

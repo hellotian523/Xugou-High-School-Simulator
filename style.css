@@ -171,9 +171,17 @@ main:has(.racing[open]) #hud{visibility:hidden}
 #vista{position:absolute;top:calc(var(--edge) + 4.04rem);right:var(--edge);padding:.58rem .96rem;font-size:.94rem;gap:.54rem}
 #vista .icon{color:var(--gold);height:1.16rem;width:1.16rem}
 #vista kbd{font-size:.8rem;margin-left:.36rem}
+#perspective{position:absolute;top:calc(var(--edge) + 7.23rem);right:var(--edge);padding:.58rem .96rem;font-size:.94rem;gap:.54rem}
+#perspective .icon{color:var(--gold);height:1.16rem;width:1.16rem}
+#perspective kbd{font-size:.8rem;margin-left:.36rem}
 #promenade{position:absolute;left:var(--edge);top:calc(var(--edge) + 7.1rem);font-size:.93rem;gap:.93rem;padding:.61rem 1.13rem;background:#f5d698f5;color:#3b2f19;font-weight:600;border-radius:.75rem}
 #promenade.leading{background:#142536cf;color:white}
 #promenade .icon{width:1.1rem;height:1.1rem}
+#hud:has(#promenade:not([hidden])) #leave{top:calc(var(--edge) + 10.51rem)}
+@media(max-width:640px),(pointer:coarse){
+  #hud:has(#promenade:not([hidden])) #leave{top:calc(var(--edge) + 8.93rem)}
+  #place span{max-width:7.15em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
 #atlas{position:absolute;inset:0;pointer-events:none;color:white;background:radial-gradient(closest-side,transparent 51%,#112b3b16 100%)}
 #atlas button{pointer-events:auto}
 #orbitControl,#atlasHeading,#airTools,#exitView,#airHint{position:absolute;z-index:2}
@@ -212,6 +220,8 @@ main:has(.racing[open]) #hud{visibility:hidden}
   #airHint,#vista kbd{display:none}
   #previewTime:not(:empty){top:2.54rem;left:calc(100% + .23rem);font-size:11px}
   #vista{top:calc(var(--edge) + 3.55rem);font-size:12px;padding:.46rem .83rem}
+  #perspective{top:calc(var(--edge) + 6.51rem);font-size:12px;padding:.46rem .83rem}
+  #perspective kbd{display:none}
   #promenade{top:calc(var(--edge) + 5.48rem);font-size:12px;padding:.55rem .84rem}
   #orbitControl{right:8px}
   #orbitControl button{height:2.86rem;width:2.55rem}

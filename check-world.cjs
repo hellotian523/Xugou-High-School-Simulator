@@ -5,7 +5,7 @@ const esbuild=require('esbuild')
 // Assemble the actual scene offline, using a no-op drawing surface for materials.
 // Nothing from this test entry point is included in the game.
 const output=esbuild.buildSync({
-  stdin:{contents:"export {makeWorld} from './architecture.js';export {surfaces} from './model.js';export * from './campus.js'",resolveDir:__dirname},
+  stdin:{contents:"export {makeWorld} from './architecture.js';export {surfaces} from './model.js';export {constructRoom} from './interiors.js';export {walker} from './people.js';export * from './campus.js'",resolveDir:__dirname},
   platform:'node',nodePaths:(process.env.NODE_PATH||'').split(path.delimiter).filter(Boolean),external:['three'],
   format:'cjs',bundle:true,write:false,loader:{'.jpg':'empty','.hdr':'empty','.png':'empty'}
 })
@@ -13,9 +13,10 @@ const image={data:new Uint8ClampedArray(1536*256*4)}
 const dummy=new Proxy({},{get:(_,key)=>key==='getImageData'||key==='createImageData'?()=>image:()=>dummy})
 const exportsForTest={exports:{}}
 new Function('require','module','document',output.outputFiles[0].text)(require,exportsForTest,{createElement:()=>({getContext:()=>dummy})})
-const {makeWorld,surfaces,places,spots,zone,groundHeight,anchors,lane,approach}=exportsForTest.exports
+const {makeWorld,surfaces,places,spots,zone,groundHeight,anchors,lane,approach,plaza}=exportsForTest.exports
 const T=require('three')
-const {navigatorFor}=require('./navigation.js')
+const {navigatorFor,cameraReach}=require('./navigation.js')
+const {schoolHeight,wing,schoolViews,routeToClass,inWing,constructRoom,rooms}=exportsForTest.exports
 
 async function check(){
   const group=new T.Group()
@@ -32,6 +33,49 @@ async function check(){
   })
   console.log({meshes,triangles,trees:env.trees.length,shrubs:env.hedges.length,solids:env.solids.length})
   const problems=[]
+  const wall=[[-.5,1,.5,2]]
+  assert.equal(cameraReach(wall,0,0,0,-3),1)
+  assert(Math.abs(cameraReach(wall,0,0,0,3)-.793/3)<1e-6)
+  const player=new T.Group()
+  const walkPlayer=exportsForTest.exports.walker(player,surfaces(tex))
+  const rig=player.children[0],feet=[3,5].map(i=>rig.children[i].children[0])
+  for(let frame=0;frame<120;frame++){
+    const z=7-frame*.055
+    walkPlayer({x:0,z,yaw:0,pitch:0,time:frame/60},true)
+    rig.updateMatrixWorld(true)
+    let bottom=Infinity
+    for(const foot of feet){
+      const p=foot.geometry.attributes.position
+      for(let i=0;i<p.count;i++)bottom=Math.min(bottom,new T.Vector3().fromBufferAttribute(p,i).applyMatrix4(foot.matrixWorld).y)
+    }
+    assert(Math.abs(bottom-groundHeight(0,z))<.036,'shoe height at frame '+frame)
+  }
+  const school=constructRoom(new T.Group(),'school',surfaces(tex))
+  const {foyer,hall,lab}=schoolViews
+  assert.equal(schoolHeight(...foyer),0)
+  assert.equal(schoolHeight(...hall),wing.floor)
+  assert.equal(school.seated.length,13)
+  function indoor(x,z){
+    const hit=school.solids.find(([a,b,c,d])=>x>a-.3&&x<c+.3&&z>b-.3&&z<d+.3)
+    if(hit||!inWing(x,z)||Object.values(rooms.school.spots).some(o=>o.id&&Math.hypot(o.x-x,o.z-z)<.62))
+      problems.push(['indoor',x,z,hit])
+  }
+  for(const pose of Object.values(schoolViews))indoor(...pose)
+  for(const path of [[foyer,...routeToClass(...foyer)],[hall,...routeToClass(...hall)],
+    [hall,[6,-6.646],[lab[0],-6.646],lab],[hall,[6,-3.7],[2,-3.7]]]){
+    let [px,pz]=path[0]
+    for(const [x,z] of path.slice(1)){
+      const steps=Math.ceil(Math.hypot(x-px,z-pz)/.05)
+      for(let i=1;i<=steps;i++)indoor(px+(x-px)*i/steps,pz+(z-pz)*i/steps)
+      px=x;pz=z
+    }
+  }
+  assert(plaza.spireZ<0 && plaza.flagZ>0 && Math.hypot(spots.board.x,spots.board.z-plaza.flagZ)<10)
+  assert.equal(groundHeight(0,plaza.flagZ),0)
+  assert.equal(groundHeight(0,plaza.spireZ),-plaza.depth)
+  assert.equal(groundHeight(0,0),-plaza.depth)
+  for(const z of [plaza.spireZ,plaza.flagZ])assert(env.solids.some(([a,b,c,d])=>a<0&&c>0&&b<z&&d>z))
+  for(let z=0;z<51;z+=.25)assert(groundHeight(0,z+.25)>=groundHeight(0,z))
   function test(label,x,z){
     const hit=env.solids.find(([x0,z0,x1,z1])=>x>x0-.3&&x<x1+.3&&z>z0-.3&&z<z1+.3)
     if(hit||groundHeight(x,z)===null)problems.push([label,x,z,hit])

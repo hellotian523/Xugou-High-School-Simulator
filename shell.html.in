@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#18242d">
-  <title>徐中时光 · 徐沟中学 3D 校园模拟器 · 校园重建版</title>
+  <title>徐中时光 · 徐沟中学 3D 校园模拟器 · 走进教学楼</title>
   <style>/* APP_STYLE */</style>
 </head>
 <body>
@@ -48,6 +48,7 @@
       <svg class="icon"><use href="#i-arrow"/></svg>
     </button>
     <button id="vista" class="glass" title="鸟瞰校园 (F)"><svg class="icon"><use href="#i-map"/></svg>鸟瞰校园 <kbd>F</kbd></button>
+    <button id="perspective" class="glass" title="切换第一人称与第三人称 (C)" aria-label="切换第三人称" aria-pressed="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3.5"/><path d="M5 20v-2a7 6 0 0 1 14 0v2M2 7V3h4m12 0h4v4M2 17v4h4m12 0h4v-4"/></svg><span>第三人称</span><kbd>C</kbd></button>
     <button id="promenade" class="glass" title="从南门步行前往分班榜 (G)">步行入校 <svg class="icon"><use href="#i-arrow"/></svg></button>
     <button id="profile" class="glass" title="个人档案 (B)" aria-label="查看个人档案"><span id="stats"></span></button>
     <button id="marker" title="按箭头步行，R 自动带路，点击直接前往" hidden><i></i><span></span></button>

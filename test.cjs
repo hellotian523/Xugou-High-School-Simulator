@@ -6,7 +6,7 @@ const path = require('node:path')
 const fs = require('node:fs')
 const target = process.argv[2] || path.join(__dirname,'index.html')
 const chrome = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe'
-const storageKey = 'xuzhong.3d.v2'
+const storageKey = 'xuzhong.3d.v3'
 const captures = process.env.CAMPUS_SCREENSHOTS
 async function test() {
   const {spots,places,lane,groundHeight}=await import('./campus.js')
@@ -27,19 +27,23 @@ async function test() {
     const page=await browser.newPage({viewport:{width:1366,height:768}})
     const issues=[]
     page.on('pageerror',e=>issues.push(e.message))
+    page.on('console',m=>{if(m.type()==='error'||/GL_INVALID|GL_OUT_OF_MEMORY/.test(m.text()))issues.push(m.text().slice(0,240))})
     page.on('request',r=>{if(r.url().startsWith('http'))issues.push('Network request '+r.url())})
     page.setDefaultTimeout(22000)
     const shot=async name=>{
       if(!captures)return
       await page.waitForTimeout(220)
-      await page.screenshot({path:path.join(captures,'v2-'+name+'.png')})
+      await page.screenshot({path:path.join(captures,'v3-'+name+'.png')})
     }
     const click=selector=>page.locator(selector).first().click()
     const choose=label=>page.locator('#contents button').filter({hasText:label}).first().click()
     const press=key=>page.keyboard.press(key)
     const close=()=>press('Escape')
     const state=()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),storageKey)
-    const ready=()=>page.locator('#loading').waitFor({state:'detached',timeout:58000})
+    const ready=async()=>{
+      await page.locator('#loading').waitFor({state:'detached',timeout:58000})
+      assert.equal(await page.evaluate(()=>document.getElementById('world').getContext('webgl2').getError()),0)
+    }
     const expectTitle=title=>page.locator('#title').filter({hasText:title}).waitFor()
     const mission=async()=>{await click('#quest');await page.locator('dialog').waitFor()}
     async function report(){
@@ -68,6 +72,14 @@ async function test() {
       await ready()
       assert.equal(await page.locator('#place span').innerText(),'南校门')
       assert.equal(await page.locator('#marker').getAttribute('data-side'),'bearing')
+      for(const third of [false,true]){
+        await press('c')
+        assert.equal((await state()).third,third)
+        assert.equal(await page.locator('#perspective').getAttribute('aria-pressed'),String(third))
+      }
+      await press('m');await choose('看北侧雕塑')
+      assert.equal(await page.locator('#place span').innerText(),'下沉广场')
+      await mapTo('南校门')
       await press('t')
       assert.equal(await page.locator('#previewTime').innerText(),'晴昼')
       await click('#timeToggle')
@@ -190,6 +202,25 @@ async function test() {
         await page.locator('#leave').waitFor()
         assert.equal((await state()).room,room)
         await shot('room-'+room)
+        if(room==='school'){
+          await press('g')
+          await page.locator('#promenade.leading').waitFor()
+          await page.locator('#place span').filter({hasText:'二层'}).waitFor()
+          await page.waitForTimeout(850)
+          await press('Escape')
+          const paused=await state()
+          assert(paused.room==='school'&&paused.z>5.2)
+          await press('g')
+          await page.locator('#promenade.leading').waitFor()
+          await page.locator('#promenade.leading').waitFor({state:'detached',timeout:50000})
+          const after=await state()
+          assert(Math.hypot(after.x,after.z+1.207)<.2,'stairs and rear door')
+          assert.equal(await page.locator('#place span').innerText(),'高一（6）班')
+          await press('m');await choose('地理教室')
+          await page.reload();await ready()
+          assert.equal(await page.locator('#place span').innerText(),'地理教室')
+          await shot('geography')
+        }
         await close()
         assert.equal((await state()).room,null)
       }
@@ -205,7 +236,7 @@ async function test() {
         await page.locator('#place span').filter({hasText:name}).waitFor({timeout:37000})
       await page.locator('#promenade.leading').waitFor({state:'detached',timeout:37000})
       const finish=await state()
-      assert(Math.hypot(finish.x+8,finish.z+29.2)<.2)
+      assert(Math.hypot(finish.x-spots.board.x,finish.z-spots.board.z-2.3)<.2)
       await mapTo('下沉广场')
       for(const [width,height] of [[390,844],[320,600],[812,375],[1024,768],[1920,1080]]){
         await page.setViewportSize({width,height});await shot('layout'+width)
@@ -215,7 +246,7 @@ async function test() {
       mobile.on('pageerror',e=>issues.push(e.message))
       await mobile.goto(pathToFileURL(target).href)
       await mobile.locator('#loading').waitFor({state:'detached',timeout:58000})
-      if(captures)await mobile.screenshot({path:path.join(captures,'v2-mobile-gate.png')})
+      if(captures)await mobile.screenshot({path:path.join(captures,'v3-mobile-gate.png')})
       const session=await mobile.context().newCDPSession(mobile)
       const touch=(type,x,y)=>session.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]})
       await touch('touchStart',90,640);await touch('touchMove',90,565)
@@ -230,7 +261,7 @@ async function test() {
       await mobile.locator('#sound').tap()
       await mobile.waitForFunction(key=>!JSON.parse(localStorage.getItem(key)).sound,storageKey)
       await mobile.locator('#vista').tap()
-      if(captures)await mobile.screenshot({path:path.join(captures,'v2-mobile-flight.png')})
+      if(captures)await mobile.screenshot({path:path.join(captures,'v3-mobile-flight.png')})
       await mobile.locator('#nearer').tap()
       await mobile.locator('#orient').tap()
       await mobile.locator('#exitView').tap()
@@ -238,7 +269,7 @@ async function test() {
       await mobile.locator('dialog[open] #title').filter({hasText:'新生分班榜'}).waitFor()
       await mobile.close()
       assert.deepEqual(issues,[])
-      console.log('PASS: three days, race, quests, save, downloads, restart, four rooms, gate promenade, flight, layouts and touch')
+      console.log('PASS: three days, race, quests, save, downloads, restart, four rooms, school stairs, geography, cameras, sculpture, gate promenade, flight, layouts and touch')
     } catch(error){
       console.error('Last screen:',await page.locator('#contents').innerText({timeout:1000}).catch(()=>''),issues)
       await shot('failed')

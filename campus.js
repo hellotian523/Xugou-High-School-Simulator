@@ -3,7 +3,7 @@
 export const places=[
   ['学生公寓','1 至 9 号楼 · 留言簿',34,-86,.65,.23],
   ['田径场','400 米跑道 · 东看台',-94.7,-103,.214,.032],
-  ['下沉广场','国旗台 · 分班榜',-4,31,.063,.065],
+  ['下沉广场','南侧升旗台 · 北侧雕塑',5,-1,-3.013,.203],
   ['学生餐厅','校园风味 · 打饭窗口',109,-72,.42,.185],
   ['图书馆','穹顶 · 借阅室',82,49,.61,.24],
   ['南校门','西大街 · 弧形门架',0,231,0,.182],
@@ -30,7 +30,7 @@ export const approach=[
   [5.03,181.6,-.134,.179],[1.5,166,-.06,.262],[0,154,0,.186],
   [0,145,0,.034],[0,134,0,.053],[0,119,-.127,.067],[0,107,0,.044],
   [0,94,0,.062],[0,79,.084,.077],[0,66,0,.036],[0,53,0,.024],
-  [0,42,0,.035],[0,17,0,.056],[-3,-12,.061,.099],[-8,-24,.042,.084],[-8,-29.2,0,-.018]
+  [-3.7,49,-.52,.157],[-8,43,-.23,.093],[-8,39.7,0,.008],[-8,37.1,0,-.028]
 ]
 export function zone(x,z){
   if(z>=199)return 5
@@ -45,7 +45,7 @@ export function zone(x,z){
   return 2
 }
 export const field={x:-123,z:-176,r:36.5,half:42.195,width:1.22,lanes:8}
-export const plaza={r:43.5,depth:.84,treads:6,width:.46}
+export const plaza={r:43.5,depth:.84,treads:6,width:.46,platformZ:70,platformR:40,flagZ:36.5,spireZ:-36.5}
 export function bridgeDeck(x){
   return 1.675*Math.max(0,1-((x-106)/13)**2)
 }
@@ -53,8 +53,12 @@ export function groundHeight(x,z){
   if(x< -183||x>213||z< -277||z>233||z>201&&Math.abs(x)>64||z< -273&&Math.abs(x)>6)return null
   if(Math.abs(z-88)<1.47&&Math.abs(x-106)<13)return bridgeDeck(x)
   const r=Math.hypot(x,z)
-  if(r<plaza.r+plaza.width*plaza.treads)
-    return -plaza.depth*(1-Math.max(0,r-plaza.r)/(plaza.width*plaza.treads))
+  const span=plaza.width*plaza.treads
+  if(r<plaza.r+span){
+    const stage=Math.hypot(x,z-plaza.platformZ)-plaza.platformR
+    if(stage<=0)return 0
+    return -plaza.depth*Math.min(1,(plaza.r+span-r)/span,stage/span)
+  }
   if(x> -171&&x< -75&&z> -266&&z< -86)return .048
   return 0
 }
@@ -65,10 +69,10 @@ export function lane(metres,lane=3){
   return {x:x+radius*Math.cos(turn),z:z+half+radius*Math.sin(turn)-Math.max(0,metres-20),yaw:turn}
 }
 export const spots={
-  board:{x:-8,z:-33,y:2.65,name:'分班榜'},
+  board:{x:-8,z:34.8,y:2.31,name:'分班榜'},
   school:{x:-23,z:108,y:2.8,name:'中楼 · 高一（6）班',radius:3.7},
   friend:{x:7,z:13,id:1,name:'叶小满',angle:-.58},
-  math:{x:-5.33,z:-31,id:2,name:'陈默',angle:-1.14},
+  math:{x:-5.3,z:35.8,id:2,name:'陈默',angle:-1.14},
   cat:{x:36.73,z:30.09,cat:true,y:.69,name:'小橘',angle:-1.06},
   field:{x:-97,z:-135,y:1.6,name:'田径场'},
   captain:{x:-94,z:-133,id:4,name:'高远',angle:-.4},
@@ -83,12 +87,44 @@ export const spots={
   note:{x:37,z:-89,y:.62,name:'旧照片',item:'note'},
   entrance:{x:0,z:201,y:3.7,name:'南校门',radius:5}
 }
+// Classroom X points north, classroom Z east. Both views share the same courtyard.
+export const wing={x:-31,z:101.9,floor:3.72,stairZ:8,foot:-3.6,top:3.0}
+export function schoolHeight(x,z){
+  if(z<5.18||z>10.84)return wing.floor
+  return wing.floor*Math.max(0,Math.min(1,(x-wing.foot)/(wing.top-wing.foot)))
+}
+export function schoolZone(x,z){
+  if(x>4.48)return '中楼二层 · 外廊'
+  if(z>5.18)return x<wing.foot?'中楼一层 · 门厅':'中楼 · 楼梯间'
+  if(z< -5.18)return '地理教室'
+  return '高一（6）班'
+}
+export const schoolViews={
+  foyer:[-5.51,8,Math.PI/2,.161],
+  hall:[6.486,7.216,-.099,-.048],
+  seat:[0,4.47,0,-.113],
+  lab:[3.36,-6.02,-.57,-.082]
+}
+export function inWing(x,z){
+  const stairs=z>6.65&&z<9.35
+  if(z< -19.81||z>17.48||x>7.528||x<(stairs?-6.21:-4.059))return false
+  return stairs||z<=5.165||z>=10.8||x>=4.22
+}
+export function routeToClass(x,z){
+  return [
+    x<4.66?[5.92,8,Math.PI/2,.153]:[5.92,z,0,-.05],
+    [5.92,4.57,0,-.05],[5.92,3.69,-1.33,-.085],[4.032,3.69,-1.61,-.1],
+    [4.032,4.483,-1.53,-.16],[0,4.483,-.27,-.079],[0,-1.207,0,.013]
+  ]
+}
 export const rooms={
   school:{name:'高一（6）班',spots:{
     school:{x:0,z:-3.17,y:1.62,name:'讲台'},
     bulletin:{x:-3.46,z:-4.83,y:1.84,name:'值日表'},
-    math:{x:2.24,z:-1.8,id:2,name:'陈默',angle:-.77},
-    window:{x:-3.62,z:1.6,y:1.72,name:'窗边座位'}
+    math:{x:2.29,z:-2.14,id:2,name:'陈默',angle:-.77},
+    window:{x:-3.47,z:1.3,y:1.21,name:'窗边座位'},
+    globe:{x:-.26,z:-13.39,y:1.42,name:'地理教室 · 地球仪'},
+    exit:{x:-6.09,z:8,y:1.7,name:'走出教学楼',radius:.39}
   }},
   books:{name:'借阅室',spots:{
     books:{x:0,z:-3.2,y:1.5,name:'借阅处'},

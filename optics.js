@@ -13,6 +13,14 @@ export function optics(renderer,camera,compact){
     depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType),
     depthBuffer:true,stencilBuffer:false
   })
+  const sunEye=new T.OrthographicCamera(-18,18,18,-18,70,160)
+  sunEye.layers.set(1)
+  const depthOnly=new T.MeshDepthMaterial({colorWrite:false})
+  const people=new T.WebGLRenderTarget(1024,1024,{depthTexture:new T.DepthTexture(1024,1024)})
+  Object.assign(people.depthTexture,{compareFunction:T.LessEqualCompare,minFilter:T.LinearFilter,magFilter:T.LinearFilter})
+  // The shadow sampler needs a valid depth texture even on an indoor or night start.
+  renderer.initRenderTarget(people)
+  const toSun=new T.Matrix4()
   const quad=new T.Scene()
   const passCamera=new T.OrthographicCamera(-1,1,1,-1,0,1)
   const shader=new T.ShaderMaterial({
@@ -20,6 +28,7 @@ export function optics(renderer,camera,compact){
     uniforms:{
       source:{value:target.texture},depths:{value:target.depthTexture},
       inv:{value:camera.projectionMatrixInverse},world:{value:camera.matrixWorld},
+      people:{value:people.depthTexture},toSun:{value:toSun},sunlit:{value:false},
       clip:{value:camera.projectionMatrix},overhead:{value:false},afterHours:{value:false}
     },
     vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
@@ -27,10 +36,22 @@ export function optics(renderer,camera,compact){
       varying vec2 vUv;
       uniform sampler2D source;
       uniform highp sampler2D depths;
-      uniform mat4 inv,world,clip;
-      uniform bool overhead,afterHours;
+      uniform highp sampler2DShadow people;
+      uniform mat4 inv,world,clip,toSun;
+      uniform bool overhead,afterHours,sunlit;
+      float movingShade(vec3 pos){
+        vec3 s=(toSun*vec4(pos,1.)).xyz;
+        float edge=max(abs(s.x),abs(s.y));
+        if(edge>=1.||abs(s.z)>=1.)return 1.;
+        s=s*.5+.5;
+        s.z-=.00057;
+        float lit=textureLod(people,s+vec3(.00065,0.,0.),0.)
+          +textureLod(people,s+vec3(-.000325,.00056,0.),0.)
+          +textureLod(people,s+vec3(-.000325,-.00056,0.),0.);
+        return 1.-(3.-lit)*.17*(1.-smoothstep(.74,1.,edge));
+      }
       vec3 point(vec2 uv) {
-        float z=texture2D(depths,uv).r;
+        float z=textureLod(depths,uv,0.).r;
         vec4 p=inv*vec4(2.*uv-1.,2.*z-1.,1.);
         return p.xyz/p.w;
       }
@@ -60,6 +81,7 @@ export function optics(renderer,camera,compact){
         vec3 n=normalize(cross(dFdx(p),dFdy(p)));
         if(texture2D(depths,vUv).r<.9999999&&dot(n,n)>.2){
           float shade=ambient(p,n,seed);
+          if(sunlit)shade*=movingShade((world*vec4(p,1.)).xyz);
           color*=vec3(shade,shade*.96+.04,shade*.91+.09);
           if(overhead){
             vec3 q=(world*vec4(p,1.)).xyz;
@@ -91,11 +113,24 @@ export function optics(renderer,camera,compact){
     renderer.setRenderTarget(null)
     await Promise.all([warm,renderer.compileAsync(quad,passCamera)])
   }
-  function draw(scene,flying,phase){
+  function draw(scene,flying,phase,direction){
     shader.uniforms.overhead.value=flying
     shader.uniforms.afterHours.value=phase>=3
     begin()
     renderer.render(scene,camera)
+    shader.uniforms.sunlit.value=!!direction
+    if(direction){
+      const background=scene.background
+      scene.background=null
+      scene.overrideMaterial=depthOnly
+      sunEye.position.copy(camera.position).add(direction)
+      sunEye.lookAt(camera.position)
+      renderer.setRenderTarget(people)
+      renderer.render(scene,sunEye)
+      toSun.multiplyMatrices(sunEye.projectionMatrix,sunEye.matrixWorldInverse)
+      scene.overrideMaterial=null
+      scene.background=background
+    }
     renderer.setRenderTarget(null)
     renderer.render(quad,passCamera)
   }

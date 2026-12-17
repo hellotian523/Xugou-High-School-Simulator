@@ -73,7 +73,7 @@ function part(paint){
   obj.castShadow=true;obj.receiveShadow=true
   return obj
 }
-function makePupil(id,racing){
+function makePupil(id,racing,seated=false){
   const female=id%2===1,glasses=id===2||id===5
   const skin=female?0xeab68e:0xd9a177
   const navy=0x192c4b,blue=0x135da8,white=0xe4e9f3,hair=id===3?0x35241d:0x1f1a19
@@ -89,6 +89,7 @@ function makePupil(id,racing){
     box(0,1.38,.134,.012,.03,.01,0xa3a9ab,.003)
     line([0,1.37,0],[0,1.54,.008],.052,.046,skin)
     for(let u of [-1,1])ell(u*.093,.834,.001,.092,.086,.098,navy)
+    if(seated)return
     if(racing){
       box(0,1.177,-.133,.2,.147,.016,white,.006)
       box(.04,1.18,-.145,.018,.084,.009,navy)
@@ -103,6 +104,17 @@ function makePupil(id,racing){
     box(0,1.061,-.274,.273,.214,.078,bag,.038)
     box(0,1.132,-.309,.245,.019,.007,0x162330)
     box(.068,1.024,-.315,.061,.033,.009,0xcfb89c)
+    if(id===0){
+      box(0,1.246,-.272,.094,.06,.012,0xddb47a,.006)
+      for(const d of [-1,1]){
+        line([.03*d,1.241,-.28],[0,1.226,-.28],.004,.004,navy)
+        line([.032*d,1.258,-.28],[.03*d,1.241,-.28],.004,.004,navy)
+        line([d*.106,1.136,-.314],[d*.106,1.088,-.319],.005,.007,d===1?0xcb4b36:0x99a1b1)
+      }
+      line([-.061,1.377,-.206],[.061,1.377,-.206],.014,.014,bag)
+      line([-.159,.958,-.201],[-.159,1.16,-.201],.036,.036,0x516d7a,14)
+      line([-.159,1.16,-.201],[-.159,1.182,-.201],.034,.034,0x97a7b4)
+    }
     for(let u of [-1,1]){
       line([u*.133,1.404,-.179],[u*.138,1.405,.068],.025,.022,bag)
       ell(u*.138,1.405,.068,.022,.022,.022,bag)
@@ -141,6 +153,14 @@ function makePupil(id,racing){
     if(glasses)box(0,.047,.105,.014,.003,.0024,navy)
     ell(0,-.007,.096,.012,.0022,.0017,0xbd7658)
     const random=seeded(512+id)
+    if(id===0){
+      for(let j=0;j<58;j++){
+        const a=(j/57-.5)*2.55,dx=sin(a),dz=-cos(a)
+        const tint=j%3?0x241e1b:0x302823
+        line([dx*.083,.148,-.017+dz*.096],[dx*.092,.088,-.015+dz*.106],.003,.005,tint,5)
+        line([dx*.092,.088,-.015+dz*.106],[dx*.073,.007+random()*.031,-.034+dz*.081],.005,.0009,tint,5)
+      }
+    }
     for(let j=0;j<56;j++){
       const u=(j/55-.5)*.156
       const y=.144+random()*.015-abs(u)*.29,z=.09-u*u*6.29
@@ -164,7 +184,7 @@ function makePupil(id,racing){
       ell(0,-.025,0,.066,.083,.067,white)
       line([0,0,0],[0,-.24,0],.066,.049,white)
       line([d*.061,0,0],[d*.049,-.225,0],.009,.009,blue)
-      if(racing){
+      if(racing||seated){
         line([0,-.219,0],[0,-.322,0],.055,.05,blue)
         ell(0,-.32,.012,.052,.054,.054,blue)
         line([0,-.321,0],[0,-.303,.241],.054,.036,blue)
@@ -185,12 +205,12 @@ function makePupil(id,racing){
     arm.position.set(d*.197,1.334,0)
     arm.rotation.z=d*.105
     const thigh=part(({profile,line,ell})=>{
-      profile([[-.395,.072],[-.365,.084],[-.34,.08],[-.32,.079],[-.15,.091],[-.01,.095],[.04,.084]],1.1,navy,12)
+      profile([[-.395,.072],[-.365,.084],[-.34,.08],[-.32,.079],[-.307,.083],[-.279,.079],[-.15,.091],[-.01,.095],[.04,.084]],1.1,navy,16)
       line([d*.09,.012,0],[d*.078,-.38,0],.007,.007,white)
       ell(0,-.39,0,.076,.072,.076,navy)
     })
     const calf=part(({profile,line,box,ell})=>{
-      profile([[-.38,.062],[-.357,.077],[-.339,.071],[-.303,.076],[-.132,.07],[-.02,.079],[.013,.071]],1.02,navy,12)
+      profile([[-.38,.062],[-.357,.077],[-.339,.071],[-.312,.076],[-.287,.071],[-.146,.076],[-.081,.072],[-.057,.078],[-.04,.073],[-.02,.079],[.013,.071]],1.02,navy,16)
       line([d*.077,.01,0],[d*.068,-.361,0],.007,.007,white)
       ell(0,-.383,.054,.066,.052,.126,white)
       ell(0,-.417,.053,.068,.017,.129,0xd8d8cd,16)
@@ -221,6 +241,61 @@ function kitten(){
   })
   return cat
 }
+// Layer 1 tracks animated silhouettes without invalidating the campus shadow map.
+function movingPart(o){
+  o.castShadow=false
+  o.layers.enable(1)
+}
+export function walker(root,m){
+  const rig=makePupil(0,false)
+  const [body,head,left,leg,right,other]=rig.children
+  const shade=new T.Mesh(new T.PlaneGeometry(1.256,.941),m.shade)
+  shade.rotation.x=-PI/2
+  rig.traverse(movingPart)
+  root.add(rig,shade)
+  let gait=0,weight=0,px=NaN,pz=NaN,prior=0
+  return (pose,active)=>{
+    const {x,z,yaw,time,still}=pose
+    const dt=Math.min(.1,Math.max(0,time-prior)),dx=x-px,dz=z-pz,dist=Math.hypot(dx,dz)
+    const cut=!rig.visible||!(dist<2)||!active
+    prior=time;px=x;pz=z
+    rig.visible=shade.visible=active
+    if(!active)return
+    const pace=dt&&!cut?Math.min(8,dist/dt):0
+    const amount=still||cut?1:1-Math.exp(-dt*13)
+    weight+=(Math.min(1,pace/2.5)-weight)*amount
+    const run=Math.min(1,Math.max(0,(pace-3.6)/3.3))
+    const heading=pace>.05?Math.atan2(dx,dz):PI-yaw
+    const turn=heading-rig.rotation.y
+    rig.rotation.y+=Math.atan2(sin(turn),cos(turn))*amount
+    if(!cut&&!still)gait+=dist*(3.61-1.38*run)
+    const a=sin(gait)*weight,b=cos(gait)*weight,lean=weight*(.028+.117*run)
+    const floor=groundHeight(x,z)
+    shade.position.set(x,floor+.054,z)
+    rig.rotation.z=.027*b
+    body.rotation.y=.088*a;body.rotation.x=lean
+    body.position.z=-.833*sin(lean)
+    head.rotation.y=.04*a;head.rotation.x=-pose.pitch*.28+sin(time*1.4)*.022
+    head.position.z=.689*sin(lean)
+    let i=1,reach=0
+    for(const [arm,thigh] of [[left,leg],[right,other]]){
+      const swing=i*a
+      const hip=swing*(.492+.224*run)-.095*weight
+      const knee=.087*weight+Math.max(0,-i*b)**1.65*(.755+.653*run)+Math.max(0,swing)*.221
+      thigh.rotation.x=hip
+      thigh.children[0].rotation.x=knee
+      // Vertical reach to the lowest point of each tilted shoe sole.
+      const c=cos(hip+knee),s=sin(hip+knee)
+      reach=Math.max(reach,.394*cos(hip)+.417*c+.053*s+Math.hypot(.017*c,.129*s))
+      arm.position.z=.52*sin(lean)
+      arm.rotation.x=-swing*(.429+.325*run)-.048
+      arm.rotation.z=-i*(.144+.018*weight)
+      i=-1
+    }
+    rig.position.set(x,floor+.016+reach-.828+run*.049*a*a,z)
+  }
+}
+
 export function population(materials){
   const templates=new Map()
   const shadow=new T.PlaneGeometry(1.06,.89)
@@ -239,18 +314,44 @@ export function population(materials){
       model.scale.setScalar([1,.954,1.005,.97,1.045,.938][o.id])
       if(o.id%2)model.scale.x*=.93
     }
-    if(o.path||o.lane)model.traverse(part=>part.castShadow=false)
+    if(o.path||o.lane)model.traverse(movingPart)
     group.add(model)
     const foot=new T.Mesh(shadow,materials.shade)
     foot.rotation.x=-PI/2;foot.position.set(o.x,.045,o.z)
     group.add(foot)
     return {model,foot,spot:o}
   }
-  return (group,spots,inside)=>{
+  return (group,spots,inside,seats=[])=>{
     const crowd=Object.values(spots).filter(o=>o.id||o.cat).map(o=>pupil(group,o))
+    const classmates=seats.map(([x,z],i)=>{
+      const id=(i*3+Math.floor(i/2))%6,key='seat'+id
+      if(!templates.has(key))templates.set(key,makePupil(id,false,true))
+      const rig=templates.get(key).clone(),size=.932+i%4*.023
+      rig.scale.setScalar(size)
+      rig.position.set(x,.549-.828*size,z)
+      rig.rotation.y=PI+.038*sin(i*4)
+      const [body,head,left,leg,right,other]=rig.children
+      body.rotation.x=.108;body.position.z=-.089
+      head.position.z=.076
+      for(const thigh of [leg,other]){
+        thigh.rotation.x=-1.316
+        thigh.children[0].rotation.x=1.316
+      }
+      for(const arm of [left,right]){
+        arm.position.z=.057;arm.rotation.x=-.275
+        arm.rotation.y=arm===left?.345:-.483
+      }
+      group.add(rig)
+      return head
+    })
     if(!inside)for(const [x,z,id,path] of walkers)crowd.push(pupil(group,{x,z,id,path}))
     if(!inside)for(const lane of [2,4])crowd.push(pupil(group,{x:0,z:0,id:lane,lane}))
     return (pose)=>{
+      for(const [i,head] of classmates.entries()){
+        const t=pose.time*(.44+.017*i)+i*3.56
+        head.rotation.x=.185+.16*sin(t)
+        head.rotation.y=.097*cos(t*.61)
+      }
       for(const {model,foot,spot:o} of crowd){
         const t=pose.time
         let stride=0
