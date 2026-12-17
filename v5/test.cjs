@@ -1,0 +1,345 @@
+// Run with Node and playwright-core on NODE_PATH. No dependencies are used by the game.
+const assert = require('node:assert/strict')
+const { chromium } = require('playwright-core')
+const { pathToFileURL } = require('node:url')
+const path = require('node:path')
+const fs = require('node:fs')
+const target = process.argv[2] || path.join(__dirname,'index.html')
+const chrome = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe'
+const storageKey = 'xuzhong.3d.v5'
+const captures = process.env.CAMPUS_SCREENSHOTS
+async function test() {
+  const {spots,places,lane,groundHeight,rooms,outside}=await import('./campus.js')
+  for(const [name,,x,z] of places)assert.notEqual(groundHeight(x,z),null,name)
+  for(const [key,{x,z}] of Object.entries(spots))assert.notEqual(groundHeight(x,z),null,key)
+  for(const n of [2,3,4]){
+    let distance=0,previous=lane(0,n)
+    for(let i=1;i<=1000;i++){
+      const next=lane(i/10,n)
+      assert.notEqual(groundHeight(next.x,next.z),null)
+      distance+=Math.hypot(next.x-previous.x,next.z-previous.z)
+      previous=next
+    }
+    assert(Math.abs(distance-100)<.2,'track length on lane '+n)
+  }
+  const browser=await chromium.launch({headless:true,executablePath:chrome,args:['--enable-gpu','--enable-webgl','--disable-background-timer-throttling']})
+  try {
+    const page=await browser.newPage({viewport:{width:1366,height:768}})
+    await page.context().setOffline(true)
+    const issues=[]
+    page.on('pageerror',e=>issues.push(e.message))
+    page.on('console',m=>{if(m.type()==='error'||/GL_INVALID|GL_OUT_OF_MEMORY/.test(m.text()))issues.push(m.text().slice(0,240))})
+    page.on('request',r=>{if(r.url().startsWith('http'))issues.push('Network request '+r.url())})
+    page.setDefaultTimeout(22000)
+    const shot=async name=>{
+      if(!captures)return
+      await page.waitForTimeout(220)
+      await page.screenshot({path:path.join(captures,'v5-'+name+'.png')})
+    }
+    const click=selector=>page.locator(selector).first().click()
+    const choose=label=>page.locator('#contents button').filter({hasText:label}).first().click()
+    const press=key=>page.keyboard.press(key)
+    const close=()=>press('Escape')
+    const state=()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),storageKey)
+    const ready=async()=>{
+      await page.locator('#loading').waitFor({state:'detached',timeout:58000})
+      assert.equal(await page.evaluate(()=>document.getElementById('world').getContext('webgl2').getError()),0)
+    }
+    const expectTitle=title=>page.locator('#title').filter({hasText:title}).waitFor()
+    const mission=async()=>{await click('#quest');await page.locator('dialog').waitFor()}
+    async function report(){
+      await expectTitle('下一个安排')
+      const {day,slot,stats}=await state()
+      assert(stats.every(x=>x>=0&&x<=100))
+      console.log('Day '+(day+1)+', step '+slot+': '+stats)
+      await choose('先自由逛逛')
+    }
+    async function quiz(keys){
+      for(const key of keys){
+        await choose(key+'　')
+        await click('#contents .primary')
+      }
+      await report()
+    }
+    async function mapTo(name){
+      await press('m');await click('.destination:has-text("'+name+'")')
+    }
+    async function nearby(name){
+      await press('m');await choose(name)
+      await page.locator('dialog').waitFor()
+    }
+    try {
+      await page.goto(pathToFileURL(target).href)
+      await ready()
+      assert.equal(await page.locator('#place span').innerText(),'南校门')
+      assert.equal(await page.locator('#marker').getAttribute('data-side'),'bearing')
+      for(const third of [false,true]){
+        await press('c')
+        assert.equal((await state()).third,third)
+        assert.equal(await page.locator('#perspective').getAttribute('aria-pressed'),String(third))
+      }
+      for(const key of ['books','dorm','hall']){
+        await press('m');await choose('走进'+spots[key].name)
+        assert.equal((await state()).room,key)
+        await close()
+        const out=await state()
+        assert.deepEqual([out.x,out.z],outside(spots[key],4))
+        await mapTo('南校门')
+      }
+      await press('m');await choose('看北侧雕塑')
+      assert.equal(await page.locator('#place span').innerText(),'下沉广场')
+      await mapTo('南校门')
+      await press('t')
+      assert.equal(await page.locator('#previewTime').innerText(),'晴昼')
+      await click('#timeToggle')
+      assert.equal(await page.locator('#previewTime').innerText(),'夕照')
+      assert.equal(await page.locator('#clock').innerText(),'07:20')
+      for(let step=0;step<3;step++)await press('t')
+      assert.equal(await page.locator('#previewTime').innerText(),'')
+      await shot('campus')
+      await page.keyboard.down('w');await page.waitForTimeout(430);await page.keyboard.up('w')
+      await page.keyboard.down('ArrowLeft');await page.waitForTimeout(350);await page.keyboard.up('ArrowLeft')
+      await press('b');await choose('拍纪念照')
+      const download=page.waitForEvent('download')
+      await choose('保存到本机')
+      const file=await download
+      assert(fs.statSync(await file.path()).size>20000)
+      const fullSize=page.waitForEvent('download')
+      await choose('保存无边框原图')
+      const data=fs.readFileSync(await (await fullSize).path())
+      assert.equal(data.readUInt32BE(16),1366)
+      assert.equal(data.readUInt32BE(20),768)
+      await close()
+      await page.reload();await ready()
+      const moved=await state()
+      assert(moved.z<231 && moved.yaw<0,'walking or rotation was not restored')
+      await press('f')
+      await page.locator('#atlas').waitFor()
+      await shot('flight')
+      await click('#overhead')
+      await click('#labels')
+      assert.equal(await page.locator('.pin:visible').count(),0)
+      await click('#hour')
+      await click('#nearer');await click('#farther')
+      await shot('above')
+      const imageReady=page.waitForEvent('download')
+      await click('#airShot')
+      assert(fs.statSync(await (await imageReady).path()).size>30000)
+      await click('#orient');await click('#labels')
+      await page.locator('.pin:visible').nth(15).waitFor()
+      assert.equal(await page.locator('.pin:visible').count(),16)
+      await page.locator('.pin').filter({hasText:'下沉广场'}).click()
+      assert.equal(await page.locator('#place span').innerText(),'下沉广场')
+      await click('#map');await shot('map');await choose('小橘')
+      await choose('蹲下来');await close()
+      assert((await state()).items.includes('fish'))
+      await mapTo('图书馆');await nearby('银杏书签');await expectTitle('发现了');await close()
+      await press('b');await choose('归还书签');await choose('还给她');await close()
+      assert((await state()).items.includes('photo'))
+      await mapTo('田径场');await nearby('蓝色水壶');await expectTitle('发现了');await close()
+      await nearby('高远');await choose('归还水壶');await close()
+      assert((await state()).items.includes('thanks'))
+      await mapTo('学生公寓');await nearby('旧照片');await expectTitle('发现了');await close()
+      await mission();await choose('领取校园卡');await report()
+      await page.reload();await ready();assert.equal((await state()).slot,1)
+      await mission();await shot('class');await quiz(['A','B','C'])
+      await mission();await shot('food');await choose('刀削面');await report()
+      await mission();await shot('run')
+      assert.equal(await page.locator('#metres').textContent(),'0 m')
+      await close()
+      assert.equal((await state()).slot,3,'leaving the track must not advance the timetable')
+      await mission()
+      for(let i=0;i<5;i++){await page.waitForTimeout(240);await press('Space')}
+      await page.locator('#metres').filter({hasText:'100 m'}).waitFor({timeout:45000})
+      await choose('冲过终点');await report()
+      await mission();await shot('pairs')
+      const known={}
+      for(let i=0;i<8;i+=2){
+        for(const index of [i,i+1]){
+          const tile=page.locator('.tile').nth(index)
+          await tile.click()
+          const word=await tile.innerText()
+          assert.notEqual(word,'?')
+          ;(known[word]??=[]).push(index)
+        }
+        await page.waitForTimeout(750)
+      }
+      for(const [a,b] of Object.values(known)){
+        if(await page.locator('.tile').nth(a).isEnabled()){
+          await page.locator('.tile').nth(a).click()
+          await page.locator('.tile').nth(b).click()
+        }
+      }
+      await choose('放回原位');await report()
+      await mission();await choose('研究解法');await report()
+      await mission();await shot('dorm');await choose('睡一觉')
+      assert.equal((await state()).day,1)
+      await mission();await quiz(['A','C','A'])
+      await mission();await quiz(['B','A','C'])
+      await mission();await choose('莜面');await report()
+      await mission();await choose('换个主题');await choose('更换配色');await shot('art')
+      await choose('完成海报');await report()
+      assert.deepEqual((await state()).art,[1,1])
+      await mission();await choose('一起贴');await report()
+      await mission();await choose('睡一觉')
+      assert.equal((await state()).day,2)
+      await mission();await choose('接过');await report()
+      await mission();await choose('慢跑');await report()
+      await mission();await choose('烧饼');await report()
+      await mission();await choose('未来');await report()
+      await mission();await shot('music')
+      for(const key of '512343454343231')await press(key)
+      await choose('谢幕');await report()
+      await mission();await choose('收好三天');await expectTitle('最暖心')
+      await shot('end')
+      assert.equal((await state()).done,true)
+      await close();await page.reload();await ready();await shot('night')
+      await mission();await choose('清晨')
+      assert.equal(await page.locator('#clock').textContent(),'07:25')
+      assert((await state()).done && (await state()).items.includes('star'))
+      await mission();await choose('重新入学');await choose('保留进度')
+      assert.equal((await state()).done,true)
+      await mission();await choose('重新入学');await choose('清空存档')
+      assert.deepEqual((await state()).items,[])
+      for(const [name,door,room] of [
+        ['中楼','高一（6）班','school'],['学生餐厅','学生餐厅','hall'],
+        ['图书馆','图书馆','books'],['学生公寓','学生公寓','dorm']
+      ]){
+        await mapTo(name)
+        await press('m')
+        await page.locator('.links button').filter({hasText:door}).click()
+        await page.locator('#leave').waitFor()
+        assert.equal((await state()).room,room)
+        await shot('room-'+room)
+        if(room==='school'){
+          await press('g')
+          await page.locator('#promenade.leading').waitFor()
+          await page.locator('#place span').filter({hasText:'二层'}).waitFor()
+          await page.waitForTimeout(850)
+          await press('Escape')
+          const paused=await state()
+          assert(paused.room==='school'&&paused.z>5.2)
+          await press('g')
+          await page.locator('#promenade.leading').waitFor()
+          await page.locator('#promenade.leading').waitFor({state:'detached',timeout:50000})
+          const after=await state()
+          assert(Math.hypot(after.x,after.z+1.207)<.2,'stairs and rear door')
+          assert.equal(await page.locator('#place span').innerText(),'高一（6）班')
+          await press('m');await choose('地理教室')
+          await page.reload();await ready()
+          assert.equal(await page.locator('#place span').innerText(),'地理教室')
+          await shot('geography')
+        }else{
+          for(const [view,[name,x,z]] of Object.entries(rooms[room].views)){
+            await press('m')
+            await page.getByRole('button',{name,exact:true}).click()
+            const pose=await state()
+            assert.deepEqual([pose.x,pose.z,pose.room],[x,z,room])
+            if(view==='corridor'||view==='shelves'||view==='counter')await shot(room+'-'+view)
+          }
+          if(room==='hall'){
+            await press('g')
+            await expectTitle('窗口小黑板')
+            await close()
+            await press('m');await choose('取餐长廊')
+          }
+          await press('g')
+          await page.locator('#promenade.leading').waitFor()
+          await page.locator('#promenade.leading').waitFor({state:'detached',timeout:39000})
+          const stop=await state()
+          const [sx,sz]=rooms[room].spots[room].stand
+          assert(Math.hypot(stop.x-sx,stop.z-sz)<.01,room+' indoor walkthrough')
+          await press('e')
+          await page.locator('dialog').waitFor()
+          await close()
+          for(const [k,o] of Object.entries(rooms[room].spots)){
+            await nearby(o.name)
+            const at=await state()
+            assert(at.room===room&&[at.yaw,at.pitch].every(Number.isFinite),k+' invalid pose')
+            assert.deepEqual([at.x,at.z],o.stand,k+' interaction')
+            if(k==='listening'){
+              await choose('试听')
+              await choose('暂停试听')
+              await choose('继续试听')
+              await page.getByText('试听结束').waitFor()
+            }
+            await close()
+          }
+          if(room==='books'){
+            await nearby('电子检索台')
+            await choose('登鹳雀楼')
+            await page.locator('#promenade.leading').waitFor()
+            await page.locator('#promenade.leading').waitFor({state:'detached',timeout:29000})
+            await press('e');await expectTitle('登鹳雀楼');await close()
+          }
+        }
+        await close()
+        assert.equal((await state()).room,null)
+        if(room!=='school'){
+          await mapTo(name)
+          await press('g')
+          await page.locator('#promenade.leading').waitFor()
+          await page.locator('#place span').filter({hasText:'门厅'}).waitFor({timeout:46000})
+          await page.locator('#promenade.leading').waitFor({state:'detached',timeout:76000})
+          const at=await state(),[tx,tz]=rooms[room].spots[room].stand
+          assert(at.room===room&&Math.hypot(at.x-tx,at.z-tz)<.01,'arrival from outside '+room)
+          await press('x')
+          await page.locator('#promenade.leading').waitFor()
+          await page.locator('#promenade.leading').waitFor({state:'detached',timeout:75000})
+          assert.equal((await state()).room,null,'return from '+room)
+        }
+      }
+      await mapTo('北楼')
+      await press('r')
+      await page.locator('#promenade.leading').waitFor()
+      await page.locator('#promenade.leading').waitFor({state:'detached',timeout:43000})
+      const arrived=await state()
+      assert(Math.hypot(arrived.x-spots.board.x,arrived.z-spots.board.z)<2.8)
+      await mapTo('南校门');await shot('gate')
+      await click('#promenade')
+      for(const name of ['教师办公楼','中楼','北楼','下沉广场'])
+        await page.locator('#place span').filter({hasText:name}).waitFor({timeout:37000})
+      await page.locator('#promenade.leading').waitFor({state:'detached',timeout:37000})
+      const finish=await state()
+      assert(Math.hypot(finish.x-spots.board.x,finish.z-spots.board.z-2.3)<.2)
+      await mapTo('下沉广场')
+      for(const [width,height] of [[390,844],[320,600],[812,375],[1024,768],[1920,1080]]){
+        await page.setViewportSize({width,height});await shot('layout'+width)
+        assert.equal(await page.evaluate(()=>document.body.scrollWidth>innerWidth),false)
+      }
+      const mobile=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true})
+      mobile.on('pageerror',e=>issues.push(e.message))
+      await mobile.goto(pathToFileURL(target).href)
+      await mobile.locator('#loading').waitFor({state:'detached',timeout:58000})
+      if(captures)await mobile.screenshot({path:path.join(captures,'v5-mobile-gate.png')})
+      const session=await mobile.context().newCDPSession(mobile)
+      const touch=(type,x,y)=>session.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]})
+      await touch('touchStart',90,640);await touch('touchMove',90,565)
+      await mobile.locator('#touchpad').waitFor()
+      await mobile.waitForTimeout(380)
+      const dual=(type,x)=>session.send('Input.dispatchTouchEvent',{type,touchPoints:[{x:90,y:565,id:0},{x,y:395,id:1}]})
+      await dual('touchStart',254);await dual('touchMove',322);await touch('touchEnd')
+      await mobile.locator('#sound').tap()
+      await mobile.waitForFunction(key=>localStorage.getItem(key)!==null,storageKey)
+      const pose=await mobile.evaluate(key=>JSON.parse(localStorage.getItem(key)),storageKey)
+      assert(pose.z<231 && pose.yaw>.2 && pose.sound,'touch movement, turning and one audio toggle')
+      await mobile.locator('#sound').tap()
+      await mobile.waitForFunction(key=>!JSON.parse(localStorage.getItem(key)).sound,storageKey)
+      await mobile.locator('#vista').tap()
+      if(captures)await mobile.screenshot({path:path.join(captures,'v5-mobile-flight.png')})
+      await mobile.locator('#nearer').tap()
+      await mobile.locator('#orient').tap()
+      await mobile.locator('#exitView').tap()
+      await mobile.locator('#marker').tap()
+      await mobile.locator('dialog[open] #title').filter({hasText:'新生分班榜'}).waitFor()
+      await mobile.close()
+      assert.deepEqual(issues,[])
+      console.log('PASS: three days, race, quests, save, downloads, restart, four rooms, school stairs, geography, cameras, sculpture, gate promenade, flight, layouts and touch')
+    } catch(error){
+      console.error('Last screen:',await page.locator('#contents').innerText({timeout:1000}).catch(()=>''),issues)
+      await shot('failed')
+      throw error
+    }
+  } finally {await browser.close()}
+}
+test().catch(error=>{console.error(error);process.exitCode=1})

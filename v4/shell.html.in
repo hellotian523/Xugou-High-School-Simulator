@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#18242d">
+  <title>徐中时光 · 徐沟中学 3D 校园模拟器 · 住校生活</title>
+  <style>/* APP_STYLE */</style>
+</head>
+<body>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <defs>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.5 1.5m11.2 11.2 1.5 1.5m0-14.2-1.5 1.5M6.4 17.6l-1.5 1.5"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.5 14.8A9 9 0 0 1 9.2 3.5 9.1 9.1 0 1 0 20.5 14.8Z"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M19.4 10c0 4.6-7.4 11.2-7.4 11.2S4.6 14.6 4.6 10a7.4 7.4 0 1 1 14.8 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="m2.5 5.6 6.1-2.2 6.8 2.2 6.1-2.2v15l-6.1 2.2-6.8-2.2-6.1 2.2Zm6.1-2.2v15m6.8-12.8v15"/></symbol>
+    <symbol id="i-bag" viewBox="0 0 24 24"><path d="M9.5 5V3.8A1.8 1.8 0 0 1 11.3 2h1.4a1.8 1.8 0 0 1 1.8 1.8V5M5 19v-8a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v8a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2Zm3 2v-6a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v6m-6-11h4M2.3 13v5m19.4-5v5"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M2 18V8a2 2 0 0 1 2-2h3l2-3h6l2 3h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2Z"/><circle cx="12" cy="12.8" r="4.1"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9h4l5-4.5v15L7 15H3Zm13-.6a5 5 0 0 1 0 7.2M19 5a10 10 0 0 1 0 14"/></symbol>
+    <symbol id="i-muted" viewBox="0 0 24 24"><path d="M3 9h4l5-4.5v15L7 15H3Zm13 .5 5 5m0-5-5 5"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/><path d="M8 3v4M16 10v4M10 17v4" stroke-width="3.4"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.4 3.8 12A5.5 5.5 0 0 1 12 4.8 5.5 5.5 0 0 1 20.2 12Z"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M2 5c4-1 7-.6 10 1.7C15 4.4 18 4 22 5v14c-4-1-7-.6-10 1.5C9 18.4 6 18 2 19Zm10 1.7v13.8"/></symbol>
+    <symbol id="i-energy" viewBox="0 0 24 24"><path d="M14 2 4 14h7l-1 8 10-12h-7Z"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-route" viewBox="0 0 24 24"><path d="M12 2 21 12 12 22 3 12Z"/><circle cx="12" cy="12" r="2" fill="currentColor"/></symbol>
+  </defs>
+</svg>
+<main aria-label="徐中时光">
+  <canvas id="world" tabindex="0" aria-label="徐沟中学三维校园。按 WASD 移动，拖动转头，E 互动，Q 前往任务，M 打开地图，F 鸟瞰校园。"></canvas>
+  <div id="hud">
+    <section class="clock-panel glass">
+      <div class="clock-line"><button id="timeToggle" aria-label="切换校园光照"><svg class="icon"><use id="weather" href="#i-sun"/></svg></button><strong id="clock">07:20</strong><span id="date">9月1日　周二</span></div>
+      <small id="previewTime"></small>
+      <button id="place" title="打开校园地图 (M)"><svg class="icon"><use href="#i-pin"/></svg><span>南校门</span></button>
+    </section>
+    <button class="glass" id="leave" title="回到室外 (Esc)" hidden>← 回到室外</button>
+    <nav aria-label="功能">
+      <button class="glass" id="map" title="校园地图 (M)" aria-label="校园地图"><svg class="icon"><use href="#i-map"/></svg></button>
+      <button class="glass" id="bag" title="我的书包 (B)" aria-label="我的书包"><svg class="icon"><use href="#i-bag"/></svg></button>
+      <button class="glass" id="camera" title="纪念照 (P)" aria-label="拍纪念照"><svg class="icon"><use href="#i-camera"/></svg></button>
+      <button class="glass" id="sound" title="开启声音 (V)" aria-label="开启声音"><svg class="icon"><use href="#i-muted"/></svg></button>
+      <button class="glass" id="settings" title="游戏设置" aria-label="游戏设置"><svg class="icon"><use href="#i-gear"/></svg></button>
+    </nav>
+    <button id="quest" class="glass" title="直接前往当前任务 (Q)">
+      <svg class="icon"><use href="#i-route"/></svg>
+      <span><small id="chapter">第一天 · 初到徐中</small><strong id="mission"></strong></span>
+      <svg class="icon"><use href="#i-arrow"/></svg>
+    </button>
+    <button id="vista" class="glass" title="鸟瞰校园 (F)"><svg class="icon"><use href="#i-map"/></svg>鸟瞰校园 <kbd>F</kbd></button>
+    <button id="perspective" class="glass" title="切换第一人称与第三人称 (C)" aria-label="切换第三人称" aria-pressed="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3.5"/><path d="M5 20v-2a7 6 0 0 1 14 0v2M2 7V3h4m12 0h4v4M2 17v4h4m12 0h4v-4"/></svg><span>第三人称</span><kbd>C</kbd></button>
+    <button id="promenade" class="glass" title="从南门步行前往分班榜 (G)">步行入校 <svg class="icon"><use href="#i-arrow"/></svg></button>
+    <button id="profile" class="glass" title="个人档案 (B)" aria-label="查看个人档案"><span id="stats"></span></button>
+    <button id="marker" title="按箭头步行，R 自动带路，点击直接前往" hidden><i></i><span></span></button>
+    <div id="hints"><span><kbd>WASD</kbd> 移动</span><span>拖动转头</span><span><kbd>E</kbd> 互动</span><span><kbd>M</kbd> 地图</span></div>
+    <button id="action" hidden><kbd>E</kbd><span></span></button>
+    <div id="touchpad" hidden><i></i></div>
+    <span id="tip" class="glass" hidden></span>
+  </div>
+  <section id="atlas" aria-label="校园鸟瞰" hidden>
+    <div id="atlasHeading" class="glass"><span>徐沟中学</span><small>太原 · 清徐　/　三维导览</small></div>
+    <button class="glass" id="exitView" title="返回原位 (Esc)">← 返回步行</button>
+    <div id="pins"></div>
+    <div id="locator" aria-label="我的位置" title="我的位置"></div>
+    <div id="orbitControl" class="glass">
+      <button id="orient" title="恢复北向全景" aria-label="恢复北向全景"><span>北</span><i></i></button>
+      <button id="nearer" title="拉近" aria-label="拉近">＋</button>
+      <button id="farther" title="拉远" aria-label="拉远">−</button>
+    </div>
+    <div id="airTools" class="glass">
+      <button id="overhead">正俯视</button>
+      <button id="labels" aria-pressed="true">隐藏地名</button>
+      <button id="hour" title="切换光照"></button>
+      <button id="airShot" title="保存鸟瞰照片"><svg class="icon"><use href="#i-camera"/></svg>拍照</button>
+    </div>
+    <div id="airHint">拖动旋转　·　滚轮缩放　·　点地面聚焦　·　点地名到达</div>
+  </section>
+  <div id="notice" role="status" aria-live="polite"></div>
+  <dialog aria-labelledby="title">
+    <header><span id="kicker"></span><button id="close" aria-label="关闭">×</button></header>
+    <div id="contents"></div>
+  </dialog>
+  <div id="loading"><div>山西 · 太原 · 徐沟中学</div><strong>徐中时光</strong><i></i><small>正在走进徐沟中学</small></div>
+</main>
+<script>/* APP_SCRIPT */</script>
+</body>
+</html>

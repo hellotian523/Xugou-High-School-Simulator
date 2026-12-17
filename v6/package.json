@@ -1,0 +1,7 @@
+{
+  "name":"xugou-campus-v6",
+  "private":true,
+  "type":"module",
+  "scripts":{"build":"node make.cjs","check":"node check-world.cjs","test":"node check-world.cjs && node test.cjs"},
+  "devDependencies":{"three":"0.180.0","esbuild":"0.25.12","playwright-core":"1.55.0"}
+}

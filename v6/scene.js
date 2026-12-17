@@ -1,0 +1,314 @@
+import * as T from 'three'
+import {loadMaps,surfaces,workshop,vec,drawn} from './model.js'
+import {makeWorld} from './architecture.js'
+import {landscape} from './landscape.js'
+import {population,walker} from './people.js'
+import {cameraReach} from './navigation.js'
+import {constructRoom} from './interiors.js'
+import {rooms,spots,groundHeight,wing,schoolHeight,floorAt,inRoom} from './campus.js'
+import {optics} from './optics.js'
+
+const {PI}=Math
+export async function createCampus(canvas,progress,quality=true){
+  const textures=loadMaps()
+  await progress('准备图形设备',.12)
+  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:false})
+  const scene=new T.Scene()
+  const camera=new T.PerspectiveCamera(54,1,.075,1260)
+  const gl=renderer.getContext()
+  const debug=gl.getExtension('WEBGL_debug_renderer_info')
+  const software=/swiftshader|llvmpipe|software/i.test(debug&&gl.getParameter(debug.UNMASKED_RENDERER_WEBGL))
+  const compact=software||matchMedia('(pointer:coarse)').matches
+  const finish=optics(renderer,camera,compact)
+  renderer.shadowMap.enabled=true
+  renderer.shadowMap.type=T.PCFSoftShadowMap
+  renderer.shadowMap.autoUpdate=false
+  renderer.toneMapping=T.ACESFilmicToneMapping
+  renderer.outputColorSpace=T.SRGBColorSpace
+  const sun=new T.DirectionalLight(0xffedcf,2.15)
+  sun.castShadow=true
+  sun.shadow.mapSize.setScalar(compact?1536:4096)
+  Object.assign(sun.shadow.camera,{left:-49,right:49,top:49,bottom:-49,near:.1,far:235})
+  sun.shadow.camera.updateProjectionMatrix()
+  sun.shadow.normalBias=.029
+  sun.shadow.bias=-.00018
+  scene.add(sun,sun.target)
+  const hemi=new T.HemisphereLight(0xb6d9ff,0xffdbc6,1.05)
+  scene.add(hemi)
+  scene.fog=new T.FogExp2(0xd5deeb,.00305)
+  await progress('载入天空与材质',.32)
+  const tex=await textures
+  const materials=surfaces(tex)
+  const outdoors=new T.Group()
+  scene.add(outdoors)
+  const land=new T.Group()
+  outdoors.add(land)
+  const b=workshop(land,materials)
+  await progress('搭建教学楼与广场',.44)
+  const env=await makeWorld(outdoors,materials,progress,compact)
+  const setClock=env.setClock
+  await progress('布置校园景观',.69)
+  const foliage=landscape(b,env,compact)
+  b.bake()
+  const populate=population(materials)
+  const crowd=populate(outdoors,spots,false)
+  const avatar=walker(outdoors,materials)
+  let reach=1,lastTime=0
+  const objects={}
+  for(const item of ['water','leaf','note']){
+    const {x,z}=spots[item],obj=new T.Group()
+    const kit=workshop(obj,materials)
+    if(item==='water'){
+      kit.cylinder(x,.17,z,.087,.34,0x2577bf)
+      kit.cylinder(x,.375,z,.061,.07,materials.steel)
+    }else{
+      kit.box(x,.059,z,.16,.005,.23,item==='leaf'?0xc79d35:0xf8f4df)
+      kit.box(x,.063,z,.14,.005,.167,item==='leaf'?0x7b6222:0x766456)
+    }
+    obj.position.y=groundHeight(x,z)
+    outdoors.add(obj)
+    objects[item]=obj
+  }
+  const interiors={}
+  function roomFor(key){
+    if(!interiors[key]){
+      const inside=constructRoom(scene,key,materials)
+      inside.root.visible=false
+      const students=new T.Group()
+      inside.root.add(students)
+      inside.crowd=populate(students,rooms[key].spots,true,inside.seated)
+      if(key==='school'){
+        inside.root.position.set(wing.x,0,wing.z)
+        inside.root.rotation.y=PI/2
+        students.position.y=wing.floor
+      }else inside.root.position.set(...rooms[key].site)
+      interiors[key]=inside
+    }
+    return interiors[key]
+  }
+  let room=null
+  const lights=new T.Group()
+  outdoors.add(lights)
+  const glow=drawn(128,128,c=>{
+    const g=c.createRadialGradient(64,64,0,64,64,64)
+    g.addColorStop(0,'#fff2d0');g.addColorStop(.14,'#ffca73a0')
+    g.addColorStop(.36,'#ffaf4f4a');g.addColorStop(1,'#ffa85800')
+    c.fillStyle=g;c.fillRect(0,0,128,128)
+  })
+  const additive={map:glow,blending:T.AdditiveBlending,depthWrite:false,transparent:true,toneMapped:false}
+  const halo=new T.SpriteMaterial({...additive,opacity:.77})
+  const splash=new T.MeshBasicMaterial({...additive,opacity:.36})
+  const lampPlane=new T.PlaneGeometry(16,16)
+  for(const [x,y,z] of [...env.lamps,[-5.89,5.64,202.34],[5.89,5.64,202.34],
+    [-14.86,5.14,185.29],[14.86,5.14,185.29],[49,3.42,-95.9],[80.04,3.64,25.1],[123,4.11,-88.37]]){
+    const sprite=new T.Sprite(halo)
+    sprite.position.set(x,y,z);sprite.scale.set(6,5,1)
+    const pool=new T.Mesh(lampPlane,splash)
+    pool.rotation.x=-PI/2;pool.position.set(x,.062+groundHeight(x,z),z)
+    lights.add(sprite,pool)
+  }
+  const flood=new T.SpriteMaterial({...additive,color:0xaad6ff,opacity:.7})
+  const fieldTint=new T.MeshBasicMaterial({...additive,color:0xa1c7ff,opacity:.18})
+  const ellipse=new T.PlaneGeometry(109,118)
+  for(const x of [-173.44,-72.56])for(const z of [-240.31,-111.69]){
+    const sprite=new T.Sprite(flood)
+    sprite.position.set(x,20.65,z);sprite.scale.set(19,16,1)
+    const pool=new T.Mesh(ellipse,fieldTint)
+    pool.rotation.x=-PI/2;pool.position.set(x+(x< -123?21:-21),.115,z+(z< -176?25:-25))
+    lights.add(sprite,pool)
+  }
+  // Constant light count avoids a full shader recompile at the bell for night study.
+  const accent=[]
+  for(const [x,y,z,strength,reach] of [[0,4.5,151,108,24],[0,7.1,207,83,23],[0,4.1,187.8,32,13]]){
+    const light=new T.PointLight(0xffd395,0,reach)
+    light.position.set(x,y,z);outdoors.add(light)
+    accent.push([light,strength,light.position.clone(),reach])
+  }
+  const ray=new T.Raycaster()
+  let phase=-1,anchorX=Infinity,anchorZ=Infinity,flying=false
+  const direction=vec()
+  function weather(next){
+    phase=next
+    const evening=phase===2,night=phase>=3
+    const sky=phase<2?tex.day:tex.sunset
+    scene.background=sky;scene.environment=sky
+    scene.backgroundRotation.y=scene.environmentRotation.y=evening?-.9:2.4
+    scene.environmentIntensity=[.47,.52,.33,.18,.11][phase]
+    scene.backgroundIntensity=[.69,.82,.19,.068,.011][phase]
+    lights.visible=night
+    for(const [i,[light,power,pos,reach]] of accent.entries()){
+      if(room==='school'){
+        light.position.set(wing.x+[0,-16,13][i],wing.floor+2.47,wing.z-.22)
+        light.color.setHex(0xfff5e9)
+        light.distance=14.7
+        light.intensity=night?34:19
+      }else if(room==='red'){
+        const [x,y,z]=rooms.red.site
+        light.position.set(x+(i?11:2.16),i?y+2.72:3.21,z+[0,-3.58,3.58][i])
+        light.color.setHex(0xffefd9)
+        light.distance=12
+        light.intensity=night?25:19
+      }else if(room){
+        const [x,y,z]=rooms[room].site
+        const small=room==='dorm',hall=room==='hall'
+        light.position.set(x+(hall?-4:(i-1)*(small?4.6:9)),y+(small?2.32:hall?3.14:2.83),z+(hall?(i-1)*11:0))
+        light.color.setHex(small?0xffefda:0xfff8ed)
+        light.distance=small?5.5:15.5
+        light.intensity=(small?4.91:hall?12.9:10.2)*(night?1.36:1)
+      }else{
+        light.position.copy(pos);light.color.setHex(0xffd395);light.distance=reach
+        light.intensity=night?power:evening?power*.22:0
+      }
+    }
+    for(const material of [materials.window,materials.glass,materials.wallGlass]){
+      material.envMap=sky
+      material.envMapIntensity=[1.03,1.28,.4,.12,.035][phase]
+    }
+    for(const pane of materials.panes){
+      pane.envMap=sky
+      pane.envMapIntensity=materials.glass.envMapIntensity*.74
+      pane.emissive.set(night?0xffcf88:0)
+      pane.emissiveIntensity=pane.userData.brightness
+    }
+    materials.wallGlass.envMapIntensity*=.34
+    sun.intensity=[3.38,3.15,2.19,.48,.22][phase]
+    sun.color.set([0xffe7c4,0xfff1d7,0xff995e,0xa4bfff,0x91adff][phase])
+    hemi.color.set(night?0x9db9ef:0xc9deff)
+    hemi.groundColor.set(night?0xbc978a:0xf2d2bf)
+    hemi.intensity=[.83,.91,.79,.48,.27][phase]
+    direction.copy([vec(59,44,52),vec(-31,74,33),vec(-58,19,25),vec(-35,52,36),vec(-35,52,36)][phase]).normalize().multiplyScalar(115)
+    renderer.toneMappingExposure=[.93,.92,1.01,1.02,1.03][phase]
+    scene.fog.color.set([0xd7dee7,0xc5d3e5,0xeab396,0x657194,0x273148][phase])
+    materials.light.emissiveIntensity=night?4:.09
+    materials.window.emissive.set(night?0xffc77f:0)
+    materials.window.emissiveIntensity=night?.98:0
+    anchorX=Infinity
+  }
+  function resize(){
+    const w=canvas.clientWidth,h=canvas.clientHeight
+    camera.aspect=w/h
+    camera.fov=flying?49:camera.aspect<1?Math.min(88,54/camera.aspect**.58):54
+    camera.near=flying?1.27:.141
+    camera.far=flying?3850:1260
+    camera.updateProjectionMatrix()
+    const cap=software?1024:compact?1500:2560
+    renderer.setPixelRatio(Math.min(devicePixelRatio,cap/Math.max(w,h)))
+    renderer.setSize(w,h,false)
+    renderer.shadowMap.needsUpdate=true
+  }
+  function render(pose){
+    const {x,z,yaw,pitch,time,aerial}=pose
+    const school=pose.room==='school'
+    const site=rooms[pose.room]?.site
+    const wx=school?wing.x+z:x+(site?.[0]||0),wz=school?wing.z-x:z+(site?.[2]||0)
+    if(phase!==pose.phase||room!==pose.room||flying!==!!aerial){
+      if(flying!==!!aerial){flying=!!aerial;resize()}
+      if(room)interiors[room].root.visible=false
+      room=pose.room
+      for(const [key,group] of Object.entries(env.shells))group.visible=key!==room
+      weather(pose.phase)
+      const radius=school?27:room==='dorm'?22:room?32:flying?370:76
+      Object.assign(sun.shadow.camera,{left:-radius,right:radius,top:radius,bottom:-radius,far:flying?1180:276})
+      sun.shadow.camera.updateProjectionMatrix()
+      sun.shadow.normalBias=flying?.174:.029
+      sun.shadow.bias=flying?-.00027:-.00018
+      scene.fog.density=flying?.00035:room?.004:.00305
+      if(flying)direction.setLength(570)
+      if(room){
+        roomFor(room).root.visible=true
+        scene.environmentIntensity*=school?.71:.69
+        hemi.intensity=school?hemi.intensity*1.11:phase<2?1.48:1.52
+        if(!school&&phase>=2)hemi.color.set(0xe4edff)
+        renderer.toneMappingExposure*=school?1.08:1.17
+      }
+    }
+    if(Math.abs(x-anchorX)>13||Math.abs(z-anchorZ)>16){
+      anchorX=x;anchorZ=z
+      if(flying)sun.target.position.set(8,0,-34)
+      else if(school)sun.target.position.set(wx,4.6,wz)
+      else if(site)sun.target.position.set(site[0]-(room==='dorm'?10:0),site[1]+1.6,site[2])
+      else sun.target.position.set(x,4,z-24)
+      sun.position.copy(sun.target.position).add(direction)
+      renderer.shadowMap.needsUpdate=true
+    }
+    const follow=!!pose.third&&!room&&!pose.race&&!aerial
+    if(aerial){
+      const {angle,tilt,radius,cx,cz}=aerial
+      const span=radius*Math.cos(tilt)
+      // Keep a useful depth range across the overhead view and near-ground flybys.
+      const frontClip=Math.max(1.27,(radius*Math.sin(tilt)-58)*.58)
+      if(camera.near!==frontClip){camera.near=frontClip;camera.updateProjectionMatrix()}
+      camera.position.set(cx+span*Math.sin(angle),radius*Math.sin(tilt),cz+span*Math.cos(angle))
+      camera.lookAt(cx,0,cz)
+    }else if(follow){
+      const angle=T.MathUtils.clamp(pitch*.94-.064,-.807,.673)
+      const length=(camera.aspect<1?2.47:3.489)*Math.cos(angle)
+      const dx=-Math.sin(yaw)*length+.489*Math.cos(yaw)
+      const dz=Math.cos(yaw)*length+.489*Math.sin(yaw)
+      const limit=cameraReach(env.solids,x,z,dx,dz)
+      const dt=Math.max(0,time-lastTime)
+      reach=pose.still||reach>limit?limit:T.MathUtils.lerp(reach,limit,1-Math.exp(-dt*9))
+      const tx=x+dx*reach,tz=z+dz*reach
+      const head=groundHeight(x,z)+1.389+(pose.bob||0)*.21
+      const eye=Math.max((groundHeight(tx,tz)??0)+.55,head-Math.sin(angle)*3.489*reach)
+      camera.position.set(tx,eye,tz)
+      camera.rotation.set(angle,-yaw,0,'YXZ')
+    }else{
+      reach=1
+      camera.position.set(wx,1.68+floorAt(room,x,z)+(pose.bob||0),wz)
+      camera.rotation.set(pitch,(school?PI/2:0)-yaw,0,'YXZ')
+    }
+    lastTime=time
+    avatar(pose,follow&&reach>.31)
+    if(room){
+      interiors[room].crowd(pose)
+      interiors[room].animate?.(time)
+    }
+    foliage(wx,wz,flying)
+    env.flutter(time);crowd(room?{...pose,x:wx,z:wz}:pose)
+    for(const [key,obj] of Object.entries(objects)){
+      obj.visible=!pose.items?.includes(key)&&!pose.flags?.includes(key+'-given')
+    }
+    if(finish&&pose.quality!==false)finish.draw(scene,flying,phase,!flying&&!room&&phase<3?direction:null)
+    else renderer.render(scene,camera)
+  }
+  function project(x,y,z){
+    const site=rooms[room]?.site
+    const point=(room==='school'?vec(wing.x+z,y+schoolHeight(x,z),wing.z-x):
+      site?vec(x+site[0],y+floorAt(room,x,z),z+site[2]):vec(x,y+groundHeight(x,z),z)).project(camera)
+    if(point.z<0||point.z>1||Math.abs(point.x)>1||Math.abs(point.y)>1)return null
+    return {x:(1+point.x)*canvas.clientWidth/2,y:(1-point.y)*canvas.clientHeight/2}
+  }
+  function ground(x,y){
+    ray.setFromCamera(new T.Vector2(2*x/canvas.clientWidth-1,1-2*y/canvas.clientHeight),camera)
+    const r=ray.ray
+    if(room==='school'||rooms[room]?.stairs){
+      const site=rooms[room].site
+      for(let t=.1;t<39;t+=.057){
+        const u=r.origin.x+r.direction.x*t,v=r.origin.z+r.direction.z*t
+        const x=site?u-site[0]:wing.z-v,z=site?v-site[2]:u-wing.x
+        if(!inRoom(room,x,z))return null
+        if(r.origin.y+r.direction.y*t<=floorAt(room,x,z))return {x,z}
+      }
+      return null
+    }
+    if(r.direction.y>=-.035)return null
+    const point=r.at(-r.origin.y/r.direction.y,vec())
+    if(room){
+      const [x0,h,z0]=rooms[room].site
+      r.at((h-r.origin.y)/r.direction.y,point)
+      return {x:point.x-x0,z:point.z-z0}
+    }else{
+      const height=groundHeight(point.x,point.z)
+      if(height)r.at((height-r.origin.y)/r.direction.y,point)
+    }
+    return point
+  }
+  resize()
+  await progress('准备校园光影',.77)
+  weather(0)
+  if(finish&&quality)await finish.prepare(scene)
+  else await renderer.compileAsync(scene,camera)
+  await progress('迎接新同学',.93)
+  return {render,resize,setClock,project,ground,solids:key=>key?roomFor(key).solids:env.solids,software,enhanced:!!finish}
+}
