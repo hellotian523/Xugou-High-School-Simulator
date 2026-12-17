@@ -84,6 +84,49 @@ export function surfaces(t){
     for(let i=0;i<4;i++)for(let j=0;j<4;j++)c.strokeRect(i*128,j*128,128,128)
   })
   terrazzo.wrapS=terrazzo.wrapT=T.RepeatWrapping
+  function panel(color,nx,ny,width,joint,roughness=.62){
+    const map=drawn(512,512,(c,w,h)=>{
+      c.fillStyle=joint;c.fillRect(0,0,w,h)
+      for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){
+        const tone=232+random()*20
+        c.fillStyle='rgb('+tone+','+tone+','+tone+')'
+        c.fillRect(i*w/nx+1,j*h/ny+1,w/nx-2,h/ny-2)
+        c.fillStyle='#ffffff55';c.fillRect(i*w/nx+1,j*h/ny+1,w/nx-2,1)
+      }
+      for(let i=0;i<13000;i++){
+        c.fillStyle=random()>.4?'#ffffff17':'#5c534816'
+        c.fillRect(random()*w,random()*h,random()*2,random()*2)
+      }
+    })
+    map.wrapS=map.wrapT=T.RepeatWrapping
+    return painted(color,map,width,{roughness,bumpMap:map,bumpScale:.012})
+  }
+  const facade=panel(0xf6f7f2,8,8,2.42,'#a6a39c')
+  const terracotta=panel(0xb65542,9,23,2.1,'#bcaca2')
+  const sandstone=panel(0xeee6d6,3,4,3.2,'#ada79e')
+  const metalPanel=panel(0x84989a,3,4,3.9,'#777c7d',.36)
+  const wallGlass=material(0x192f40,{metalness:.47,roughness:.13,envMap:t.day})
+  const roadSurface=drawn(1024,1024,(c,w,h)=>{
+    c.fillStyle='#a4a3a1';c.fillRect(0,0,w,h)
+    for(let k=0;k<110;k++){
+      const x=random()*w,y=random()*h,r=random()*163
+      const grd=c.createRadialGradient(x,y,0,x,y,r)
+      grd.addColorStop(0,k%2?'#43342b30':'#e9decb30');grd.addColorStop(1,'#aba7a000')
+      c.fillStyle=grd;c.fillRect(x-r,y-r,2*r,2*r)
+    }
+    for(let i=0;i<224000;i++){
+      c.fillStyle=random()<.5?'#180f0a48':'#f9f6f245'
+      c.fillRect(random()*w,random()*h,random()*2+.4,random()*2+.4)
+    }
+    for(let i=0;i<9;i++){
+      let x=random()*w,y=random()*h
+      c.beginPath();c.moveTo(x,y)
+      for(let j=0;j<46;j++){x+=random()*11-4;y+=random()*9-3;c.lineTo(x,y)}
+      c.strokeStyle='#2f2c2938';c.lineWidth=.95;c.stroke()
+    }
+  })
+  roadSurface.wrapS=roadSurface.wrapT=T.RepeatWrapping
+  const asphalt=painted(0xb4b8bf,roadSurface,9.43,{bumpMap:roadSurface,bumpScale:.032})
   const panes=[.07,.22,.41,.13].map((fold,i)=>{
     const map=drawn(384,256,(c,w,h)=>{
       const shade=c.createLinearGradient(0,0,0,h)
@@ -105,7 +148,7 @@ export function surfaces(t){
     return pane
   })
   return {
-    panes,
+    panes,facade,terracotta,sandstone,metalPanel,wallGlass,asphalt,
     desk:material(0xffffff,{map:maple,roughness:.48}),
     tile:painted(0xffffff,terrazzo,2.47,{roughness:.45}),
     plaster:painted(0xf8f5ee,t.plaster,3),
@@ -201,12 +244,14 @@ export function workshop(root,materials){
         if(back){c.fillStyle=back;c.fillRect(0,0,W,H)}
         c.textAlign='center';c.textBaseline='middle'
         const size=Math.floor(Math.min(H*.83,W/(text.length*.99)))
-        c.font='bold '+size+'px "'+font+'", "Microsoft YaHei", sans-serif'
+        c.font='bold '+size+'px "'+font+'", "KaiTi", "Microsoft YaHei", sans-serif'
         c.fillStyle=color
-        if(font==='STKaiti'){c.strokeStyle=color;c.lineWidth=size*.018;c.strokeText(text,W/2,H*.52,W*.98)}
+        if(font==='STKaiti'||font==='STXingkai'){
+          c.strokeStyle=color;c.lineWidth=size*.018;c.strokeText(text,W/2,H*.52,W*.98)
+        }
         c.fillText(text,W/2,H*.52,W*.98)
       })
-      const options={map,alphaTest:.32,side:T.DoubleSide}
+      const options={map,alphaTest:.28,side:T.DoubleSide,alphaToCoverage:true}
       signs.set(key,lit?new T.MeshBasicMaterial({...options,toneMapped:false}):new T.MeshStandardMaterial(options))
     }
     return plane(x,y,z,w,h,signs.get(key))

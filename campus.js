@@ -1,50 +1,87 @@
+// Origin at the plaza. North is -Z, east is +X. Positions are fitted to the
+// published 2024 arrival plan and imagery, not survey measurements.
 export const places=[
-  ['学生公寓','寝室与留言簿',-120,17,0,.13],
-  ['田径场','跑道与看台',-55,24,-.44,.01],
-  ['下沉广场','教学楼与分班榜',-4.3,29,.084,.133],
-  ['学生餐厅','食堂与点心',68,17,0,.076],
-  ['图书馆','阅览室与校史',118,17,0,.117],
-  ['双钟楼校门','校园入口',0,72,0,.292]
+  ['学生公寓','1 至 9 号楼 · 留言簿',34,-86,.65,.23],
+  ['田径场','400 米跑道 · 东看台',-94.7,-103,.214,.032],
+  ['下沉广场','国旗台 · 分班榜',-4,31,.063,.065],
+  ['学生餐厅','校园风味 · 打饭窗口',109,-72,.42,.185],
+  ['图书馆','穹顶 · 借阅室',82,49,.61,.24],
+  ['南校门','西大街 · 弧形门架',0,231,0,.182],
+  ['教师办公楼','校训石 · 双钟塔',0,198.6,0,.221],
+  ['中楼','高一教室 · 菊园与竹苑',-9,124,-.61,.235],
+  ['北楼','高三教学区 · 实验楼',10.8,82,.64,.198],
+  ['东花园','假山水池 · 彩绘长廊',90,109,.57,.073],
+  ['艺术馆','艺术馆 · 馆间小花园',87,-7,.55,.156],
+  ['体育中心','体育馆 · 游泳馆',-79,13,-1.07,.097],
+  ['球场','篮球 · 排球 · 羽毛球',-14,-80,-.54,.036],
+  ['金河校区','西侧教学楼 · 小操场',-107,168,-.38,.045],
+  ['桃李园','南门东侧 · 林荫步道',35,184,1.2,.04],
+  ['北校门','金川大街 · 北端林荫道',0,-249,0,.08]
 ]
-export function zone(x,z=0){
-  if(Math.abs(x)<35&&z>38)return 5
-  return x<-97?0:x<-47?1:x<45?2:x<94?3:4
+// Elevated label anchors, separate from the player's arrival points.
+export const anchors=[
+  [57,24,-158],[-119,5,-169],[0,4,0],[123,16,-105],[105,19,25],
+  [0,8,201],[0,24,146],[-32,18,100],[24,18,60],[113,8,86],[104,17,-35],
+  [-130,17,-14],[-37,4,-136],[-133,11,115],[54,7,174],[0,7,-274]
+]
+// Walking tour from the street. Each point gives X, Z, heading and eye tilt.
+export const approach=[
+  [0,214,0,.225],[0,202,0,.048],[1,194,-.049,.12],[5.03,189,-.318,.105],
+  [5.03,181.6,-.134,.179],[1.5,166,-.06,.262],[0,154,0,.186],
+  [0,145,0,.034],[0,134,0,.053],[0,119,-.127,.067],[0,107,0,.044],
+  [0,94,0,.062],[0,79,.084,.077],[0,66,0,.036],[0,53,0,.024],
+  [0,42,0,.035],[0,17,0,.056],[-3,-12,.061,.099],[-8,-24,.042,.084],[-8,-29.2,0,-.018]
+]
+export function zone(x,z){
+  if(z>=199)return 5
+  if(z< -240&&Math.abs(x)<12)return 15
+  if(z< -66)return x< -66?1:x<3?12:x>92&&z> -143?3:0
+  if(x< -74)return z<36?11:13
+  if(z>160&&x>24)return 14
+  if(x>79&&z<155)return z<3?10:z<53?4:9
+  if(z>128)return 6
+  if(z>87)return 7
+  if(z>=51)return 8
+  return 2
 }
-export const courtRise=.56
-// Keep the eye at a steady height as it crosses the stair treads.
+export const field={x:-123,z:-176,r:36.5,half:42.195,width:1.22,lanes:8}
+export const plaza={r:43.5,depth:.84,treads:6,width:.46}
+export function bridgeDeck(x){
+  return 1.675*Math.max(0,1-((x-106)/13)**2)
+}
 export function groundHeight(x,z){
-  if(z>=32)return courtRise*Math.min(1,(z-32)/1.68)
-  if(z>=-12.54)return 0
-  if(x>=-94&&x<=-49.7&&z>=-64)return .035
-  const main=Math.abs(x)<4.25
-  if(!main&&Math.min(Math.abs(x+120),Math.abs(x-68),Math.abs(x-118))>4.25)return null
-  if(z<(main?-19.88:-16.17))return null
-  return .145*Math.min(6,Math.max(0,((main?-13.54:-12.75)-z)/.385))
+  if(x< -183||x>213||z< -277||z>233||z>201&&Math.abs(x)>64||z< -273&&Math.abs(x)>6)return null
+  if(Math.abs(z-88)<1.47&&Math.abs(x-106)<13)return bridgeDeck(x)
+  const r=Math.hypot(x,z)
+  if(r<plaza.r+plaza.width*plaza.treads)
+    return -plaza.depth*(1-Math.max(0,r-plaza.r)/(plaza.width*plaza.treads))
+  if(x> -171&&x< -75&&z> -266&&z< -86)return .048
+  return 0
 }
-// The painted track has a 1440 px straight on a 1536 × 3072 texture.
+// Enter the home straight after rounding the south bend.
 export function lane(metres,lane=3){
-  const r=512+lane*36,rx=r*46/1536,rz=r*95/3072
-  const bend=Math.max(0,57-metres)/((rx+rz)/2)
-  return {x:-72+rx*Math.cos(bend),z:-20+720*95/3072+rz*Math.sin(bend)-Math.max(0,metres-57),yaw:bend}
+  const {x,z,r,half,width}=field
+  const radius=r+(lane-.5)*width,turn=Math.max(0,20-metres)/radius
+  return {x:x+radius*Math.cos(turn),z:z+half+radius*Math.sin(turn)-Math.max(0,metres-20),yaw:turn}
 }
 export const spots={
-  board:{x:-11,z:11,y:2.75,name:'分班榜'},
-  school:{x:0,z:-19.5,y:2.8,name:'教学楼',radius:4.6},
-  friend:{x:4,z:17,id:1,name:'叶小满',angle:-.76},
-  math:{x:-8.45,z:12.65,id:2,name:'陈默',angle:-1.95},
-  cat:{x:16.42,z:10.17,cat:true,y:.69,name:'小橘',angle:-1.06},
-  field:{x:-61,z:23,y:1.6,name:'田径场'},
-  captain:{x:-57.1,z:19.6,id:4,name:'高远',angle:-.4},
-  water:{x:-94,z:12,y:.62,name:'蓝色水壶',item:'water'},
-  hall:{x:68,z:-16,y:3.5,name:'学生餐厅',radius:3.4},
-  roomie:{x:73,z:-5,id:3,name:'苏禾',angle:-.3},
-  books:{x:118,z:-16,y:3.5,name:'图书馆',radius:3.4},
-  poet:{x:123,z:-5,id:5,name:'程雨',angle:-.25},
-  leaf:{x:105,z:0,y:.56,name:'银杏书签',item:'leaf'},
-  dorm:{x:-120,z:-16,y:3.5,name:'学生公寓',radius:3.4},
-  rest:{x:-103,z:6,y:1.3,name:'树下长椅'},
-  note:{x:-130,z:2,y:.62,name:'旧照片',item:'note'},
-  entrance:{x:0,z:50,y:3.7,name:'双钟楼校门',radius:5}
+  board:{x:-8,z:-33,y:2.65,name:'分班榜'},
+  school:{x:-23,z:108,y:2.8,name:'中楼 · 高一（6）班',radius:3.7},
+  friend:{x:7,z:13,id:1,name:'叶小满',angle:-.58},
+  math:{x:-5.33,z:-31,id:2,name:'陈默',angle:-1.14},
+  cat:{x:36.73,z:30.09,cat:true,y:.69,name:'小橘',angle:-1.06},
+  field:{x:-97,z:-135,y:1.6,name:'田径场'},
+  captain:{x:-94,z:-133,id:4,name:'高远',angle:-.4},
+  water:{x:-167,z:-150,y:.62,name:'蓝色水壶',item:'water'},
+  hall:{x:123,z:-92,y:3.5,name:'学生餐厅',radius:3.4},
+  roomie:{x:128,z:-86,id:3,name:'苏禾',angle:-.3},
+  books:{x:104,z:37,y:3.5,name:'图书馆',radius:3.4},
+  poet:{x:109,z:43,id:5,name:'程雨',angle:-.25},
+  leaf:{x:91,z:42,y:.56,name:'银杏书签',item:'leaf'},
+  dorm:{x:49,z:-97,y:3.5,name:'学生公寓',radius:3.4},
+  rest:{x:23,z:-88,y:1.3,name:'树下长椅'},
+  note:{x:37,z:-89,y:.62,name:'旧照片',item:'note'},
+  entrance:{x:0,z:201,y:3.7,name:'南校门',radius:5}
 }
 export const rooms={
   school:{name:'高一（6）班',spots:{

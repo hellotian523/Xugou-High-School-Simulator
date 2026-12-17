@@ -1,5 +1,7 @@
 import {createCampus} from './scene.js'
-import {places,spots,rooms,zone,lane,groundHeight} from './campus.js'
+import {birdView} from './flight.js'
+import {navigatorFor} from './navigation.js'
+import {places,spots,rooms,zone,lane,groundHeight,approach} from './campus.js'
 
 async function main(){
   'use strict'
@@ -49,9 +51,9 @@ async function main(){
     star:['全勤印章','完成了徐中的三天校园生活。']
   }
   const labels=[['energy','体力','#f7b22b'],['book','学识','#429cf3'],['heart','心情','#f76263']]
-  const saveKey='xuzhong.3d.v1'
+  const saveKey='xuzhong.3d.v2'
   function fresh(){
-    const [,,x,z,yaw,pitch]=places[2]
+    const [,,x,z,yaw,pitch]=places[5]
     return {day:0,slot:0,stats:[80,12,56],items:[],flags:[],log:[],x,z,yaw,pitch,room:null,done:false,art:[],sound:false,
       still:matchMedia('(prefers-reduced-motion: reduce)').matches}
   }
@@ -70,6 +72,15 @@ async function main(){
   }
   let s=load(),saved=true
   const current=()=>schedule[s.day][s.slot]
+  const skyNames=['晨光','晴昼','夕照','晚自习','夜色']
+  let daylight=null
+  const lighting=()=>daylight??current()[1]
+  function changeLight(){
+    const n=(lighting()+1)%5
+    daylight=n===current()[1]?null:n
+    hud();drawGame()
+    toast(daylight===null?'光照已跟随课表':skyNames[n]+'　·　仅预览光照，课表时间不变',1250)
+  }
   const has=id=>s.items.includes(id)
   const flagged=id=>s.flags.includes(id)
   const mark=id=>{if(!flagged(id))s.flags.push(id)}
@@ -101,7 +112,10 @@ async function main(){
     app.setClock(current()[0])
     $('#clock').textContent=current()[0]
     $('#date').textContent='9月'+(s.day+1)+'日　周'+'二三四'[s.day]
-    $('#weather').setAttribute('href',current()[1]>=3?'#i-moon':'#i-sun')
+    $('#weather').setAttribute('href',lighting()>=3?'#i-moon':'#i-sun')
+    $('#timeToggle').title=skyNames[lighting()]+' · 切换校园光照 (T)'
+    $('#timeToggle').setAttribute('aria-label',$('#timeToggle').title)
+    $('#previewTime').textContent=daylight===null?'':skyNames[lighting()]
     $('#mission').textContent=s.done?'查看三日纪念册':current()[3]
     $('#chapter').textContent=s.done?'自由探索':'第'+'一二三'[s.day]+'天 · '+days[s.day]
     $('#stats').innerHTML=labels.map(([i,text,color],j)=>
@@ -159,16 +173,30 @@ async function main(){
     $('#loading small').textContent=text
     $('#loading i').style.setProperty('--loaded',fraction*100+'%')
     await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)))
-  })
+  },s.quality!==false)
   const held=new Set()
   const entries=()=>Object.entries(rooms[s.room]?.spots||spots)
   const spot=key=>rooms[s.room]?.spots[key]||spots[key]
-  const district=()=>s.room?zone(spots[s.room].x):zone(s.x,s.z)
+  const district=()=>s.room?zone(spots[s.room].x,spots[s.room].z):zone(s.x,s.z)
   const place=()=>rooms[s.room]?.name||places[district()][0]
   const exists=o=>!o.item||(!has(o.item)&&!flagged(o.item+'-given'))
   const distance=o=>Math.hypot(o.x-s.x,o.z-s.z)
-  let time=3,prior=0,aim=null,hover=null,step=0,bob=0,stick=null,drag=null
+  let time=3,prior=0,aim=null,hover=null,step=0,bob=0,stick=null,drag=null,guide=null
   const nearBtn=$('#action'),marker=$('#marker'),tip=$('#tip')
+  const flight=birdView(stage,app,{freeze:cancelWalk,walk:drawGame,select:arrive,toast})
+  const navigate=navigatorFor(app.solids(null))
+  function arrive(i){
+    const [name,,...pose]=places[i]
+    if(dialog.open)close()
+    teleport(...pose)
+    toast('已到达 · '+name,1100)
+  }
+  function fly(){
+    if(dialog.open)close()
+    toast('')
+    flight.open(s.room?spots[s.room]:s,lighting())
+    drawGame()
+  }
   function nearest(){
     let min=Infinity,found=null
     for(const [key,o] of entries()){
@@ -181,8 +209,54 @@ async function main(){
     return found
   }
   function cancelWalk(){
-    held.clear();aim=null;stick=null;drag=null;bob=0
+    held.clear();aim=null;stick=null;drag=null;bob=0;guide=null
     $('#touchpad').hidden=true
+  }
+  function tour(){
+    if(guide){cancelWalk();save();return}
+    if(dialog.open)close()
+    teleport(...places[5].slice(2))
+    hideHints()
+    guide={index:0,stuck:0}
+  }
+  function walkToTask(){
+    if(guide){cancelWalk();save();return}
+    if(s.done)return summary()
+    if(dialog.open)close()
+    if(s.room===current()[2])return go(s.room)
+    if(s.room)leaveRoom()
+    const goal=spots[current()[2]]
+    if(distance(goal)<(goal.radius||2.5))return visit(current()[2])
+    cancelWalk();hideHints()
+    guide={goal,stuck:0}
+  }
+  function follow(dt){
+    const goal=guide.goal,turn=goal&&navigate(s,goal)
+    if(goal&&!turn){
+      cancelWalk();toast('请移到开阔处再试，或按 Q 直达任务。');return
+    }
+    const [x,z,yaw,pitch]=goal?[turn.x,turn.z,Math.atan2(turn.x-s.x,s.z-turn.z),.041]:approach[guide.index]
+    const dx=x-s.x,dz=z-s.z,d=Math.hypot(dx,dz)
+    const speed=goal?turn.metres<8?4.8:8.69:guide.index<6?5.4:guide.index>17?4.31:9.2
+    const r=Math.min(speed*dt,d)/(d||1)
+    const nx=s.x+r*dx,nz=s.z+r*dz
+    const delta=yaw-s.yaw
+    s.yaw+=Math.atan2(Math.sin(delta),Math.cos(delta))*Math.min(1,dt*(goal?5.22:1.89))
+    s.pitch+=(pitch-s.pitch)*Math.min(1,dt*2.09)
+    if(!free(nx,nz)){
+      guide.stuck+=dt
+      if(guide.stuck>.47){cancelWalk();toast('前方有障碍，请稍微挪开后再试。')}
+      return
+    }
+    s.x=nx;s.z=nz;guide.stuck=0
+    if(goal){
+      if(!turn.final||d>.37)return
+      s.yaw=Math.atan2(goal.x-s.x,s.z-goal.z)
+      s.pitch=0
+      cancelWalk();save();toast('到达'+goal.name+'　·　按 E 互动')
+    }else if(r===1&&++guide.index===approach.length){
+      guide=null;save();toast('到达国旗台　·　走近分班榜查看班级')
+    }
   }
   function teleport(x,z=17,yaw=0,pitch=.08,room=null){
     cancelWalk()
@@ -201,14 +275,18 @@ async function main(){
     play(67,.24)
   }
   function go(key){
+    guide=null
     if(dialog.open)close()
     if(s.room&&!Object.hasOwn(rooms[s.room].spots,key))leaveRoom()
     const o=spot(key)
     if(!o||!exists(o))return
     hideHints()
     if(!s.room&&distance(o)>24){
-      const offset=key==='entrance'?-5:rooms[key]?9:5
-      teleport(o.x,o.z+offset,offset<0?Math.PI:0,0)
+      for(const offset of key==='entrance'?[6,-6]:[5,3.1,-4.25]){
+        if(free(o.x,o.z+offset)){
+          teleport(o.x,o.z+offset,offset<0?Math.PI:0,0);break
+        }
+      }
     }
     if(distance(o)<(o.radius||2.65))return visit(key)
     aim={x:o.x,z:o.z,key,blocked:0}
@@ -222,8 +300,7 @@ async function main(){
   function free(x,z){
     if(s.room){
       if(Math.abs(x)>4.11||z>4.65||z< -4.61)return false
-    }else if(Math.abs(x)>141||z>74.2||(z>47.6&&z<54.9&&Math.abs(x)>8.2)||(z>=54.9&&Math.abs(x)>16)||
-      groundHeight(x,z)===null)return false
+    }else if(groundHeight(x,z)===null)return false
     for(const [x0,z0,x1,z1] of app.solids(s.room)){
       if(x>x0-.3&&x<x1+.3&&z>z0-.3&&z<z1+.3)return false
     }
@@ -237,7 +314,8 @@ async function main(){
     let side=Number(held.has('d'))-Number(held.has('a'))
     const turn=Number(held.has('arrowright'))-Number(held.has('arrowleft'))
     if(stick){forward=-stick.dy;side=stick.dx}
-    if(side||forward||turn)aim=null
+    if(side||forward||turn){aim=null;guide=null}
+    if(guide)return follow(dt)
     s.yaw+=turn*dt*1.93
     let dx=side*Math.cos(s.yaw)+forward*Math.sin(s.yaw)
     let dz=side*Math.sin(s.yaw)-forward*Math.cos(s.yaw)
@@ -283,22 +361,31 @@ async function main(){
     return app.project(o.x,o.y||1.92,o.z)
   }
   function drawGame(){
-    app.render({...s,phase:current()[1],time,bob})
+    if(flight.active)return flight.draw(s,time)
+    app.render({...s,phase:lighting(),time,bob})
     const near=nearest(),key=current()[2],o=spot(key)
     const value=place()
+    const walk=$('#promenade')
+    walk.hidden=!guide&&(s.room!==null||district()!==5)
+    if(!!guide!==walk.classList.contains('leading')){
+      walk.classList.toggle('leading',!!guide)
+      walk.innerHTML=guide?'停止导览　×':'步行入校 '+icon('arrow')
+    }
     if($('#place span').textContent!==value)$('#place span').textContent=value
     $('#leave').hidden=!s.room
     nearBtn.hidden=!near
     if(near&&nearBtn.lastElementChild.textContent!==spot(near).name)nearBtn.lastElementChild.textContent=spot(near).name
     const p=!s.done&&(!s.room||key===s.room)&&projection(o)
-    marker.hidden=s.done||s.room&&key!==s.room||distance(o)<1.4
+    marker.hidden=!!guide||s.done||s.room&&key!==s.room||distance(o)<1.4
     if(!marker.hidden){
-      const angle=Math.atan2(o.x-s.x,s.z-o.z)-s.yaw
-      const side=Math.sin(angle)>0?1:-1
-      const inside=p&&p.x>68&&p.x<innerWidth-68&&p.y>125&&p.y<innerHeight-105
-      marker.dataset.side=inside?'':side>0?'right':'left'
-      position(marker,inside?p:{x:side>0?innerWidth-72:72,y:innerHeight*.51})
-      const text=o.name+'　'+Math.round(distance(o))+' m'
+      const step=!s.room&&distance(o)>5?navigate(s,o):null
+      const at=step||o
+      const angle=Math.atan2(at.x-s.x,s.z-at.z)-s.yaw
+      const inside=p&&(!step||step.final)&&p.x>82&&p.x<innerWidth-82&&p.y>138&&p.y<innerHeight-112
+      marker.dataset.side=inside?'':'bearing'
+      if(!inside)marker.style.setProperty('--bearing',angle+'rad')
+      position(marker,inside?p:{x:innerWidth*.5,y:innerWidth<800?Math.min(innerHeight*.45,167):75})
+      const text=(key==='school'&&!s.room?'中楼':o.name)+'　'+Math.round(step?.metres??distance(o))+' m'
       if(marker.lastElementChild.textContent!==text)marker.lastElementChild.textContent=text
     }
     const point=hover&&projection(spot(hover))
@@ -314,7 +401,8 @@ async function main(){
       prior=now
       if(!dialog.open){
         if(!s.still)time+=dt
-        move(dt);drawGame();music(now)
+        if(!flight.active)move(dt)
+        drawGame();music(now)
       }
     }
     requestAnimationFrame(loop)
@@ -374,6 +462,7 @@ async function main(){
     choices(['继续探索',close])
   }
   function advance(message,delta,item){
+    daylight=null
     const [clock,,,title]=current()
     if(item)receive(item)
     const change=stats(delta)
@@ -383,18 +472,19 @@ async function main(){
     drawGame()
     panel('完成　/　'+title,'下一个安排',
       '<p>'+message+'</p><div class="muted">'+change+'</div>'+
-      '<div class="box"><strong>'+current()[0]+'　'+current()[3]+'</strong><p>'+places[zone(spots[current()[2]].x)][0]+' · '+spots[current()[2]].name+'</p></div>')
+      '<div class="box"><strong>'+current()[0]+'　'+current()[3]+'</strong><p>'+places[zone(spots[current()[2]].x,spots[current()[2]].z)][0]+' · '+spots[current()[2]].name+'</p></div>')
     choices(['现在前往',mission],['先自由逛逛',close,'点击任务即可继续'])
   }
   function tourMap(){
-    panel('太原 · 清徐 · 徐沟镇','校园地图','<p class="muted">点击地点快速到达，也可以沿着校园小路步行。路线为游戏示意。</p><div class="destinations"></div><div class="links"></div>',true)
+    panel('太原 · 清徐 · 徐沟镇','校园地图','<button id="fly" class="primary">鸟瞰全校　·　旋转与缩放</button><p class="muted">选择地点即可到达。也可以从南门穿过办公楼大厅，沿连廊向北走到下沉广场。</p><div class="links"></div><div class="destinations"></div>',true)
+    $('#fly').onclick=fly
+    $('#fly').after(button('从南门步行到分班榜',tour,'primary stroll'))
+    if(!s.done)$('#fly').after(button('步行前往当前任务',walkToTask,'primary stroll'))
     const z=district()
-    for(const [i,[name,desc,...pose]] of places.entries()){
-      const b=button(name,()=>{
-        close();teleport(...pose);toast('已到达 · '+name,1100)
-      },'destination'+(i===z?' active':''))
+    for(const [i,[name,desc]] of places.entries()){
+      const b=button(name,()=>arrive(i),'destination'+(i===z?' active':''))
       const number=document.createElement('i')
-      number.textContent='0'+(i+1)
+      number.textContent=String(i+1).padStart(2,'0')
       b.prepend(number)
       const sub=document.createElement('small');sub.textContent=desc;b.append(sub)
       if(i===z){const here=document.createElement('span');here.className='here';here.textContent='当前';b.append(here)}
@@ -463,10 +553,15 @@ async function main(){
     x.fillStyle='#283037';x.font='bold '+Math.round(width*.022)+'px Microsoft YaHei, sans-serif'
     x.fillText('徐中时光　·　'+place(),width*.03,height+width*.043)
     x.fillStyle='#876f45';x.textAlign='right';x.font=Math.round(width*.021)+'px monospace'
-    x.fillText('2026.09.0'+(s.day+1)+'   '+current()[0],width*.966,height+width*.043)
+    x.fillText('2026.09.0'+(s.day+1)+'   '+(daylight===null?current()[0]:skyNames[lighting()]),width*.966,height+width*.043)
     panel('我的书包　/　相机','校园纪念照','',true)
     pic.className='snapshot';body.append(pic)
-    choices(['保存到本机',()=>download(pic,place())],['回到校园',close,'换个地点，再拍一张'])
+    choices(['保存到本机',()=>download(pic,place())],['保存无边框原图',()=>{
+      const original=document.createElement('canvas')
+      original.width=width;original.height=height
+      original.getContext('2d').drawImage(pic,0,0)
+      download(original,place()+'-'+skyNames[lighting()])
+    },'不带日期和文字'],['回到校园',close,'换个地点，再拍一张'])
   }
   const lessons={
     class:[
@@ -738,6 +833,7 @@ async function main(){
     }
     listLog()
     choices([end?'收好三天的纪念册':'睡一觉，迎接明天',()=>{
+      daylight=null
       if(end){
         s.done=true;receive('star')
         save();hud();chime();summary()
@@ -759,7 +855,7 @@ async function main(){
     schedule[s.day].forEach(([clock,phase],i)=>{
       if(schedule[s.day][i-1]?.[1]===phase)return
       const timeButton=button(['清晨','日间','傍晚','入夜','夜晚'][phase]+' '+clock,()=>{
-        s.slot=i;save();hud();close();drawGame()
+        daylight=null;s.slot=i;save();hud();close();drawGame()
       },'')
       timeButton.setAttribute('aria-pressed',String(phase===current()[1]))
       $('.links').append(timeButton)
@@ -901,8 +997,8 @@ async function main(){
   function settings(){
     panel('徐中时光　/　游戏设置','校园生活指南',
       '<p>拖动转头，点地面行走，走近后点击人物或入口互动。左下角任务可以直接前往。手机上可在左下区域拖动行走，右侧拖动转头。</p>'+
-      '<div class="box"><p>WASD 移动　·　← → 转头　·　Shift 加速<br>E 互动　·　Q 前往任务　·　M 地图<br>B 书包　·　P 拍照　·　V 声音　·　Esc 返回</p></div>'+
-      '<div class="links"></div><p class="muted">山西省太原市清徐县徐沟镇<br>以徐沟中学为灵感的非官方作品，人物、课表、建筑和路线均为艺术创作。'+(saved?'进度保存在本浏览器。':'当前无法写入浏览器存档。')+'</p>')
+      '<div class="box"><p>WASD 移动　·　← → 转头　·　Shift 加速<br>G 步行入校　·　R 带路　·　Q 直达任务<br>E 互动　·　M 地图　·　F 鸟瞰　·　T 切换光照<br>B 书包　·　P 拍照　·　V 声音　·　Esc 返回</p><p>按 T 或点时钟旁的图标，可以预览五种光照。完成任务后自动跟随课表。鸟瞰时拖动旋转、滚轮或双指缩放。点地面聚焦，点地名到达。H 隐藏地名，P 保存全景。</p></div>'+
+      '<div class="links"></div><p class="muted">山西省太原市清徐县徐沟镇<br>校园布局参照 2024 级报到图、公开影像和历年实拍重建。未测绘的尺寸、内景和部分立面为近似设计，人物与剧情虚构。本作品为非官方模拟。'+(saved?'进度保存在本浏览器。':'当前无法写入浏览器存档。')+'</p>')
     $('.links').append(button(s.sound?'关闭声音':'开启声音',()=>{toggleAudio();settings()},''),
       button(s.still?'恢复场景动画':'减少场景动画',()=>{s.still=!s.still;save();settings()},''),
       button(document.fullscreenElement?'退出全屏':'进入全屏',async()=>{
@@ -912,13 +1008,17 @@ async function main(){
           settings()
         } catch { $('.muted').textContent='当前浏览器不支持全屏，可以用系统的全屏快捷键。' }
       },''),button('重新入学',confirmReset,''))
+    if(app.enhanced)$('.links').prepend(button(s.quality===false?'开启接触阴影':'切换流畅画面',()=>{
+      s.quality=s.quality===false;save();drawGame();settings()
+    },''))
     choices(['回到校园',close])
   }
   function confirmReset(){
     panel('徐中时光　/　重新入学','重新开始第一天？','<p>本机的进度、背包、画作和校园日记都会被清空。已下载的照片会保留。</p>')
     choices(['保留进度',close],['清空存档并重新入学',()=>{
-      s={...fresh(),sound:s.sound,still:s.still}
-      teleport(...places[2].slice(2));hud();close();$('#bag').classList.remove('new')
+      daylight=null
+      s={...fresh(),sound:s.sound,still:s.still,quality:s.quality}
+      teleport(...places[5].slice(2));hud();close();$('#bag').classList.remove('new')
       $('#hints').style.opacity=1
     },'此操作无法撤销'])
   }
@@ -940,14 +1040,16 @@ async function main(){
   }
   stage.onpointerdown=e=>{
     if(e.button!==0)return
+    if(flight.pointer(e))return
     stage.focus({preventScroll:true})
     stage.setPointerCapture(e.pointerId)
     const data={x:e.clientX,y:e.clientY,id:e.pointerId,dx:0,dy:0}
-    aim=null;hideHints()
+    aim=null;guide=null;hideHints()
     if(e.pointerType==='touch'&&e.clientX<innerWidth*.38&&e.clientY>innerHeight*.49&&!stick)stick=data
     else drag=data
   }
   stage.onpointermove=e=>{
+    if(flight.pointer(e))return
     const {clientX:x,clientY:y,pointerId:id}=e
     if(stick?.id===id){
       const dx=x-stick.x,dy=y-stick.y,len=Math.hypot(dx,dy)
@@ -968,6 +1070,7 @@ async function main(){
     }
   }
   stage.onpointerup=e=>{
+    if(flight.pointer(e))return
     const p=stick?.id===e.pointerId?stick:drag?.id===e.pointerId?drag:null
     if(!p)return
     if(p===stick){stick=null;$('#touchpad').hidden=true}
@@ -979,7 +1082,7 @@ async function main(){
       if(pt)aim={x:pt.x,z:pt.z,blocked:0}
     }
   }
-  stage.onpointercancel=cancelWalk
+  stage.onpointercancel=e=>{if(!flight.pointer(e))cancelWalk()}
   stage.onpointerleave=()=>hover=null
   // A fast two-finger turn can suppress the next synthetic click in Chromium.
   $('#hud').addEventListener('touchend',e=>{
@@ -989,6 +1092,9 @@ async function main(){
     btn.click()
   },{passive:false})
   $('#camera').onclick=postcard
+  $('#timeToggle').onclick=changeLight
+  $('#vista').onclick=fly
+  $('#promenade').onclick=tour
   marker.onclick=mission
   $('#action').onclick=()=>{const key=nearest();if(key)visit(key)}
   $('#close').onclick=close
@@ -1005,6 +1111,12 @@ async function main(){
     if(e.ctrlKey||e.metaKey||e.altKey)return
     audioStart()
     const key=e.key.toLowerCase()
+    if(flight.active){
+      if(!e.repeat||movement.includes(key)||key==='+'||key==='='||key==='-'){
+        if(flight.key(key))e.preventDefault()
+      }
+      return
+    }
     if(dialog.open) {
       if(!e.repeat&&modalKey?.(key))e.preventDefault()
       else if(e.repeat&&key===' ')e.preventDefault()
@@ -1014,7 +1126,7 @@ async function main(){
       held.add(key);e.preventDefault();hideHints();return
     }
     if(e.repeat)return
-    const fn={q:mission,m:tourMap,b:bag,p:postcard,v:toggleAudio,escape:s.room?leaveRoom:settings,e:()=>{
+    const fn={q:mission,r:walkToTask,m:tourMap,t:changeLight,f:fly,g:tour,b:bag,p:postcard,v:toggleAudio,escape:guide?cancelWalk:s.room?leaveRoom:settings,e:()=>{
       const o=nearest()
       if(o)visit(o)
       else toast('走近人物或地点再互动，按 Q 可前往任务。',1600)
@@ -1023,13 +1135,13 @@ async function main(){
   })
   window.addEventListener('keyup',e=>held.delete(e.key.toLowerCase()))
   window.addEventListener('blur',cancelWalk)
-  window.addEventListener('resize',()=>{app.resize();drawGame()})
+  window.addEventListener('resize',()=>{app.resize();flight.resize();drawGame()})
   window.addEventListener('pagehide',save)
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden){save();cancelWalk();if(audio)audio.suspend()}
     else if(s.sound)audioStart()
   })
-  if(!free(s.x,s.z))teleport(...places[2].slice(2))
+  if(!free(s.x,s.z))teleport(...places[5].slice(2))
   hud();drawGame()
   requestAnimationFrame(()=>{
     $('#loading').remove()

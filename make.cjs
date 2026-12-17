@@ -14,7 +14,7 @@ const bundle=esbuild.buildSync({
 }).outputFiles[0].text
 const licenses=[
   fs.readFileSync(path.resolve(path.dirname(require.resolve('three')),'../LICENSE'),'utf8'),
-  read('assets/EZ-Tree-LICENSE.txt'),
+  read('./assets/EZ-Tree-LICENSE.txt'),
   'PBR textures and skies: Poly Haven (CC0), https://polyhaven.com/'
 ].join('\n')
 const html=read('shell.html.in').replace('/* APP_STYLE */',()=>read('style.css'))

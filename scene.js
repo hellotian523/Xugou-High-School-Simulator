@@ -1,22 +1,24 @@
 import * as T from 'three'
 import {loadMaps,surfaces,workshop,vec,drawn} from './model.js'
-import {buildings,courtyard,surroundings} from './architecture.js'
+import {makeWorld} from './architecture.js'
 import {landscape} from './landscape.js'
 import {population} from './people.js'
 import {constructRoom} from './interiors.js'
 import {rooms,spots,groundHeight} from './campus.js'
+import {optics} from './optics.js'
 
 const {PI}=Math
-export async function createCampus(canvas,progress){
+export async function createCampus(canvas,progress,quality=true){
   const textures=loadMaps()
   await progress('准备图形设备',.12)
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:false})
   const scene=new T.Scene()
-  const camera=new T.PerspectiveCamera(56,1,.075,380)
+  const camera=new T.PerspectiveCamera(54,1,.075,1260)
   const gl=renderer.getContext()
   const debug=gl.getExtension('WEBGL_debug_renderer_info')
   const software=/swiftshader|llvmpipe|software/i.test(debug&&gl.getParameter(debug.UNMASKED_RENDERER_WEBGL))
   const compact=software||matchMedia('(pointer:coarse)').matches
+  const finish=optics(renderer,camera,compact)
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=T.PCFSoftShadowMap
   renderer.shadowMap.autoUpdate=false
@@ -32,7 +34,7 @@ export async function createCampus(canvas,progress){
   scene.add(sun,sun.target)
   const hemi=new T.HemisphereLight(0xb6d9ff,0xffdbc6,1.05)
   scene.add(hemi)
-  scene.fog=new T.FogExp2(0xd5deeb,.006)
+  scene.fog=new T.FogExp2(0xd5deeb,.00305)
   await progress('载入天空与材质',.32)
   const tex=await textures
   const materials=surfaces(tex)
@@ -42,11 +44,10 @@ export async function createCampus(canvas,progress){
   outdoors.add(land)
   const b=workshop(land,materials)
   await progress('搭建教学楼与广场',.44)
-  const setClock=buildings(b)
-  const env=courtyard(b,outdoors)
-  surroundings(b,env)
-  await progress('布置校园景观',.58)
-  landscape(b,env,compact)
+  const env=await makeWorld(outdoors,materials,progress,compact)
+  const setClock=env.setClock
+  await progress('布置校园景观',.69)
+  const foliage=landscape(b,env,compact)
   b.bake()
   const populate=population(materials)
   const crowd=populate(outdoors,spots,false)
@@ -61,6 +62,7 @@ export async function createCampus(canvas,progress){
       kit.box(x,.059,z,.16,.005,.23,item==='leaf'?0xc79d35:0xf8f4df)
       kit.box(x,.063,z,.14,.005,.167,item==='leaf'?0x7b6222:0x766456)
     }
+    obj.position.y=groundHeight(x,z)
     outdoors.add(obj)
     objects[item]=obj
   }
@@ -100,19 +102,33 @@ export async function createCampus(canvas,progress){
   const halo=new T.SpriteMaterial({...additive,opacity:.77})
   const splash=new T.MeshBasicMaterial({...additive,opacity:.36})
   const lampPlane=new T.PlaneGeometry(16,16)
-  for(const [x,y,z] of env.lamps){
+  for(const [x,y,z] of [...env.lamps,[-5.89,5.64,202.34],[5.89,5.64,202.34],
+    [-14.86,5.14,185.29],[14.86,5.14,185.29],[49,3.42,-95.9],[104,3.64,38.68],[123,4.11,-88.37]]){
     const sprite=new T.Sprite(halo)
     sprite.position.set(x,y,z);sprite.scale.set(6,5,1)
     const pool=new T.Mesh(lampPlane,splash)
     pool.rotation.x=-PI/2;pool.position.set(x,.062+groundHeight(x,z),z)
     lights.add(sprite,pool)
   }
-  for(const x of [-7,7]){
-    const light=new T.PointLight(0xffce7e,100,20)
-    light.position.set(x,3.12,-13.5);lights.add(light)
+  const flood=new T.SpriteMaterial({...additive,color:0xaad6ff,opacity:.7})
+  const fieldTint=new T.MeshBasicMaterial({...additive,color:0xa1c7ff,opacity:.18})
+  const ellipse=new T.PlaneGeometry(109,118)
+  for(const x of [-173.44,-72.56])for(const z of [-240.31,-111.69]){
+    const sprite=new T.Sprite(flood)
+    sprite.position.set(x,20.65,z);sprite.scale.set(19,16,1)
+    const pool=new T.Mesh(ellipse,fieldTint)
+    pool.rotation.x=-PI/2;pool.position.set(x+(x< -123?21:-21),.115,z+(z< -176?25:-25))
+    lights.add(sprite,pool)
+  }
+  // Constant light count avoids a full shader recompile at the bell for night study.
+  const accent=[]
+  for(const [x,y,z,strength,reach] of [[0,4.5,151,108,24],[0,7.1,207,83,23],[0,4.1,187.8,32,13]]){
+    const light=new T.PointLight(0xffd395,0,reach)
+    light.position.set(x,y,z);outdoors.add(light)
+    accent.push([light,strength])
   }
   const ray=new T.Raycaster()
-  let phase=-1,anchorX=Infinity,anchorZ=Infinity
+  let phase=-1,anchorX=Infinity,anchorZ=Infinity,flying=false
   const direction=vec()
   function weather(next){
     phase=next
@@ -123,7 +139,8 @@ export async function createCampus(canvas,progress){
     scene.environmentIntensity=[.47,.52,.33,.18,.11][phase]
     scene.backgroundIntensity=[.69,.82,.19,.068,.011][phase]
     lights.visible=night
-    for(const material of [materials.window,materials.glass]){
+    for(const [light,power] of accent)light.intensity=night?power:evening?power*.22:0
+    for(const material of [materials.window,materials.glass,materials.wallGlass]){
       material.envMap=sky
       material.envMapIntensity=[1.03,1.28,.4,.12,.035][phase]
     }
@@ -133,12 +150,13 @@ export async function createCampus(canvas,progress){
       pane.emissive.set(night?0xffcf88:0)
       pane.emissiveIntensity=pane.userData.brightness
     }
-    sun.intensity=[3.54,3.15,2.19,.48,.22][phase]
-    sun.color.set([0xffdfb4,0xfff1d7,0xff995e,0xa4bfff,0x91adff][phase])
+    materials.wallGlass.envMapIntensity*=.34
+    sun.intensity=[3.38,3.15,2.19,.48,.22][phase]
+    sun.color.set([0xffe7c4,0xfff1d7,0xff995e,0xa4bfff,0x91adff][phase])
     hemi.color.set(night?0x9db9ef:0xc9deff)
     hemi.groundColor.set(night?0xbc978a:0xf2d2bf)
     hemi.intensity=[.83,.91,.79,.48,.27][phase]
-    direction.copy([vec(-66,33,40),vec(-31,74,33),vec(58,19,25),vec(-35,52,36),vec(-35,52,36)][phase]).normalize().multiplyScalar(107)
+    direction.copy([vec(59,44,52),vec(-31,74,33),vec(-58,19,25),vec(-35,52,36),vec(-35,52,36)][phase]).normalize().multiplyScalar(115)
     renderer.toneMappingExposure=[.93,.92,1.01,1.02,1.03][phase]
     scene.fog.color.set([0xd7dee7,0xc5d3e5,0xeab396,0x657194,0x273148][phase])
     materials.light.emissiveIntensity=night?4:.09
@@ -149,7 +167,9 @@ export async function createCampus(canvas,progress){
   function resize(){
     const w=canvas.clientWidth,h=canvas.clientHeight
     camera.aspect=w/h
-    camera.fov=camera.aspect<1?Math.min(88,56/camera.aspect**.58):56
+    camera.fov=flying?49:camera.aspect<1?Math.min(88,54/camera.aspect**.58):54
+    camera.near=flying?1.27:.141
+    camera.far=flying?3850:1260
     camera.updateProjectionMatrix()
     const cap=software?1024:compact?1500:2560
     renderer.setPixelRatio(Math.min(devicePixelRatio,cap/Math.max(w,h)))
@@ -157,16 +177,21 @@ export async function createCampus(canvas,progress){
     renderer.shadowMap.needsUpdate=true
   }
   function render(pose){
-    const {x,z,yaw,pitch,time}=pose
-    if(phase!==pose.phase||room!==pose.room){
+    const {x,z,yaw,pitch,time,aerial}=pose
+    if(phase!==pose.phase||room!==pose.room||flying!==!!aerial){
+      if(flying!==!!aerial){flying=!!aerial;resize()}
       if(room)interiors[room].root.visible=false
       room=pose.room
       outdoors.visible=!room
       windowView.visible=!!room
       weather(pose.phase)
-      const radius=room?10:49
-      Object.assign(sun.shadow.camera,{left:-radius,right:radius,top:radius,bottom:-radius})
+      const radius=room?10:flying?370:76
+      Object.assign(sun.shadow.camera,{left:-radius,right:radius,top:radius,bottom:-radius,far:flying?1180:276})
       sun.shadow.camera.updateProjectionMatrix()
+      sun.shadow.normalBias=flying?.174:.029
+      sun.shadow.bias=flying?-.00027:-.00018
+      scene.fog.density=flying?.00035:room?.004:.00305
+      if(flying)direction.setLength(570)
       if(room){
         roomFor(room).root.visible=true
         direction.set(-88,47,18)
@@ -177,21 +202,34 @@ export async function createCampus(canvas,progress){
     }
     if(Math.abs(x-anchorX)>13||Math.abs(z-anchorZ)>16){
       anchorX=x;anchorZ=z
-      if(room)sun.target.position.set(0,1.6,0)
-      else sun.target.position.set(x,4,z-12)
+      if(flying)sun.target.position.set(8,0,-34)
+      else if(room)sun.target.position.set(0,1.6,0)
+      else sun.target.position.set(x,4,z-24)
       sun.position.copy(sun.target.position).add(direction)
       renderer.shadowMap.needsUpdate=true
     }
-    camera.position.set(x,1.68+(room?0:groundHeight(x,z))+(pose.bob||0),z)
-    camera.rotation.set(pitch,-yaw,0,'YXZ')
+    if(aerial){
+      const {angle,tilt,radius,cx,cz}=aerial
+      const span=radius*Math.cos(tilt)
+      // Keep a useful depth range across the overhead view and near-ground flybys.
+      const frontClip=Math.max(1.27,(radius*Math.sin(tilt)-58)*.58)
+      if(camera.near!==frontClip){camera.near=frontClip;camera.updateProjectionMatrix()}
+      camera.position.set(cx+span*Math.sin(angle),radius*Math.sin(tilt),cz+span*Math.cos(angle))
+      camera.lookAt(cx,0,cz)
+    }else{
+      camera.position.set(x,1.68+(room?0:groundHeight(x,z))+(pose.bob||0),z)
+      camera.rotation.set(pitch,-yaw,0,'YXZ')
+    }
     if(room)interiors[room].crowd(pose)
     else{
+      foliage(x,z,flying)
       env.flutter(time);crowd(pose)
       for(const [key,obj] of Object.entries(objects)){
         obj.visible=!pose.items?.includes(key)&&!pose.flags?.includes(key+'-given')
       }
     }
-    renderer.render(scene,camera)
+    if(finish&&pose.quality!==false)finish.draw(scene,flying,phase)
+    else renderer.render(scene,camera)
   }
   function project(x,y,z){
     const point=vec(x,y+(room?0:groundHeight(x,z)),z).project(camera)
@@ -210,9 +248,10 @@ export async function createCampus(canvas,progress){
     return point
   }
   resize()
-  await progress('准备校园光影',.75)
+  await progress('准备校园光影',.77)
   weather(0)
-  await renderer.compileAsync(scene,camera)
+  if(finish&&quality)await finish.prepare(scene)
+  else await renderer.compileAsync(scene,camera)
   await progress('迎接新同学',.93)
-  return {render,resize,setClock,project,ground,solids:key=>key?roomFor(key).solids:env.solids,software}
+  return {render,resize,setClock,project,ground,solids:key=>key?roomFor(key).solids:env.solids,software,enhanced:!!finish}
 }

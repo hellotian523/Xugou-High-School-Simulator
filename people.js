@@ -2,7 +2,7 @@ import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {vec,seeded} from './model.js'
-import {lane} from './campus.js'
+import {lane,groundHeight} from './campus.js'
 
 const {sin,cos,abs,PI}=Math
 const cloth=new T.MeshStandardMaterial({vertexColors:true,roughness:.78})
@@ -224,7 +224,11 @@ function kitten(){
 export function population(materials){
   const templates=new Map()
   const shadow=new T.PlaneGeometry(1.06,.89)
-  const walkers=[[-7.65,7.7,3,9],[7.2,10.6,4,12],[21,3,1,17],[-35,11,2,20],[76,12,5,24],[112,6,4,11],[-72,14,3,14]]
+  const walkers=[[-7.65,7.7,3,9],[7.2,10.6,4,12],[21,3,1,17],[-29,11,2,15],
+    [-10,158,3,15],[12,160,4,11],[5,174,2,3],[-6,177,1,3],[-16,128,5,24],
+    [22,110,4,21],[-29,70,1,25],[18,85,3,23],[11,-59,5,22],[-32,-57,2,19],
+    [52,-89,1,16],[69,-119,3,22],[121,-80,4,17],[102,46,2,14],[90,8,5,12],
+    [-109,-136,3,18],[-141,-180,5,14],[-18,-101,2,9],[-103,48,1,25]]
   function pupil(group,o){
     const key=o.cat?'cat':o.lane?'runner'+o.id:o.id
     if(!templates.has(key))templates.set(key,o.cat?kitten():makePupil(o.id,o.lane))
@@ -268,7 +272,10 @@ export function population(materials){
           stride=cos(u)*.57
         }
         const distance=Math.hypot(model.position.x-pose.x,model.position.z-pose.z)
-        model.visible=foot.visible=distance<70
+        const floor=inside?0:groundHeight(model.position.x,model.position.z)
+        model.position.y=floor+.015
+        foot.position.y=floor+.043
+        model.visible=foot.visible=!pose.aerial&&distance<74
         if(!model.visible||o.cat)continue
         const [,head,left,leg,right,other]=model.children
         const a=sin(o.lane?pose.race.metres*1.57+o.id:t*5.5+o.z)*abs(stride)
@@ -284,7 +291,7 @@ export function population(materials){
         left.rotation.x=-a*.64-(idle?.18:.066)
         right.rotation.x=a*.64+(idle?.15+.06*sin(t*1.7+o.id):-.063)
         for(const limb of [leg,other])limb.children[0].rotation.x=abs(stride)*.15+Math.max(limb.rotation.x,0)*(o.lane?1.13:.58)
-        model.position.y=o.lane?.047+.072*abs(a):.012-abs(a)*.043
+        model.position.y+=o.lane?.072*abs(a):-abs(a)*.037
         if(o.path&&Math.hypot(pose.x-model.position.x,pose.z-model.position.z)<.46)model.visible=foot.visible=false
       }
     }
