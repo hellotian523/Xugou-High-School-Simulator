@@ -15,7 +15,7 @@ const exportsForTest={exports:{}}
 new Function('require','module','document',output.outputFiles[0].text)(require,exportsForTest,{createElement:()=>({getContext:()=>dummy})})
 const {makeWorld,surfaces,places,spots,zone,groundHeight,anchors,lane,approach,plaza}=exportsForTest.exports
 const T=require('three')
-const {navigatorFor,cameraReach}=require('./navigation.js')
+const {navigatorFor,cameraReach,insidePath}=require('./navigation.js')
 const {schoolHeight,wing,schoolViews,routeToClass,inWing,constructRoom,rooms}=exportsForTest.exports
 
 async function check(){
@@ -49,6 +49,40 @@ async function check(){
       for(let i=0;i<p.count;i++)bottom=Math.min(bottom,new T.Vector3().fromBufferAttribute(p,i).applyMatrix4(foot.matrixWorld).y)
     }
     assert(Math.abs(bottom-groundHeight(0,z))<.036,'shoe height at frame '+frame)
+  }
+  const {inRoom,outside}=exportsForTest.exports
+  let indoorRoutes=0
+  for(const key of ['hall','dorm','books']){
+    const room=rooms[key],{solids,seated,root}=constructRoom(new T.Group(),key,surfaces(tex))
+    assert(env.shells[key].parent===group)
+    const targets=Object.values(room.spots)
+    root.traverse(obj=>{
+      if(!obj.isMesh)return
+      const bounds=obj.isInstancedMesh?obj:obj.geometry
+      bounds.computeBoundingBox()
+      assert(bounds.boundingBox.min.toArray().every(Number.isFinite),key+' invalid geometry')
+    })
+    const free=(x,z)=>inRoom(key,x,z)&&!solids.some(([a,b,c,d])=>x>a-.3&&x<c+.3&&z>b-.3&&z<d+.3)
+      &&!targets.some(o=>o.id&&Math.hypot(x-o.x,z-o.z)<.62)
+    for(const [label,x,z] of Object.values(room.views)){
+      assert(free(x,z),'blocked view '+label)
+      for(const target of targets){
+        const msg=label+' -> '+target.name
+        assert(free(...target.stand),'blocked stop '+msg)
+        const steps=insidePath(room,{x,z},target.stand,free)
+        assert(steps,'no route '+msg)
+        let px=x,pz=z
+        for(const [u,v,yaw,pitch] of steps){
+          assert([u,v,yaw,pitch].every(Number.isFinite))
+          const n=Math.ceil(Math.hypot(u-px,v-pz)/.033)
+          for(let i=1;i<=n;i++)assert(free(px+(u-px)*i/n,pz+(v-pz)*i/n),'collision '+msg)
+          px=u;pz=v
+        }
+        assert(Math.hypot(px-target.x,pz-target.z)<(target.radius||2.8),msg)
+        indoorRoutes++
+      }
+    }
+    console.log(key,{solids:solids.length,seated:seated.length,indoorRoutes})
   }
   const school=constructRoom(new T.Group(),'school',surfaces(tex))
   const {foyer,hall,lab}=schoolViews
@@ -86,7 +120,7 @@ async function check(){
     assert.equal(anchors[i].length,3)
   }
   for(const key of ['dorm','books','hall','school']){
-    test('leave '+key,spots[key].x,spots[key].z+4)
+    test('leave '+key,...outside(spots[key],4))
   }
   for(const n of [2,3,4])for(let i=0;i<101;i++){
     const {x,z}=lane(i,n)

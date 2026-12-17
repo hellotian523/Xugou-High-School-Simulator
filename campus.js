@@ -1,11 +1,11 @@
 // Origin at the plaza. North is -Z, east is +X. Positions are fitted to the
 // published 2024 arrival plan and imagery, not survey measurements.
 export const places=[
-  ['学生公寓','1 至 9 号楼 · 留言簿',34,-86,.65,.23],
+  ['学生公寓','公寓区 · 四人、六人、八人间',90.5,-82,-.86,.337],
   ['田径场','400 米跑道 · 东看台',-94.7,-103,.214,.032],
   ['下沉广场','南侧升旗台 · 北侧雕塑',5,-1,-3.013,.203],
-  ['学生餐厅','校园风味 · 打饭窗口',109,-72,.42,.185],
-  ['图书馆','穹顶 · 借阅室',82,49,.61,.24],
+  ['学生餐厅','就餐大厅 · 打饭窗口',98,-71,.685,.154],
+  ['图书馆','双穹顶 · 开架借阅室',119,53.5,-.423,.366],
   ['南校门','西大街 · 弧形门架',0,231,0,.182],
   ['教师办公楼','校训石 · 双钟塔',0,198.6,0,.221],
   ['中楼','高一教室 · 菊园与竹苑',-9,124,-.61,.235],
@@ -38,7 +38,8 @@ export function zone(x,z){
   if(z< -66)return x< -66?1:x<3?12:x>92&&z> -143?3:0
   if(x< -74)return z<36?11:13
   if(z>160&&x>24)return 14
-  if(x>79&&z<155)return z<3?10:z<53?4:9
+  if(x>71&&z>8&&z<43)return 4
+  if(x>79&&z<155)return z<3?10:z<55?4:9
   if(z>128)return 6
   if(z>87)return 7
   if(z>=51)return 8
@@ -79,10 +80,10 @@ export const spots={
   water:{x:-167,z:-150,y:.62,name:'蓝色水壶',item:'water'},
   hall:{x:123,z:-92,y:3.5,name:'学生餐厅',radius:3.4},
   roomie:{x:128,z:-86,id:3,name:'苏禾',angle:-.3},
-  books:{x:104,z:37,y:3.5,name:'图书馆',radius:3.4},
+  books:{x:82.8,z:25.1,y:3.39,name:'图书馆',radius:3.4,west:true},
   poet:{x:109,z:43,id:5,name:'程雨',angle:-.25},
   leaf:{x:91,z:42,y:.56,name:'银杏书签',item:'leaf'},
-  dorm:{x:49,z:-97,y:3.5,name:'学生公寓',radius:3.4},
+  dorm:{x:49,z:-97,y:3.11,name:'学生公寓',radius:3.4},
   rest:{x:23,z:-88,y:1.3,name:'树下长椅'},
   note:{x:37,z:-89,y:.62,name:'旧照片',item:'note'},
   entrance:{x:0,z:201,y:3.7,name:'南校门',radius:5}
@@ -126,20 +127,54 @@ export const rooms={
     globe:{x:-.26,z:-13.39,y:1.42,name:'地理教室 · 地球仪'},
     exit:{x:-6.09,z:8,y:1.7,name:'走出教学楼',radius:.39}
   }},
-  books:{name:'借阅室',spots:{
-    books:{x:0,z:-3.2,y:1.5,name:'借阅处'},
-    archive:{x:-3.23,z:-3.8,y:2.4,name:'校史书架'},
-    poem:{x:3.21,z:-3.8,y:2.4,name:'诗集'}
+  books:{name:'图书馆 · 开架借阅室',site:[103.5,4.28,26.22],bounds:[-14.7,-7.12,14.7,7.12],
+    views:{
+      foyer:['开架书库',.78,6.96,-.54,-.111],
+      shelves:['书架之间',-1.187,2.582,-1.624,-.057],
+      reading:['临窗阅览区',2.84,5.788,.728,-.136],
+      desk:['借阅台',.372,-1.718,-.052,-.082]
+    },spots:{
+    books:{x:0,z:-5.98,y:1.43,name:'借阅处',stand:[0,-4.265]},
+    archive:{x:-1.96,z:3.46,y:1.65,name:'校史书架',stand:[-.69,3.46],radius:1.65},
+    poem:{x:-1.96,z:-3.42,y:1.58,name:'诗集',stand:[-.69,-3.42],radius:1.65}
   }},
-  hall:{name:'餐厅窗口',spots:{
-    hall:{x:0,z:-3.35,y:1.65,name:'打饭窗口'},
-    menu:{x:-2.86,z:-3.35,y:1.68,name:'今日菜单'},
-    roomie:{x:2.46,z:-1.5,id:3,name:'苏禾',angle:-.88},
-    vinegar:{x:3.01,z:1.27,y:1.16,name:'陈醋小碟'}
+  hall:{name:'学生餐厅 · 就餐大厅',site:[122,.13,-115.31],bounds:[-14.6,-18.7,14.6,18.7],
+    views:{
+      foyer:['就餐大厅',-3.971,16.59,-.295,-.104],
+      counter:['取餐长廊',-9.66,12.037,-.43,-.106],
+      table:['窗边餐桌',8.95,-.33,.698,-.209],
+      seats:['从窗口看大厅',-11.318,1.012,1.056,-.089]
+    },spots:{
+    hall:{x:-12.87,z:0,y:1.68,name:'打饭窗口',stand:[-11.02,0]},
+    menu:{x:-12.87,z:7.68,y:2.14,name:'今日菜单',stand:[-10.86,7.68]},
+    roomie:{x:-9.87,z:-7.9,id:3,name:'苏禾',angle:.17,stand:[-9.89,-6.21]},
+    vinegar:{x:-5.38,z:2.34,y:.885,name:'陈醋小碟',stand:[-5.39,.665],radius:2.11}
   }},
-  dorm:{name:'学生寝室',spots:{
-    dorm:{x:0,z:-3.13,y:1.57,name:'我的书桌'},
-    bed:{x:-2.75,z:-1.96,y:1.53,name:'我的床铺'},
-    journal:{x:2.7,z:-1.92,y:1.51,name:'宿舍留言簿'}
+  dorm:{name:'学生公寓',site:[49,6.52,-107.87],bounds:[-6.58,-2.89,6.58,5.2],
+    views:{
+      foyer:['八人间',0,2.721,0,-.1],
+      six:['六人间',4.66,2.727,-.059,-.12],
+      four:['四人间',-4.6,2.73,.018,-.106],
+      corridor:['公寓走廊',-5.889,4.87,1.359,-.036]
+    },spots:{
+    dorm:{x:0,z:-2.52,y:1.12,name:'我的书桌',stand:[0,-1.017],radius:1.98},
+    bed:{x:-1.457,z:1.304,y:1.28,name:'我的床铺',stand:[-.084,1.304],radius:1.76},
+    journal:{x:1.316,z:-.514,y:1.26,name:'宿舍留言簿',stand:[.128,-.514],radius:1.56}
   }}
+}
+
+export function outside(o,offset){
+  return o.west?[o.x-offset,o.z]:[o.x,o.z+offset]
+}
+export function roomName(key,x,z){
+  if(key==='school')return schoolZone(x,z)
+  if(key==='dorm')return '学生公寓 · '+(z>3.23?'走廊':x< -2.3?'四人间':x>2.3?'六人间':'八人间')
+  if(key==='hall'&&x< -8.3)return '学生餐厅 · 取餐区'
+  if(key==='books'&&x>2.67)return '图书馆 · 阅览区'
+  return rooms[key].name
+}
+export function inRoom(key,x,z){
+  if(key==='school')return inWing(x,z)
+  const [x1,z1,x2,z2]=rooms[key].bounds
+  return x>=x1&&x<=x2&&z>=z1&&z<=z2
 }

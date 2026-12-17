@@ -6,7 +6,7 @@ import {facadeKit} from './details.js'
 import {plaza} from './campus.js'
 import {square} from './plaza.js'
 import {teaching,westClassrooms} from './teaching.js'
-import {housing,canteen} from './living.js'
+import {housing,frontApartment,canteen} from './living.js'
 import {stadium,courts,west} from './sports.js'
 import {library,arts} from './east.js'
 import {eastGarden} from './garden.js'
@@ -36,7 +36,7 @@ function campusGround(b){
 
 export async function makeWorld(root,m,progress,compact){
   const env={
-    ribbon:facadeKit(m),solids:[],trees:[],hedges:[],lamps:[],flutter:()=>{},compact,
+    ribbon:facadeKit(m),shells:{},solids:[],trees:[],hedges:[],lamps:[],flutter:()=>{},compact,
     block(x,z,w,d){this.solids.push([x-w/2,z-d/2,x+w/2,z+d/2])},
     tree(x,z,h,narrow=false){
       this.trees.push([x,z,h,narrow])
@@ -49,7 +49,7 @@ export async function makeWorld(root,m,progress,compact){
     const b=workshop(group,m)
     const result=fn(b,env)
     b.bake()
-    return result
+    return result??group
   }
   district(campusGround)
   district(southGate)
@@ -58,17 +58,18 @@ export async function makeWorld(root,m,progress,compact){
   await progress('铺设西大街与南校门',.49)
   district(enclosure)
   district(teaching)
-  env.westClassrooms=district(westClassrooms)
+  env.shells.school=district(westClassrooms)
   district(square)
   await progress('搭建三排教学楼与四座庭院',.54)
   district(housing)
-  district(canteen)
+  env.shells.dorm=district(frontApartment)
+  env.shells.hall=district(canteen)
   await progress('布置运动场、球场与金河校区',.57)
   district(stadium)
   district(courts)
   district(west)
   await progress('搭建穹顶、石桥与彩绘长廊',.63)
-  district(library)
+  env.shells.books=district(library)
   district(arts)
   district(eastGarden)
   await progress('栽植桃李园与林荫道',.66)

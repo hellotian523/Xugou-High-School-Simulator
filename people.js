@@ -323,13 +323,13 @@ export function population(materials){
   }
   return (group,spots,inside,seats=[])=>{
     const crowd=Object.values(spots).filter(o=>o.id||o.cat).map(o=>pupil(group,o))
-    const classmates=seats.map(([x,z],i)=>{
+    const classmates=seats.map(([x,z,heading=PI],i)=>{
       const id=(i*3+Math.floor(i/2))%6,key='seat'+id
       if(!templates.has(key))templates.set(key,makePupil(id,false,true))
       const rig=templates.get(key).clone(),size=.932+i%4*.023
       rig.scale.setScalar(size)
       rig.position.set(x,.549-.828*size,z)
-      rig.rotation.y=PI+.038*sin(i*4)
+      rig.rotation.y=heading+.038*sin(i*4)
       const [body,head,left,leg,right,other]=rig.children
       body.rotation.x=.108;body.position.z=-.089
       head.position.z=.076

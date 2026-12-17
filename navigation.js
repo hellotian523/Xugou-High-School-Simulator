@@ -1,4 +1,4 @@
-import {groundHeight,spots} from './campus.js'
+import {groundHeight,spots,outside} from './campus.js'
 
 // Scalar distance field for one active objective. The route and the player's
 // collision checks share the scene's rectangles. The extra grid clearance
@@ -20,6 +20,57 @@ export function cameraReach(solids,x,z,dx,dz){
     if(low<=high)t=low
   }
   return t
+}
+// Indoor aisles need finer spacing than the half-metre outdoor grid.
+export function insidePath({bounds},from,[gx,gz],free){
+  const [x0,z0,x1,z1]=bounds,step=.18
+  const w=Math.ceil((x1-x0)/step)+3,n=w*(Math.ceil((z1-z0)/step)+3)
+  const point=i=>[x0+(i%w-1)*step,z0+(Math.floor(i/w)-1)*step]
+  const start=[from.x,from.z],end=[gx,gz]
+  function clear([x,z],[u,v]){
+    const count=Math.ceil(Math.hypot(u-x,v-z)*25)
+    let px=x,pz=z
+    for(let i=1;i<=count;i++){
+      const nx=x+(u-x)*i/count,nz=z+(v-z)*i/count
+      if(!free(nx,nz)||!free(nx,pz)||!free(px,nz))return false
+      px=nx;pz=nz
+    }
+    return true
+  }
+  const route=[end]
+  if(!clear(start,end)){
+    const prev=new Int32Array(n).fill(-1),queue=[],steps=[1,-1,w,-w]
+    const origin=1+Math.round((from.x-x0)/step)+w*(1+Math.round((from.z-z0)/step))
+    for(const i of [origin,...steps.map(d=>origin+d)])if(clear(start,point(i))){
+      queue.push(i);prev[i]=i
+    }
+    let last=-1
+    for(let j=0;j<queue.length;j++){
+      const i=queue[j],[x,z]=point(i)
+      if(Math.hypot(x-gx,z-gz)<.32&&clear([x,z],end)){last=i;break}
+      for(const d of steps){
+        const k=i+d
+        if(prev[k]!==-1)continue
+        prev[k]=i
+        if(free(...point(k)))queue.push(k)
+      }
+    }
+    if(last<0)return null
+    for(let i=last;;i=prev[i]){
+      route.push(point(i))
+      if(prev[i]===i)break
+    }
+  }
+  const path=[]
+  let pos=start
+  while(route.length){
+    const i=route.findIndex(p=>clear(pos,p))
+    if(i<0)return null
+    const [x,z]=route[i]
+    path.push([x,z,Math.atan2(x-pos[0],pos[1]-z),-.075])
+    pos=route[i];route.length=i
+  }
+  return path
 }
 export function navigatorFor(solids){
   const blocked=new Uint8Array(size)
@@ -53,7 +104,8 @@ export function navigatorFor(solids){
   }
   function rebuild(goal){
     next.fill(-1)
-    const target=find({x:goal.x,z:goal.z+1.65},i=>!blocked[i],4)
+    const [x,z]=outside(goal,1.65)
+    const target=find({x,z},i=>!blocked[i],4)
     objective=goal;lastIndex=-1;last=null
     if(target<0)return
     queue[0]=target;next[target]=target;cost[target]=0

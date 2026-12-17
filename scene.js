@@ -70,20 +70,7 @@ export async function createCampus(canvas,progress,quality=true){
     objects[item]=obj
   }
   const interiors={}
-  const windowView=new T.Group()
-  scene.add(windowView)
   function roomFor(key){
-    if(key!=='school'&&!windowView.children.length){
-      const b=workshop(windowView,materials)
-      b.box(-26,1.7,0,9,15,63,materials.brick)
-      for(let z=-28;z<=28;z+=3.72)for(let i=-1;i<3;i++){
-        b.box(-21.48,.7+i*3.09,z,.2,2.4,2.88,materials.trim)
-        b.box(-21.34,.7+i*3.09,z,.12,2.2,2.68,materials.panes[(i+1)%4])
-      }
-      b.box(-11,-4.27,0,32,.16,80,materials.lawn)
-      b.group(0,-4.2,0,0,root=>landscape({...b,root},{trees:[[-10,-6,8.3],[-13,3,9.1],[-9,12,8]],hedges:[]},true))
-      b.bake()
-    }
     if(!interiors[key]){
       const inside=constructRoom(scene,key,materials)
       inside.root.visible=false
@@ -94,7 +81,7 @@ export async function createCampus(canvas,progress,quality=true){
         inside.root.position.set(wing.x,0,wing.z)
         inside.root.rotation.y=PI/2
         students.position.y=wing.floor
-      }
+      }else inside.root.position.set(...rooms[key].site)
       interiors[key]=inside
     }
     return interiors[key]
@@ -113,7 +100,7 @@ export async function createCampus(canvas,progress,quality=true){
   const splash=new T.MeshBasicMaterial({...additive,opacity:.36})
   const lampPlane=new T.PlaneGeometry(16,16)
   for(const [x,y,z] of [...env.lamps,[-5.89,5.64,202.34],[5.89,5.64,202.34],
-    [-14.86,5.14,185.29],[14.86,5.14,185.29],[49,3.42,-95.9],[104,3.64,38.68],[123,4.11,-88.37]]){
+    [-14.86,5.14,185.29],[14.86,5.14,185.29],[49,3.42,-95.9],[80.04,3.64,25.1],[123,4.11,-88.37]]){
     const sprite=new T.Sprite(halo)
     sprite.position.set(x,y,z);sprite.scale.set(6,5,1)
     const pool=new T.Mesh(lampPlane,splash)
@@ -155,6 +142,13 @@ export async function createCampus(canvas,progress,quality=true){
         light.color.setHex(0xfff5e9)
         light.distance=10.9
         light.intensity=i===2?10.5:night?28.7:17.6
+      }else if(room){
+        const [x,y,z]=rooms[room].site
+        const small=room==='dorm',hall=room==='hall'
+        light.position.set(x+(hall?-4:(i-1)*(small?4.6:9)),y+(small?2.64:hall?3.64:3.25),z+(hall?(i-1)*11:0))
+        light.color.setHex(small?0xffefda:0xfff8ed)
+        light.distance=small?5.5:15.5
+        light.intensity=(small?6.1:hall?17.9:14.2)*(night?1.36:1)
       }else{
         light.position.copy(pos);light.color.setHex(0xffd395);light.distance=reach
         light.intensity=night?power:evening?power*.22:0
@@ -199,16 +193,15 @@ export async function createCampus(canvas,progress,quality=true){
   function render(pose){
     const {x,z,yaw,pitch,time,aerial}=pose
     const school=pose.room==='school'
-    const wx=school?wing.x+z:x,wz=school?wing.z-x:z
+    const site=rooms[pose.room]?.site
+    const wx=school?wing.x+z:x+(site?.[0]||0),wz=school?wing.z-x:z+(site?.[2]||0)
     if(phase!==pose.phase||room!==pose.room||flying!==!!aerial){
       if(flying!==!!aerial){flying=!!aerial;resize()}
       if(room)interiors[room].root.visible=false
       room=pose.room
-      outdoors.visible=!room||school
-      windowView.visible=!!room&&!school
-      env.westClassrooms.visible=!school
+      for(const [key,group] of Object.entries(env.shells))group.visible=key!==room
       weather(pose.phase)
-      const radius=school?27:room?10:flying?370:76
+      const radius=school?27:room==='dorm'?15:room?32:flying?370:76
       Object.assign(sun.shadow.camera,{left:-radius,right:radius,top:radius,bottom:-radius,far:flying?1180:276})
       sun.shadow.camera.updateProjectionMatrix()
       sun.shadow.normalBias=flying?.174:.029
@@ -217,17 +210,17 @@ export async function createCampus(canvas,progress,quality=true){
       if(flying)direction.setLength(570)
       if(room){
         roomFor(room).root.visible=true
-        if(!school)direction.set(-88,47,18)
-        scene.environmentIntensity*=school?.71:.83
-        hemi.intensity*=school?1.11:1.34
-        renderer.toneMappingExposure*=school?1.08:1.16
+        scene.environmentIntensity*=school?.71:.69
+        hemi.intensity=school?hemi.intensity*1.11:phase<2?1.48:1.52
+        if(!school&&phase>=2)hemi.color.set(0xe4edff)
+        renderer.toneMappingExposure*=school?1.08:1.17
       }
     }
     if(Math.abs(x-anchorX)>13||Math.abs(z-anchorZ)>16){
       anchorX=x;anchorZ=z
       if(flying)sun.target.position.set(8,0,-34)
       else if(school)sun.target.position.set(wx,4.6,wz)
-      else if(room)sun.target.position.set(0,1.6,0)
+      else if(site)sun.target.position.set(site[0],site[1]+1.6,site[2])
       else sun.target.position.set(x,4,z-24)
       sun.position.copy(sun.target.position).add(direction)
       renderer.shadowMap.needsUpdate=true
@@ -256,7 +249,7 @@ export async function createCampus(canvas,progress,quality=true){
       camera.rotation.set(angle,-yaw,0,'YXZ')
     }else{
       reach=1
-      camera.position.set(wx,1.68+(school?schoolHeight(x,z):room?0:groundHeight(x,z))+(pose.bob||0),wz)
+      camera.position.set(wx,1.68+(school?schoolHeight(x,z):site?site[1]:groundHeight(x,z))+(pose.bob||0),wz)
       camera.rotation.set(pitch,(school?PI/2:0)-yaw,0,'YXZ')
     }
     lastTime=time
@@ -265,18 +258,18 @@ export async function createCampus(canvas,progress,quality=true){
       interiors[room].crowd(pose)
       interiors[room].animate?.(time)
     }
-    if(!room||school){
-      foliage(wx,wz,flying)
-      env.flutter(time);crowd(school?{...pose,x:wx,z:wz}:pose)
-      for(const [key,obj] of Object.entries(objects)){
-        obj.visible=!pose.items?.includes(key)&&!pose.flags?.includes(key+'-given')
-      }
+    foliage(wx,wz,flying)
+    env.flutter(time);crowd(room?{...pose,x:wx,z:wz}:pose)
+    for(const [key,obj] of Object.entries(objects)){
+      obj.visible=!pose.items?.includes(key)&&!pose.flags?.includes(key+'-given')
     }
     if(finish&&pose.quality!==false)finish.draw(scene,flying,phase,!flying&&!room&&phase<3?direction:null)
     else renderer.render(scene,camera)
   }
   function project(x,y,z){
-    const point=(room==='school'?vec(wing.x+z,y+schoolHeight(x,z),wing.z-x):vec(x,y+(room?0:groundHeight(x,z)),z)).project(camera)
+    const site=rooms[room]?.site
+    const point=(room==='school'?vec(wing.x+z,y+schoolHeight(x,z),wing.z-x):
+      site?vec(x+site[0],y+site[1],z+site[2]):vec(x,y+groundHeight(x,z),z)).project(camera)
     if(point.z<0||point.z>1||Math.abs(point.x)>1||Math.abs(point.y)>1)return null
     return {x:(1+point.x)*canvas.clientWidth/2,y:(1-point.y)*canvas.clientHeight/2}
   }
@@ -290,7 +283,11 @@ export async function createCampus(canvas,progress,quality=true){
       r.at((height-r.origin.y)/r.direction.y,point)
       return {x:wing.z-point.z,z:point.x-wing.x}
     }
-    if(!room){
+    if(room){
+      const [x0,h,z0]=rooms[room].site
+      r.at((h-r.origin.y)/r.direction.y,point)
+      return {x:point.x-x0,z:point.z-z0}
+    }else{
       const height=groundHeight(point.x,point.z)
       if(height)r.at((height-r.origin.y)/r.direction.y,point)
     }

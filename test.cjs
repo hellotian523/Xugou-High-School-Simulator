@@ -6,10 +6,10 @@ const path = require('node:path')
 const fs = require('node:fs')
 const target = process.argv[2] || path.join(__dirname,'index.html')
 const chrome = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe'
-const storageKey = 'xuzhong.3d.v3'
+const storageKey = 'xuzhong.3d.v4'
 const captures = process.env.CAMPUS_SCREENSHOTS
 async function test() {
-  const {spots,places,lane,groundHeight}=await import('./campus.js')
+  const {spots,places,lane,groundHeight,rooms,outside}=await import('./campus.js')
   for(const [name,,x,z] of places)assert.notEqual(groundHeight(x,z),null,name)
   for(const [key,{x,z}] of Object.entries(spots))assert.notEqual(groundHeight(x,z),null,key)
   for(const n of [2,3,4]){
@@ -25,6 +25,7 @@ async function test() {
   const browser=await chromium.launch({headless:true,executablePath:chrome,args:['--enable-gpu','--enable-webgl','--disable-background-timer-throttling']})
   try {
     const page=await browser.newPage({viewport:{width:1366,height:768}})
+    await page.context().setOffline(true)
     const issues=[]
     page.on('pageerror',e=>issues.push(e.message))
     page.on('console',m=>{if(m.type()==='error'||/GL_INVALID|GL_OUT_OF_MEMORY/.test(m.text()))issues.push(m.text().slice(0,240))})
@@ -33,7 +34,7 @@ async function test() {
     const shot=async name=>{
       if(!captures)return
       await page.waitForTimeout(220)
-      await page.screenshot({path:path.join(captures,'v3-'+name+'.png')})
+      await page.screenshot({path:path.join(captures,'v4-'+name+'.png')})
     }
     const click=selector=>page.locator(selector).first().click()
     const choose=label=>page.locator('#contents button').filter({hasText:label}).first().click()
@@ -76,6 +77,14 @@ async function test() {
         await press('c')
         assert.equal((await state()).third,third)
         assert.equal(await page.locator('#perspective').getAttribute('aria-pressed'),String(third))
+      }
+      for(const key of ['books','dorm','hall']){
+        await press('m');await choose('走进'+spots[key].name)
+        assert.equal((await state()).room,key)
+        await close()
+        const out=await state()
+        assert.deepEqual([out.x,out.z],outside(spots[key],4))
+        await mapTo('南校门')
       }
       await press('m');await choose('看北侧雕塑')
       assert.equal(await page.locator('#place span').innerText(),'下沉广场')
@@ -220,6 +229,36 @@ async function test() {
           await page.reload();await ready()
           assert.equal(await page.locator('#place span').innerText(),'地理教室')
           await shot('geography')
+        }else{
+          for(const [view,[name,x,z]] of Object.entries(rooms[room].views)){
+            await press('m')
+            await page.getByRole('button',{name,exact:true}).click()
+            const pose=await state()
+            assert.deepEqual([pose.x,pose.z,pose.room],[x,z,room])
+            if(view==='corridor'||view==='shelves'||view==='counter')await shot(room+'-'+view)
+          }
+          if(room==='hall'){
+            await press('g')
+            await expectTitle('窗口小黑板')
+            await close()
+            await press('m');await choose('取餐长廊')
+          }
+          await press('g')
+          await page.locator('#promenade.leading').waitFor()
+          await page.locator('#promenade.leading').waitFor({state:'detached',timeout:39000})
+          const stop=await state()
+          const [sx,sz]=rooms[room].spots[room].stand
+          assert(Math.hypot(stop.x-sx,stop.z-sz)<.01,room+' indoor walkthrough')
+          await press('e')
+          await page.locator('dialog').waitFor()
+          await close()
+          for(const [k,o] of Object.entries(rooms[room].spots)){
+            await nearby(o.name)
+            const at=await state()
+            assert(at.room===room&&[at.yaw,at.pitch].every(Number.isFinite),k+' invalid pose')
+            assert.deepEqual([at.x,at.z],o.stand,k+' interaction')
+            await close()
+          }
         }
         await close()
         assert.equal((await state()).room,null)
@@ -246,7 +285,7 @@ async function test() {
       mobile.on('pageerror',e=>issues.push(e.message))
       await mobile.goto(pathToFileURL(target).href)
       await mobile.locator('#loading').waitFor({state:'detached',timeout:58000})
-      if(captures)await mobile.screenshot({path:path.join(captures,'v3-mobile-gate.png')})
+      if(captures)await mobile.screenshot({path:path.join(captures,'v4-mobile-gate.png')})
       const session=await mobile.context().newCDPSession(mobile)
       const touch=(type,x,y)=>session.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]})
       await touch('touchStart',90,640);await touch('touchMove',90,565)
@@ -261,7 +300,7 @@ async function test() {
       await mobile.locator('#sound').tap()
       await mobile.waitForFunction(key=>!JSON.parse(localStorage.getItem(key)).sound,storageKey)
       await mobile.locator('#vista').tap()
-      if(captures)await mobile.screenshot({path:path.join(captures,'v3-mobile-flight.png')})
+      if(captures)await mobile.screenshot({path:path.join(captures,'v4-mobile-flight.png')})
       await mobile.locator('#nearer').tap()
       await mobile.locator('#orient').tap()
       await mobile.locator('#exitView').tap()
