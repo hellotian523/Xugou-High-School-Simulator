@@ -5,7 +5,7 @@ import {landscape} from './landscape.js'
 import {population,walker} from './people.js'
 import {cameraReach} from './navigation.js'
 import {constructRoom} from './interiors.js'
-import {rooms,spots,groundHeight,wing,schoolHeight,floorAt,inRoom,jinheHeight} from './campus.js'
+import {rooms,spots,studios,groundHeight,wing,schoolHeight,floorAt,inRoom,jinheHeight} from './campus.js'
 import {optics} from './optics.js'
 
 const {PI}=Math
@@ -72,7 +72,7 @@ export async function createCampus(canvas,progress,quality=true){
   const interiors={}
   function roomFor(key){
     if(!interiors[key]){
-      const inside=constructRoom(scene,key,materials)
+      const inside=constructRoom(scene,key,materials,compact)
       if(key==='jinhe')inside.desks=inside.floors.map((_,i)=>inside.root.getObjectByName('Homeroom'+i))
       inside.root.visible=false
       const students=new T.Group()
@@ -155,6 +155,12 @@ export async function createCampus(canvas,progress,quality=true){
         light.color.setHex(0xffefd9)
         light.distance=12
         light.intensity=night?25:19
+      }else if(room==='arts'){
+        const [x,y,z]=rooms.arts.site
+        light.position.set(x+[13.85,-3.4,-17.74][i],y+[5.54,8.41,4.36][i],z)
+        light.color.setHex([0xffeee1,0xfff6e7,0xfff0d6][i])
+        light.distance=[14.7,20,12][i]
+        light.intensity=[night?121:93,night?17:58,22][i]
       }else if(room){
         const [x,y,z]=rooms[room].site
         const small=room==='dorm',hall=room==='hall'
@@ -238,6 +244,27 @@ export async function createCampus(canvas,progress,quality=true){
       if(show)interiors.jinhe.desks.forEach((set,i)=>{set.visible=room!=='jinhe'||i===level})
       env.shells.jinhe.visible=!show
     }
+    const nearArts=!room&&!aerial&&x>57&&x<130&&z> -51&&z<2
+    if(nearArts||interiors.arts){
+      const art=roomFor('arts'),show=room==='arts'||nearArts
+      const hall=room==='arts'?z<14.51:x<spots.arts.x
+      if(show!==art.root.visible||show&&art.hall.visible!==hall)renderer.shadowMap.needsUpdate=true
+      art.root.visible=show
+      art.hall.visible=hall
+      art.mirror.visible=room==='arts'&&z>16.58&&x< -9.7
+      art.tubes.emissiveIntensity=phase>=3?.21:1.59
+      if(room==='arts'){
+        const [cx,base,cz]=rooms.arts.site
+        const fill=accent[2][0]
+        if(z>16.58){
+          const [a,c]=studios.find(([,end])=>x<=end)
+          fill.position.set(cx+(a+c)/2,base+3.94,cz+21.867)
+        }else fill.position.set(cx-17.74,base+4.36,cz)
+        const mix=T.MathUtils.smoothstep(x,-16,-11)*(1-T.MathUtils.smoothstep(z,14,16))
+        hemi.intensity=T.MathUtils.lerp(1.48,phase>=3?.52:1.15,mix)
+      }
+      env.shells.arts.visible=!show
+    }
     if(Math.abs(x-anchorX)>13||Math.abs(z-anchorZ)>16){
       anchorX=x;anchorZ=z
       if(flying)sun.target.position.set(8,0,-34)
@@ -298,7 +325,7 @@ export async function createCampus(canvas,progress,quality=true){
   function ground(x,y){
     ray.setFromCamera(new T.Vector2(2*x/canvas.clientWidth-1,1-2*y/canvas.clientHeight),camera)
     const r=ray.ray
-    if(room==='school'||rooms[room]?.stairs){
+    if(room==='school'||room==='arts'||rooms[room]?.stairs){
       const site=rooms[room].site
       for(let t=.1;t<39;t+=.057){
         const u=r.origin.x+r.direction.x*t,v=r.origin.z+r.direction.z*t

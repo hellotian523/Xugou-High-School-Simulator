@@ -1,15 +1,27 @@
 import * as T from 'three'
 import {drawn,seeded} from './model.js'
 import {lamp,bench} from './details.js'
+import {spots} from './campus.js'
 
 const {PI,sin,cos}=Math
+const crossings=[[75.545,-52.7],[89.073,-68.8],[75.545,spots.arts.z],[75.545,25.1]]
 function road(b,x,z,w,d,curbs=true){
   const {box,m}=b
   box(x,-.043,z,w,.111,d,m.asphalt).castShadow=false
   if(!curbs)return
   for(const side of [-1,1]){
     if(w>d)box(x,.033,z+side*d/2,w,.083,.262,m.facade)
-    else box(x+w/2*side,.033,z,.248,.083,d,m.facade)
+    else {
+      // Drop the kerb at each crossing without splitting the road texture.
+      const end=z+d/2
+      let start=z-d/2
+      for(const [lane,at] of crossings){
+        if(lane!==x||at<start||at>end)continue
+        box(x+w/2*side,.033,(start+at-1.45)/2,.248,.083,at-1.45-start,m.facade)
+        start=at+1.45
+      }
+      box(x+w/2*side,.033,(start+end)/2,.248,.083,end-start,m.facade)
+    }
   }
 }
 function hedge(b,env,x,z,n,step,dir,scale=1){
@@ -191,7 +203,7 @@ export function streets(b,env){
   road(b,-214,-33.44,20.437,497.286,false)
   road(b,244,-36.16,17.612,489.146,false)
   for(let i=-5;i<7;i++)box(4+i*10,.021,-60.749,4.433,.012,.116,0xe6ded1)
-  for(const [x,z] of [[75.545,-52.7],[89.073,-68.8],[75.545,25.1]]){
+  for(const [x,z] of crossings){
     for(let j=-4;j<=4;j++)box(x+j*.8,.018,z,.42,.009,2.6,0xe9e7d9).castShadow=false
   }
   for(const z of [-260,-217,-172,-123,-82]){
@@ -214,7 +226,10 @@ export function streets(b,env){
   avenue(b,env,-86.916,-45,25,8.881,true,10.486)
   avenue(b,env,-71.328,61,14,7.987,true,10.428)
   env.tree(80.481,-55.05,9.619)
-  avenue(b,env,80.481,-43.422,21,8.788,true,9.619,false)
+  // Leave the portico, the west approach and the view of the sign clear.
+  env.tree(80.481,-49.36,8.98,true)
+  avenue(b,env,80.481,-17.058,2,8.788,true,9.619)
+  avenue(b,env,80.481,.518,16,8.788,true,9.619,false)
   avenue(b,env,144.597,-140.714,32,10.113,true,12.41)
   avenue(b,env,132.466,-48.849,22,9.17,true,9.109,false)
   avenue(b,env,206.319,-247,58,7.461,true,12.813)

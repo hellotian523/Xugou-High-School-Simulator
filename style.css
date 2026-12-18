@@ -180,7 +180,13 @@ main:has(.racing[open]) #hud{visibility:hidden}
 #hud:has(#promenade:not([hidden])) #leave{top:calc(var(--edge) + 10.51rem)}
 @media(max-width:640px),(pointer:coarse){
   #hud:has(#promenade:not([hidden])) #leave{top:calc(var(--edge) + 8.93rem)}
-  #place span{max-width:7.15em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #place span{max-width:min(12em,100vw - 272px);letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #hud:has(#leave:not([hidden])) ~ #notice{top:max(14%,calc(var(--edge) + 11.9rem));width:max-content}
+}
+@media(max-width:370px){
+  .clock-panel{padding-inline:.66rem}
+  #place .icon{display:none}
+  #place span{max-width:calc(100vw - 218px)}
 }
 #atlas{position:absolute;inset:0;pointer-events:none;color:white;background:radial-gradient(closest-side,transparent 51%,#112b3b16 100%)}
 #atlas button{pointer-events:auto}
@@ -218,7 +224,7 @@ main:has(.racing[open]) #hud{visibility:hidden}
 }
 @media(max-width:640px),(pointer:coarse){
   #airHint,#vista kbd{display:none}
-  #previewTime:not(:empty){top:2.54rem;left:calc(100% + .23rem);font-size:11px}
+  #previewTime:not(:empty){top:3.08rem;left:calc(100% + .23rem);font-size:11px}
   #vista{top:calc(var(--edge) + 3.55rem);font-size:12px;padding:.46rem .83rem}
   #perspective{top:calc(var(--edge) + 6.51rem);font-size:12px;padding:.46rem .83rem}
   #perspective kbd{display:none}

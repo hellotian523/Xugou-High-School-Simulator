@@ -9,7 +9,8 @@ import {teaching,westClassrooms} from './teaching.js'
 import {housing,frontApartment,canteen} from './living.js'
 import {stadium,courts,west} from './sports.js'
 import {jinheSchool,forecourt} from './jinhe.js'
-import {library,arts} from './east.js'
+import {library,eastGrounds} from './east.js'
+import {artsBuilding,artsDistant} from './arts.js'
 import {eastGarden} from './garden.js'
 import {streets,horizon} from './streets.js'
 
@@ -75,7 +76,9 @@ export async function makeWorld(root,m,progress,compact){
   district(forecourt)
   await progress('搭建穹顶、石桥与彩绘长廊',.63)
   env.shells.books=district(library)
-  district(arts)
+  district(artsBuilding)
+  env.shells.arts=district(artsDistant)
+  district(eastGrounds)
   district(eastGarden)
   await progress('栽植桃李园与林荫道',.66)
   district(streets)

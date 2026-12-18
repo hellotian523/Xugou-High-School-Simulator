@@ -11,7 +11,7 @@ export const places=[
   ['中楼','教学楼 · 六班与学科教室',-9,124,-.61,.235],
   ['北楼','高三教学区 · 实验楼',10.8,82,.64,.198],
   ['东花园','假山水池 · 彩绘长廊',90,109,.57,.073],
-  ['艺术馆','艺术馆 · 馆间小花园',87,-7,.55,.156],
+  ['艺术馆','西门朝向下沉广场 · 影剧院',61.8,-34.38,Math.PI/2,.196],
   ['体育中心','体育馆 · 游泳馆',-79,13,-1.07,.097],
   ['球场','篮球 · 排球 · 羽毛球',-14,-80,-.54,.036],
   ['金河中学 · 红楼','教学楼南门 · 小操场',-111,137,-.414,.158],
@@ -38,7 +38,7 @@ export function zone(x,z){
   if(z< -66)return x< -66?1:x<3?12:x>92&&z> -143?3:0
   if(x< -74)return z<36?11:13
   if(z>160&&x>24)return 14
-  if(x>71&&z<3)return 10
+  if(x>71&&z<3||x>55&&z> -49&&z< -19.7)return 10
   if(x>71&&z>8&&z<43)return 4
   if(x>79&&z<155)return z<55?4:9
   if(z>128)return 6
@@ -84,6 +84,7 @@ export const spots={
   hall:{x:123,z:-92,y:3.5,name:'学生餐厅',radius:3.4},
   roomie:{x:128,z:-86,id:3,name:'苏禾',angle:-.3},
   books:{x:82.8,z:25.1,y:3.39,name:'图书馆',radius:3.4,west:true},
+  arts:{x:83.015,z:-34.38,y:3.12,name:'艺术馆',radius:3.2,west:true},
   poet:{x:109,z:43,id:5,name:'程雨',angle:-.25},
   leaf:{x:91,z:42,y:.56,name:'银杏书签',item:'leaf'},
   dorm:{x:49,z:-97,y:3.11,name:'学生公寓',radius:3.4},
@@ -112,7 +113,37 @@ export function inWing(x,z){
 }
 export const jinheHeight=3.72
 export const westRooms=['阅览室','书法教室','生物教室','计算机教室']
+// The music room's staff and the playable keys use the same three phrases.
+export const songs=[[0,1,2,3],[2,3,4,3,2],[3,2,1,2,0]]
+export const studios=[
+  [-20.85,-9.7,'舞蹈练功房'],[-9.7,-2.2,'琴房'],[-2.2,9.8,'乐队演奏室'],[9.8,20.85,'画室']
+]
+// The house faces east. The aisle, seat feet and eye follow this same rake.
+export function artsRise(x,z){
+  if(z>14.5)return 0
+  if(x< -13.6)return Math.abs(z)<2.3?Math.max(0,Math.min(1.6,(x+18.4)*.5)):0
+  if(x<8.65)return Math.min(1.6,(8.65-x)*(1.6/20.2))
+  return Math.max(0,Math.min(.9,(x-10.1)*.5))
+}
 export const rooms={
+  arts:{name:'艺术馆',site:[104,.13,spots.arts.z],bounds:[-20.56,-14.12,20.56,26.02],
+    views:{
+      entry:['艺术馆西门厅',-19.98,0,Math.PI/2,.135],
+      house:['影剧院后排',-12.61,0,Math.PI/2,.022],
+      aisle:['观众席中段',-1.71,0,Math.PI/2,.123],
+      stage:['从舞台看观众席',13.63,4.25,-1.39,-.014],
+      dance:['舞蹈练功房',-19.39,19.583,2.026,-.063],
+      piano:['琴房',-3.364,22.636,-2.607,-.216],
+      band:['乐队演奏室',-1.056,19.643,2.134,-.128],
+      drawing:['画室',11.124,19.696,2.109,-.16]
+    },spots:{
+      arts:{x:13.13,z:0,y:1.49,name:'舞台话筒',stand:[14.27,0],radius:1.81},
+      artsGuide:{x:-17.81,z:4.88,y:1.57,name:'艺术馆导览牌',stand:[-17.81,3.52],radius:2.23},
+      barre:{x:-10.14,z:22.11,y:1.08,name:'练功把杆',stand:[-11.72,22.11],radius:2.13},
+      keys:{x:-4.92,z:25.1,y:.78,name:'钢琴琴键',stand:[-4.92,23.64],radius:2.07},
+      score:{x:4.06,z:19.75,y:1.11,name:'指挥谱架',stand:[4.06,18.63],radius:1.87},
+      sketch:{x:16.76,z:23.48,y:1.17,name:'静物画板',stand:[15.27,23.48],radius:1.95}
+    }},
   jinhe:{name:'金河中学 · 红楼',site:[-132,.13,71],bounds:[-19.61,-10.76,24.79,19.928],
     stairs:{start:20,run:.3,count:11,landing:1.9},
     views:{
@@ -208,11 +239,17 @@ export const rooms={
   }}
 }
 
-export function outside(o,offset){
+export function outside(o,offset=o===spots.arts?2.94:4){
   return o.west?[o.x-offset,o.z]:[o.x,o.z+offset]
 }
 export function roomName(key,x,z,level=0){
   if(key==='school')return schoolZone(x,z)
+  if(key==='arts'){
+    if(z>17.45)return '艺术馆 · '+studios.find(([,end])=>x<=end)[2]
+    if(z>14.5)return '艺术馆 · 南廊'
+    if(x< -13.6)return '艺术馆 · 西门厅'
+    return x<11.9?'影剧院 · 观众席':'影剧院 · 舞台'
+  }
   if(key==='jinhe'){
     const floor='红楼'+'一二三四'[level]+'层 · '
     if(x>20)return '红楼 · 东楼梯'
@@ -237,6 +274,12 @@ export function inRoom(key,x,z,level=0){
   if(key==='school')return inWing(x,z)
   const [x1,z1,x2,z2]=rooms[key].bounds
   if(x<x1||x>x2||z<z1||z>z2)return false
+  if(key==='arts'){
+    if(z>14.5)return true
+    if(x>17.78||x>=11.9&&Math.abs(z)>10.77)return false
+    if(x>10.1&&x<12.2&&(Math.abs(z)<8.71||Math.abs(z)>10.64))return false
+    return true
+  }
   if(key==='jinhe'){
     const a=Math.abs(x),b=Math.abs(z)
     if(x>19.61){
@@ -270,6 +313,7 @@ export function floorAt(key,x,z,level=0){
   if(key==='school')return schoolHeight(x,z)
   const room=rooms[key]
   if(!room)return groundHeight(x,z)
+  if(key==='arts')return room.site[1]+artsRise(x,z)
   const stairs=room.stairs
   if(key==='jinhe'){
     const t=Math.max(0,Math.min(1,(x-stairs.start)/(stairs.count*stairs.run)))

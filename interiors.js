@@ -3,14 +3,16 @@ import {seeded,workshop,drawn} from './model.js'
 import {teachingInterior} from './classroom.js'
 import {livingInterior} from './rooms.js'
 import {flagMap} from './plaza.js'
+import {artsInterior} from './art-interior.js'
 
-export function constructRoom(scene,key,m){
+export function constructRoom(scene,key,m,compact=false){
   const root=new T.Group()
   scene.add(root)
   const b=workshop(root,m),solids=[],seated=[]
   const {box,cylinder,rod,ball,group,shade,sign,put}=b
   const rand=seeded(1846),pi=Math.PI,metal=0x69777a
   function block(x,z,w,d){solids.push([x-w*.5,z-d*.5,x+w*.5,z+d*.5])}
+  if(key==='arts')return {root,solids,seated,...artsInterior(b,block,compact)}
   if(key==='school'){
     const animate=teachingInterior(b,block,board)
     b.bake()

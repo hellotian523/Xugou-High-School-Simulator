@@ -1,7 +1,7 @@
 import {createCampus} from './scene.js'
 import {birdView} from './flight.js'
 import {navigatorFor,insidePath} from './navigation.js'
-import {places,spots,rooms,zone,lane,groundHeight,approach,roomName,inRoom,outside,floorAt,nextLevel} from './campus.js'
+import {places,spots,rooms,songs,zone,lane,groundHeight,approach,roomName,inRoom,outside,floorAt,nextLevel} from './campus.js'
 
 async function main(){
   'use strict'
@@ -33,7 +33,7 @@ async function main(){
       ['10:00',1,'field','运动会接力','relay'],
       ['12:10',1,'hall','吃庆功午餐','lunch'],
       ['16:30',2,'poet','筹备校园广播','radio'],
-      ['19:00',3,'school','参加社团展演','music'],
+      ['19:00',3,'arts','参加社团展演','music'],
       ['21:40',4,'dorm','收好这段时光','sleep']
     ]
   ]
@@ -184,7 +184,7 @@ async function main(){
   const spot=key=>rooms[s.room]?.spots[key]||spots[key]
   const district=()=>s.room?zone(spots[s.room].x,spots[s.room].z):zone(s.x,s.z)
   const place=()=>s.room?roomName(s.room,s.x,s.z,s.level):places[district()][0]
-  const venue=()=>!s.room&&({0:'dorm',3:'hall',4:'books',6:'office',7:'school',13:'jinhe'})[district()]
+  const venue=()=>!s.room&&({0:'dorm',3:'hall',4:'books',6:'office',7:'school',10:'arts',13:'jinhe'})[district()]
   const exists=o=>!o.item||(!has(o.item)&&!flagged(o.item+'-given'))
   const sameRoom=o=>!s.room||place()===roomName(s.room,o.x,o.z,o.level)
   const distance=o=>Math.hypot(o.x-s.x,o.z-s.z)
@@ -308,7 +308,7 @@ async function main(){
   function leaveRoom(){
     if(!s.room)return
     const o=spots[s.room]
-    teleport(...outside(o,4),o.west?-Math.PI/2:Math.PI,0)
+    teleport(...outside(o),o.west?-Math.PI/2:Math.PI,0)
     play(67,.24)
   }
   function go(key){
@@ -337,7 +337,7 @@ async function main(){
   function mission(){
     if(s.done)return summary()
     const key=current()[2]
-    if(rooms[key]&&s.room!==key)enterRoom(key,key==='school'?'seat':'foyer')
+    if(rooms[key]&&s.room!==key)enterRoom(key,key==='school'?'seat':key==='arts'?'stage':'foyer')
     go(key)
   }
   function free(x,z,level=s.level){
@@ -393,6 +393,8 @@ async function main(){
     if(s.room==='jinhe'&&!s.level&&s.z>19.59&&Math.abs(s.x)<1.04)return leaveRoom()
     if(!s.room&&dz<0&&Math.abs(s.x-spots.school.x)<1.02&&s.z>=spots.school.z&&s.z<spots.school.z+.79)return enterRoom('school')
     if(!s.room&&dx>0&&Math.abs(s.z-spots.office.z)<1.08&&s.x>spots.office.x-.74&&s.x<=spots.office.x)return enterRoom('office')
+    if(!s.room&&dx>0&&Math.abs(s.z-spots.arts.z)<1.06&&s.x>spots.arts.x-.79&&s.x<=spots.arts.x)return enterRoom('arts')
+    if(s.room==='arts'&&s.x< -20.27&&Math.abs(s.z)<1.06)return leaveRoom()
     if(s.room==='office'&&s.x<.577&&Math.abs(s.z)<1.26)return leaveRoom()
     if(s.room==='school'&&s.x< -5.982)return leaveRoom()
     if(s.room==='hall'&&s.z>22.67&&Math.abs(s.x-1)<1.71||
@@ -545,7 +547,7 @@ async function main(){
       for(const key of ['hall','dorm','books'])if(s.room!==key)
         $('.links').append(button('走进'+spots[key].name,()=>enterRoom(key),''))
     }
-    for(const [key,title] of [['school','教学楼'],['jinhe','红楼'],['office','办公楼']])if(s.room!==key)
+    for(const [key,title] of [['school','教学楼'],['jinhe','红楼'],['office','办公楼'],['arts','艺术馆']])if(s.room!==key)
       $('.links').append(button('走进'+title,()=>enterRoom(key,'entry'),''))
     if(!s.room&&z===10)$('.links').append(button('艺术馆西路口',()=>{close();teleport(79.77,-54,-3.044,-.041)},''))
     if(!s.room&&z===1)$('.links').append(button('从球门后看主席台',()=>{close();teleport(-128,-111,.019,.041)},''))
@@ -563,7 +565,7 @@ async function main(){
       $('.destinations').append(b)
     }
     for(const [key,o] of entries()){
-      if(!s.room&&(key==='office'||key==='jinhe'))continue
+      if(!s.room&&(key==='office'||key==='jinhe'||key==='arts'))continue
       if((s.room||zone(o.x,o.z)===z)&&exists(o))$('.links').append(button(o.name,()=>go(key),''))
     }
     choices([s.done?'查看纪念册':'前往任务　·　'+current()[3],mission])
@@ -844,17 +846,17 @@ async function main(){
     if(!readonly){
       $('.links').append(button('换个主题',()=>{theme=(theme+1)%3;draw()},''),
         button('更换配色',()=>{palette=(palette+1)%3;draw()},''))
-      if(practice)choices(['保存练习稿',()=>download(canvas,themes[theme])],['回到美术教室',close])
+      if(practice)choices(['保存练习稿',()=>download(canvas,themes[theme])],[s.room==='arts'?'回到画室':'回到美术教室',close])
       else choices(['完成海报',()=>{
         s.art=[theme,palette]
         advance('为社团设计了《'+themes[theme]+'》，可以在书包里翻看。',[-18,4,5],'art')
       }])
     }else choices(['保存海报',()=>download(canvas,themes[theme])],['回到书包',bag,'查看其他纪念品'])
   }
-  const notes=[60,62,64,67,69],songs=[[0,1,2,3],[2,3,4,3,2],[3,2,1,2,0]]
-  function listening(){
-    panel('图书馆　/　视听阅览','放学铃 · 试听',
-      '<p>这段旋律来自学校音乐社的排练。戴上耳机，跟着亮起的音符听一遍。</p><div class="chalk"><small>第一段</small><div class="notes"></div></div>')
+  const notes=[60,62,64,67,69]
+  function listening(rehearsal=false){
+    panel(rehearsal?'艺术馆　/　乐队演奏室':'图书馆　/　视听阅览','放学铃 · 试听',
+      '<p>这段旋律来自学校音乐社的排练。跟着亮起的音符听一遍。</p><div class="chalk"><small>第一段</small><div class="notes"></div></div>')
     let i=0,timer=null
     function show(){
       const line=Math.floor(i/5)
@@ -879,14 +881,14 @@ async function main(){
       if(!audio){toggle.textContent='当前设备不支持音频';return}
       toggle.textContent='暂停试听'
       timer=setInterval(tick,416);tick()
-    }],['放回耳机',close])
+    }],[rehearsal?'放下指挥棒':'放回耳机',close])
     const toggle=$('.stack button span')
     dispose=()=>clearInterval(timer)
   }
-  function recital(){
+  function recital(practice=false){
     const names=['哆','来','咪','嗦','啦']
     let verse=0,idx=0,miss=0
-    panel('社团展演　/　音乐教室','弹一段放学铃',
+    panel(practice?place()+'　/　试奏':'艺术馆　/　社团展演','弹一段放学铃',
       '<p>按谱面顺序点琴键，或按键盘 1 到 5。点错了可以继续。</p><div class="chalk"></div><div class="piano"></div>')
     function refresh(){
       $('.chalk').innerHTML='<small>第 '+(verse+1)+' / 3 小节</small><div class="notes">'+
@@ -903,8 +905,9 @@ async function main(){
         verse++;idx=0
       }
       if(verse===songs.length){
-        $('.chalk').textContent='演奏完成！台下传来了掌声。'
+        $('.chalk').textContent=practice?'三小节练完了，最后一个音还在回响。':'演奏完成！台下传来了掌声。'
         $('.piano').remove();$('.stack').remove();modalKey=null
+        if(practice)return choices(['再练一次',()=>recital(true)],['结束试奏',close])
         choices(['谢幕',()=>advance('在社团展演上弹完了放学铃。'+(miss?'紧张过，也坚持到了最后。':'每个音都踩中了！'),[-20,miss?6:10,6])])
       } else refresh()
     }
@@ -1015,6 +1018,23 @@ async function main(){
       return reward('发现了'+o.name,keepsakes[o.item][1],[0,1,2],o.item)
     }
     switch(key){
+      case 'artsGuide':
+        panel('艺术馆　/　西门厅','馆内导览',
+          '<p>从下沉广场进门，拾级而上就是影剧院。沿两侧过道下行，从台口两旁的木阶登台。</p><p>进门右转到南廊，依次是舞蹈练功房、琴房、乐队演奏室和画室。</p>')
+        choices(['步行上舞台',()=>indoorWalk('arts')],['步行去练功房',()=>indoorWalk('barre')],
+          ['步行去琴房',()=>indoorWalk('keys')],['步行去乐队演奏室',()=>indoorWalk('score')],['步行去画室',()=>indoorWalk('sketch')])
+        break
+      case 'arts':
+        panel('艺术馆　/　影剧院','舞台试音','<p>面对观众席，轻轻说一句「下午好，徐中」。话音从最后一排折回来，台口的灯照亮了脚边的木地板。</p>')
+        choices(['彩排放学铃',()=>recital(true)],['从台上拍照',postcard],['走回门厅',()=>indoorWalk('artsGuide')])
+        break
+      case 'keys':return recital(true)
+      case 'score':return listening(true)
+      case 'sketch':return paint(false,true)
+      case 'barre':
+        panel('艺术馆　/　舞蹈练功房','镜前排练','<p>看着镜中的把杆，默数两个八拍。窗边的阳光正好落在木地板上。</p>')
+        choices(['拍下练功房',postcard],['走去琴房',()=>indoorWalk('keys')],['继续参观',close])
+        break
       case 'directory':
         panel('金河中学　/　一层门厅','红楼导览',
           '<p>穿过门厅就是采光中庭。面向中庭右转，沿回廊走到东楼梯。上半层后在平台转身，就能走完另一段台阶。</p><p>一层西侧是阅览室，楼上南窗正对小操场。</p>')
@@ -1189,7 +1209,7 @@ async function main(){
     panel('徐中时光　/　游戏设置','校园生活指南',
       '<p>拖动转头，点地面行走，走近后点击人物或入口互动。左下角任务可以直接前往。手机上可在左下区域拖动行走，右侧拖动转头。</p>'+
       '<div class="box"><p>WASD 移动　·　← → 转头　·　Shift 加速<br>C 室外切换人称　·　G 自动带路　·　X 步行出楼<br>R 步行去任务点　·　Q 直达任务　·　E 互动<br>M 地图　·　F 鸟瞰　·　T 切换光照<br>B 书包　·　P 拍照　·　V 声音　·　Esc 返回</p><p>红楼是金河中学教学楼，南门面向小操场，东楼梯连通四层。中楼入口在西翼南面，教师办公楼入口在双钟塔中央通廊东侧。按 M 可选择建筑和房间。</p><p>按 T 可预览五种光照。鸟瞰时拖动旋转，滚轮或双指缩放。点地面聚焦，点地名到达。H 隐藏地名，P 保存全景。</p></div>'+
-      '<div class="links"></div><p>在地图上选红楼、办公楼、中楼、公寓、餐厅或图书馆的编号地点，按 G 从楼外步行到室内。按 X 走回门口，Esc 可停止带路或直接离开。</p><p class="muted">山西省太原市清徐县徐沟镇<br>参照校园图集、航拍和 2024 级报到图制作。室内布局、展品与陈设为模拟设计，人物与剧情虚构。本作品为非官方模拟。'+(saved?'进度保存在本浏览器。':'当前无法写入浏览器存档。')+'</p>')
+      '<div class="links"></div><p>艺术馆西门朝向下沉广场。进门直走是影剧院，右转去南廊。选择艺术馆、红楼、办公楼、中楼、公寓、餐厅或图书馆的编号地点，按 G 从楼外步行到室内。按 X 走回门口，Esc 可停止带路或直接离开。</p><p class="muted">山西省太原市清徐县徐沟镇<br>参照校园图集、航拍和 2024 级报到图制作。室内布局、展品与陈设为模拟设计，人物与剧情虚构。本作品为非官方模拟。'+(saved?'进度保存在本浏览器。':'当前无法写入浏览器存档。')+'</p>')
     $('.links').append(button(s.sound?'关闭声音':'开启声音',()=>{toggleAudio();settings()},''),
       button(s.still?'恢复场景动画':'减少场景动画',()=>{s.still=!s.still;save();settings()},''),
       button(document.fullscreenElement?'退出全屏':'进入全屏',async()=>{
@@ -1218,6 +1238,7 @@ async function main(){
     let hit=null,best=Infinity
     for(const [key,o] of entries()){
       if(!exists(o)||distance(o)>43)continue
+      if(!s.room&&key==='arts'&&s.x>=spots.arts.x)continue
       if(!sameRoom(o))continue
       const top=projection(o),low=app.project(o.x,.08,o.z)
       if(!top)continue
@@ -1340,7 +1361,7 @@ async function main(){
     if(document.hidden){save();cancelWalk();if(audio)audio.suspend()}
     else if(s.sound)audioStart()
   })
-  if(!free(s.x,s.z))teleport(...places[5].slice(2))
+  if(!free(s.x,s.z))teleport(...places[district()===10?10:5].slice(2))
   hud();drawGame()
   requestAnimationFrame(()=>{
     $('#loading').remove()

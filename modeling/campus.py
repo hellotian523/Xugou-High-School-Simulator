@@ -4,8 +4,7 @@ import random
 import sys
 from pathlib import Path
 import bpy
-import bmesh
-from modules import Module, xyz, finish
+from modules import Part, xyz, finish, glyph, surface
 
 font_file = Path(sys.argv[1]).resolve(strict=True)
 out = Path(sys.argv[2]).resolve()
@@ -26,68 +25,7 @@ for key, color in {
     "satin": 0xbfc6c6, "trim": 0xf5f4ef, "gold": 0xc9a066,
     "canvas": 0x354960, "denim": 0x415872, "webbing": 0x1a283b, "flask": 0x517d92, "leather": 0xc58c54,
 }.items():
-    mat = bpy.data.materials.new(key)
-    mat.diffuse_color = [((color >> shift & 255)/255)**2.2 for shift in (16, 8, 0)] + [1]
-    mat.metallic = {"steel": .76, "frame": .43, "enamel": .33, "glass": .54}.get(key, 0)
-    mat.roughness = {"steel": .27, "enamel": .28, "glass": .12, "frame": .42}.get(key, .62)
-    bsdf = mat.node_tree.nodes.get("Principled BSDF")
-    bsdf.inputs["Base Color"].default_value = mat.diffuse_color
-    bsdf.inputs["Metallic"].default_value = mat.metallic
-    bsdf.inputs["Roughness"].default_value = mat.roughness
-    mat.use_backface_culling = key not in ("sage", "newLeaf", "deepLeaf", "scarlet", "coral")
-
-
-class Part(Module):
-    def lathe(self, x, y, z, profile, key, n=24, axis=(0, 1, 0)):
-        # Closed turned profile with an arbitrary axis, for masonry courses, tubes and hubs.
-        u = xyz(*axis).normalized()
-        v = u.orthogonal().normalized()
-        w = u.cross(v)
-        centre = xyz(x, y, z)
-        ring = [v*math.cos(i*math.tau/n) + w*math.sin(i*math.tau/n) for i in range(n)]
-        start = len(self.vertices)
-        self.faces.append(tuple(reversed(range(start, start+n))))
-        self.keys.append(key)
-        for j, (h, radius) in enumerate(profile):
-            base = len(self.vertices)
-            self.vertices.extend(centre + h*u + radius*r for r in ring)
-            if j:
-                for i in range(n):
-                    a, b = base+i, base+(i+1) % n
-                    self.faces.append((a-n, b-n, b, a))
-                self.keys.extend([key]*n)
-        self.faces.append(tuple(range(base, base+n)))
-        self.keys.append(key)
-
-    def tube(self, a, b, r, key, n=10):
-        v = xyz(*b) - xyz(*a)
-        self.lathe(*a, [(0, r), (v.length, r)], key, n, (v.x, v.z, -v.y))
-
-    def board(self, x, y, z, width, depth, h, radius, key):
-        outline = []
-        for i, (a, b) in enumerate(((1, 1), (-1, 1), (-1, -1), (1, -1))):
-            for j in range(4):
-                angle = (i+j/3)*math.pi/2
-                outline.append(xyz(x+a*(width/2-radius)+radius*math.cos(angle), y-h/2,
-                                   z+b*(depth/2-radius)+radius*math.sin(angle)))
-        self.prism(outline, xyz(0, h, 0), key)
-
-    def place(self, *args, **kwargs):
-        obj = super().place(*args, **kwargs)
-        bm = bmesh.new()
-        bm.from_mesh(obj.data)
-        if self.name in ("Desk", "Chair", "Bench"):
-            edges = [e for e in bm.edges if e.calc_face_angle(0) > 1 and
-                     obj.data.materials[e.link_faces[0].material_index].name in ("desk", "slats")]
-            bmesh.ops.bevel(bm, geom=edges, offset=.0035, segments=2, affect='EDGES')
-        bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
-        for edge in bm.edges:
-            edge.smooth = edge.calc_face_angle(math.pi) < .72
-        for face in bm.faces:
-            face.smooth = True
-        bm.to_mesh(obj.data)
-        bm.free()
-        return obj
+    surface(key, color)
 
 
 def entrance():
@@ -527,32 +465,7 @@ def backpack():
 def letters():
     font = bpy.data.fonts.load(str(font_file))
     for i, char in enumerate("徐沟中学金河厚德笃志博敏思"):
-        curve = bpy.data.curves.new("Brush", "FONT")
-        curve.font, curve.body = font, char
-        curve.resolution_u = 2
-        curve.extrude = .06
-        obj = bpy.data.objects.new("Brush", curve)
-        scene.collection.objects.link(obj)
-        deps = bpy.context.evaluated_depsgraph_get()
-        source = bpy.data.meshes.new_from_object(obj.evaluated_get(deps))
-        bpy.data.objects.remove(obj, do_unlink=True)
-        bpy.data.curves.remove(curve)
-        bm = bmesh.new()
-        bm.from_mesh(source)
-        bpy.data.meshes.remove(source)
-        bmesh.ops.remove_doubles(bm, verts=list(bm.verts), dist=.001)
-        bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
-        bm.verts.index_update()
-        part = Part("Glyph"+str(ord(char)))
-        left, right = min(v.co.x for v in bm.verts), max(v.co.x for v in bm.verts)
-        low, high = min(v.co.y for v in bm.verts), max(v.co.y for v in bm.verts)
-        assert len(bm.verts) > 32 and min(right-left, high-low) > .3, char
-        for v in bm.verts:
-            x, y, z = v.co
-            part.vertices.append(xyz((x-left)/(right-left)-.5, (y-low)/(high-low)-.5, z+.06))
-        part.faces = [tuple(v.index for v in f.verts) for f in bm.faces]
-        part.keys = ["enamel"]*len(bm.faces)
-        bm.free()
+        part = glyph(font, char)
         if i < 4:
             part.place((i-1.5)*1.61, 6.205, .982)
         else:

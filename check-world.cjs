@@ -16,7 +16,7 @@ new Function('require','module','document',output.outputFiles[0].text)(require,e
 const {makeWorld,surfaces,places,spots,zone,groundHeight,anchors,lane,approach,plaza}=exportsForTest.exports
 const T=require('three')
 const {navigatorFor,cameraReach,insidePath,nextLevel,jinheHeight,roomName}=exportsForTest.exports
-const {schoolHeight,wing,field,constructRoom,rooms}=exportsForTest.exports
+const {schoolHeight,wing,field,constructRoom,rooms,artsRise}=exportsForTest.exports
 
 async function check(){
   const group=new T.Group()
@@ -97,6 +97,33 @@ async function check(){
       for(const rect of floors?.[level]||solids)if(x>rect[0]-.3&&x<rect[2]+.3&&z>rect[1]-.3&&z<rect[3]+.3)return false
       return !targets.some(o=>o.id&&Math.hypot(x-o.x,z-o.z)<.62)
     }
+    if(key==='arts'){
+      for(const [name,n] of [['HouseSeat',760],['HouseArm',820]]){
+        const batches=root.getObjectsByProperty('name',name)
+        assert.equal(batches.length,materials.parts.get(name).length)
+        for(const batch of batches)assert.equal(batch.count,n,name)
+      }
+      assert(!free(11.9,0)&&!free(11.9,11.1),'stage lip and wings')
+      assert(!free(7.95,0)&&!free(-17.2,2.3),'seats and stair rails')
+      // Check the physical mesh as well as the navigation height, on both stairs.
+      root.updateMatrixWorld(true)
+      const surfaces=root.getObjectsByProperty('isMesh',true).filter(o=>!o.isInstancedMesh&&!o.material.transparent)
+      const down=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0),0,.63)
+      function checkStep(x,z,tolerance){
+        assert(free(x,z),'obstructed aisle at '+[x,z])
+        const y=artsRise(x,z)
+        down.ray.origin.set(x,y+.33,z)
+        const top=down.intersectObjects(surfaces,false)[0]?.point.y
+        assert(Math.abs(top-y)<tolerance,'floor at '+[x,z]+' mesh '+top+' vs '+y)
+      }
+      for(let x=-19.91;x< -12.5;x+=.156)checkStep(x,0,.177)
+      for(const d of [-1,1]){
+        for(let x=-12.61;x<9.6;x+=.397)checkStep(x,d*5.366,.02)
+        for(let z=0;z<13.5;z+=.4)assert(free(-1.71,d*z),'middle cross aisle')
+        for(let x=9.4;x<14.32;x+=.133)checkStep(x,d*9.851,.168)
+        for(let z=0;z<9.9;z+=.398)checkStep(14.27,d*z,.018)
+      }
+    }
     if(key==='jinhe'){
       assert.equal(floors.length,4)
       assert(free(0,0,0)&&!free(0,0,1),'atrium floor and void')
@@ -136,7 +163,7 @@ async function check(){
           px=u;pz=v
         }
         assert(Math.hypot(px-target.x,pz-target.z)<(target.radius||2.8),msg)
-        const height=school?wing.floor:target===room.spots.history ? .13 : room.site[1]
+        const height=school?wing.floor:key==='arts'?.13+artsRise(px,pz):target===room.spots.history ? .13 : room.site[1]
         assert.equal(level,goal,msg+' storey')
         assert.equal(roomName(key,px,pz,level),roomName(key,target.x,target.z,goal),msg+' interaction')
         assert(Math.abs(floorAt(key,px,pz,level)-height-goal*jinheHeight)<1e-5,msg+' floor')
@@ -184,6 +211,12 @@ async function check(){
     if(Math.abs(z+52.7)<1.3+size)assert(Math.abs(x-75.545)>7.713/2+2+size,'hedge in art crossing at '+x+', '+z)
   }
   for(let x=70;x<=81;x+=.25)for(const z of [-53.7,-52.7,-51.7])test('art crossing',x,z)
+  const door=spots.arts,[,,westX,westZ,heading]=places[10]
+  assert(door.west&&westX<door.x&&door.x<rooms.arts.site[0])
+  assert.equal(westZ,door.z)
+  assert.equal(heading,Math.PI/2)
+  assert(outside(door)[0]>75.545+7.713/2,'return to the pavement')
+  for(let x=westX;x<door.x-.32;x+=.1)for(const dz of [-.87,0,.87])test('west entrance',x,door.z+dz)
   assert(plaza.spireZ<0 && plaza.flagZ>0 && Math.hypot(spots.board.x,spots.board.z-plaza.flagZ)<10)
   assert.equal(groundHeight(0,plaza.flagZ),0)
   assert.equal(groundHeight(0,plaza.spireZ),-plaza.depth)
@@ -200,7 +233,7 @@ async function check(){
     assert.equal(anchors[i].length,3)
   }
   for(const key of Object.keys(rooms)){
-    test('leave '+key,...outside(spots[key],4))
+    test('leave '+key,...outside(spots[key]))
   }
   for(const n of [2,3,4])for(let i=0;i<101;i++){
     const {x,z}=lane(i,n)
@@ -239,7 +272,7 @@ async function check(){
       problems.push(['out of reach',key])
   }
   const navigate=navigatorFor(env.solids)
-  const goals=['board','school','office','jinhe','hall','field','books','dorm','friend','captain','poet']
+  const goals=['board','school','office','jinhe','hall','field','books','dorm','friend','captain','poet','arts']
   let routes=0
   // Walk the real guide waypoints with frame times that vary between steps.
   for(const goal of goals)for(const [name,,x,z] of places){

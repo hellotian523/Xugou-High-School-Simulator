@@ -5,6 +5,7 @@ import {HDRLoader} from 'three/addons/loaders/HDRLoader.js'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {gunzipSync} from 'three/addons/libs/fflate.module.js'
 import campusAsset from './modeling/campus.glb'
+import artsAsset from './modeling/arts.glb'
 import skyDay from './assets/kloofendal_48d_partly_cloudy_puresky_hdri.hdr'
 import skySunset from './assets/qwantani_dusk_2_puresky_hdri.hdr'
 import stone from './assets/square_concrete_pavers_Diffuse.jpg'
@@ -205,6 +206,12 @@ export function surfaces(t){
     slats:material(0xffe2b5,{map:t.oak,roughness:.48}),
     canvas:material(0x465f82,{map:weave,bumpMap:weave,bumpScale:.001,roughness:.88}),
     denim:material(0x59799c,{map:weave,bumpMap:weave,bumpScale:.001,roughness:.82}),
+    plush:material(0xc73334,{map:weave,bumpMap:weave,bumpScale:.0016,roughness:.9}),
+    slip:material(0xfffefd,{map:weave,roughness:.86}),
+    velvet:material(0x5a1727,{map:weave,bumpMap:weave,bumpScale:.0016,roughness:.96}),
+    valance:material(0x921a28,{map:weave,roughness:.94}),
+    maple:material(0xffae61,{map:t.oak,roughness:.34}),
+    head:material(0xfbfaff,{emissive:0xfff4e2,emissiveIntensity:2.6}),
     clayPot:painted(0xbb6548,t.plaster,1,{bumpMap:t.plaster,bumpScale:.014,roughness:.78}),
     soil:painted(0x694f36,t.bark,.56),
     desk:material(0xffffff,{map:maple,roughness:.48}),
@@ -240,16 +247,18 @@ export function loadModel(asset){
 }
 
 export async function loadParts(m){
-  const {scene}=await loadModel(campusAsset)
   m.parts=new Map()
   m.sashes=[]
-  for(const component of scene.children){
-    // The Blender file lays out the kit for inspection. Each mesh has a local mounting origin.
-    const surfaces=[]
-    component.traverse(o=>{
-      if(o.isMesh)surfaces.push([o.geometry,m[o.material.name]??o.material])
-    })
-    m.parts.set(component.name,surfaces)
+  for(const asset of [campusAsset,artsAsset]){
+    const {scene}=await loadModel(asset)
+    for(const component of scene.children){
+      // The Blender file lays out the kit for inspection. Each mesh has a local mounting origin.
+      const surfaces=[]
+      component.traverse(o=>{
+        if(o.isMesh)surfaces.push([o.geometry,m[o.material.name]??o.material])
+      })
+      m.parts.set(component.name,surfaces)
+    }
   }
 }
 

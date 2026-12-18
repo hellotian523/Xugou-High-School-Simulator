@@ -113,20 +113,8 @@ export function library(b,env){
   dome(b,84.989,16.883,14.638,3.252,true)
 }
 
-export function arts(b,env){
-  const {box,sign,m,cylinder}=b
-  flatBlock(b,env,104,-34.38,41.97,29.332,3,m.facade,0x3576b7)
-  box(104,6.439,-19.256,24.368,12.878,2.926,m.wallGlass)
-  for(let i=-6;i<=6;i++)box(104+1.75*i,6.44,-17.768,.074,12.88,.134,m.steel)
-  for(const d of [-1,1])for(let j=0;j<3;j++)cylinder(104+d*(9.397+j*1.988),6.176,-15.952,.39,12.352,m.facade)
-  box(104,12.72,-17.131,29.191,1.015,7.524,m.facade)
-  box(104,13.325,-17.131,29.87,.219,7.978,m.steel)
-  box(104,9.202,-17.644,11.967,2.537,.399,m.terracotta)
-  sign('艺 术 馆',104,9.222,-17.423,8.131,2.32,'#fff5e4','','STXingkai')
-  entry(b,104,-17.554,7.553)
-  env.block(104,-18.813,24.398,2.981)
-  for(const d of [-1,1])env.block(104+d*11.385,-15.95,4.769,.786)
-  for(let i=0;i<23;i++)box(84+i*1.818,11.917,-34.38,.086,.079,28.658,0x4889c7)
+export function eastGrounds(b,env){
+  const {box,m}=b
   for(const d of [-1,1]){
     box(104+11.349*d,.099,2.287,15.447,.199,17.416,m.masonry)
     box(104+11.349*d,.21,2.287,15.074,.037,17.114,m.lawn)
@@ -145,5 +133,5 @@ export function arts(b,env){
     if(x===141&&z>=-12&&z<=14)continue
     env.tree(x+rand()*4,z+rand()*6,8.5+rand()*5.1,true)
   }
-  for(const z of [-38,-15,33])lamp(b,env,70.486,z)
+  for(const z of [-44.8,-21.6,33])lamp(b,env,70.486,z)
 }
