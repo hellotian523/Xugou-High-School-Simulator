@@ -100,20 +100,11 @@ function makePupil(id,racing,seated=false){
       }
       return
     }
-    box(0,1.153,-.172,.325,.456,.196,bag,.068)
-    box(0,1.061,-.274,.273,.214,.078,bag,.038)
-    box(0,1.132,-.309,.245,.019,.007,0x162330)
-    box(.068,1.024,-.315,.061,.033,.009,0xcfb89c)
-    if(id===0){
-      box(0,1.246,-.272,.094,.06,.012,0xddb47a,.006)
-      for(const d of [-1,1]){
-        line([.03*d,1.241,-.28],[0,1.226,-.28],.004,.004,navy)
-        line([.032*d,1.258,-.28],[.03*d,1.241,-.28],.004,.004,navy)
-        line([d*.106,1.136,-.314],[d*.106,1.088,-.319],.005,.007,d===1?0xcb4b36:0x99a1b1)
-      }
-      line([-.061,1.377,-.206],[.061,1.377,-.206],.014,.014,bag)
-      line([-.159,.958,-.201],[-.159,1.16,-.201],.036,.036,0x516d7a,14)
-      line([-.159,1.16,-.201],[-.159,1.182,-.201],.034,.034,0x97a7b4)
+    if(id!==0){
+      box(0,1.153,-.172,.325,.456,.196,bag,.068)
+      box(0,1.061,-.274,.273,.214,.078,bag,.038)
+      box(0,1.132,-.309,.245,.019,.007,0x162330)
+      box(.068,1.024,-.315,.061,.033,.009,0xcfb89c)
     }
     for(let u of [-1,1]){
       line([u*.133,1.404,-.179],[u*.138,1.405,.068],.025,.022,bag)
@@ -249,6 +240,11 @@ function movingPart(o){
 export function walker(root,m){
   const rig=makePupil(0,false)
   const [body,head,left,leg,right,other]=rig.children
+  for(const [geometry,material] of m.parts.get('Satchel')){
+    const bag=new T.Mesh(geometry,material)
+    bag.position.y=.925;bag.receiveShadow=true
+    body.add(bag)
+  }
   const shade=new T.Mesh(new T.PlaneGeometry(1.256,.941),m.shade)
   shade.rotation.x=-PI/2
   rig.traverse(movingPart)

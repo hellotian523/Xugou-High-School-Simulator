@@ -4,13 +4,15 @@
 
 **[在线游玩](https://hellotian523.github.io/Xugou-High-School-Simulator/)**　·　[下载离线版](https://github.com/hellotian523/Xugou-High-School-Simulator/raw/refs/heads/main/index.html)　·　[Gitee 国内镜像](https://gitee.com/tian523/xugou-high-school-simulator)　·　[校园漫游](#校园漫游)　·　[操作指南](#操作指南)　·　[历史版本](https://github.com/hellotian523/Xugou-High-School-Simulator/tags)
 
-> 点击校门图片即可在线游玩，首次加载约 14 MB。推荐使用支持 WebGL 2 的 Chrome 或 Edge。网页版和本地离线版的存档相互独立。
+> 点击校门图片即可在线游玩，单文件约 15 MB。推荐使用支持 WebGL 2 的 Chrome 或 Edge。网页版和本地离线版的存档相互独立。
 >
 > 离线游玩只需保存一个 `index.html` 文件。若下载时出现一页代码，按 **Ctrl + S** 另存为 `index.html`，确认文件名末尾没有 `.txt`，双击打开即可。
 
 九月一日，早上 7 点 20 分。你站在西大街上，隔着马路看见校门上「徐沟中学」四个红字。穿过双钟塔下的通廊，一直走到国旗下。第三张分班榜上，有你的名字。
 
 《徐中时光》是一款以山西省太原市清徐县徐沟中学为原型的非官方校园模拟游戏。你可以跟着高一（6）班的课表度过开学前三天，也可以打开地图，走一遍记忆里的上学路。
+
+**V8 · 校园新貌**　按 **C** 切到第一人称，在门下抬头看[校名的立体红字](preview/lettering.png)，再绕到[校训石](preview/monument.png)旁看金属飘带。走进[高一（6）班](preview/homeroom.png)和[红楼二层教室](preview/class.png)，能看到课桌的书斗、弧形椅背和桌腿上的调节螺栓。
 
 ## 开学三天
 
@@ -44,13 +46,13 @@
 
 **触屏**　左下方拖动行走，右侧滑动转头，靠近人物或物品后点互动按钮。
 
-**存档**　进度自动保存在本机浏览器中。继续游戏时，尽量用原来的浏览器打开同一路径下的文件。换浏览器、移动文件或清理网站数据可能导致原进度无法读取。
+**存档**　进度自动保存在本机浏览器中。V8 沿用 V7 的存档。继续游戏时，请用原来的浏览器打开同一网址或同一路径下的文件。换浏览器、移动文件或清理网站数据可能导致原进度无法读取。
 
 ## 关于这座校园
 
 封面取自游戏中的南校门。门后带两座钟塔的是教师办公楼，大家熟悉的「红楼」是小操场北侧的金河中学教学楼。
 
-校园布局参考了 [2024 级新生报到图](https://www.sohu.com/a/803279307_121123761)和玩家反馈。红楼的围合外形、拱形采光顶、临操场的红墙和屋顶校名参考了[《美丽徐沟中学》中的航拍画面](https://www.bilibili.com/video/BV1tT4y1M73B/?t=147)。建筑尺寸按影像估算，室内格局和陈设为游玩设计。人物与故事均为虚构。
+校园布局和南校门参考了 [2024 级新生报到资料](https://www.sohu.com/a/803279307_121123761)和玩家反馈。双钟塔前的石座与金属雕塑参考了[校园照片](https://www.sohu.com/a/902370325_121430044)。红楼的围合外形、拱形采光顶、临操场的红墙和屋顶校名参考了[《美丽徐沟中学》中的航拍画面](https://www.bilibili.com/video/BV1tT4y1M73B/?t=147)。建筑尺寸按影像估算，室内格局和陈设为游玩设计。人物与故事均为虚构。
 
 ## 版本与开发
 
@@ -79,12 +81,21 @@ node test.cjs candidate.html
 </details>
 
 <details>
-<summary>金河中学红楼的 Blender 模型与导出</summary>
+<summary>校园与红楼的 Blender 源模型、导出和检查</summary>
 
-- [Blender 源模型](modeling/jinhe.blend)含主体结构、楼板、窗洞、门厅、楼梯、栏杆和拱形顶。游戏加载[导出的 GLB](modeling/jinhe.glb)，在 [jinhe.js](jinhe.js) 中应用材质与校名，在 [jinhe-interior.js](jinhe-interior.js) 中布置室内家具和碰撞范围。
+- [校园模型](modeling/campus.blend)包含南校门、伸缩门、校名与校训立体字、校训石、窗框、空调外机、两种路灯、花盆和植株、长椅、课桌椅和书包。游戏按名称读取[导出的部件](modeling/campus.glb)，以米为单位放到场景里。两栋教学楼的 192 套课桌椅共用网格。
+- [红楼模型](modeling/jinhe.blend)含主体结构、楼板、窗洞、门厅、楼梯、栏杆和拱形顶。游戏加载[导出的 GLB](modeling/jinhe.glb)，在 [jinhe.js](jinhe.js) 中应用材质与校名，在 [jinhe-interior.js](jinhe-interior.js) 中布置室内家具和碰撞范围。
 - 项目内的 [blender-skills](https://github.com/EL4CTEO/blender-skills/tree/164b01d081a3a45920402b527c0dddb4b02a3b14) 采用 MIT 许可，位置为 `.agents/skills`。本次选用 blender-core、blender-environment-kits 和 blender-asset-qa。许可见[项目副本](.agents/blender-skills-LICENSE.txt)。
-- 使用带有 bpy 5.3.1 的 Python 3.13 环境。执行 `python modeling/jinhe.py candidate-model` 将模型写入全新的目录，执行 `python modeling/check.py` 可核对当前 modeling 目录中的源文件和导出文件。纹理坐标按材质的实际铺贴尺寸重复使用，相接构件保留独立顶点和隐蔽面。另做光照贴图烘焙时需展开独立的 UV。
+- 只构建游戏无需安装 Blender。重建模型使用 Python 3.13 和 `bpy==5.3.1`，立体字使用 [Ma Shan Zheng](https://github.com/google/fonts/tree/main/ofl/mashanzheng)（[SIL OFL 1.1](https://github.com/google/fonts/blob/main/ofl/mashanzheng/OFL.txt)）。把字体下载到下列命令指定的位置。每次生成请使用新目录。
+
+```powershell
+python modeling/campus.py MaShanZheng-Regular.ttf candidate-model/campus
+python modeling/jinhe.py candidate-model/jinhe
+python modeling/check.py candidate-model/campus/campus.blend candidate-model/jinhe/jinhe.blend
+```
+
+运行 `python modeling/check.py` 可直接检查仓库内的两套源模型，再将对应的 GLB 导回空场景核对。纹理坐标按材质的实际铺贴尺寸重复使用，相接构件保留独立顶点和隐蔽面。另做光照贴图烘焙时需展开独立的 UV。
 
 </details>
 
-Three.js 和 [EZ Tree](assets/EZ-Tree-LICENSE.txt) 使用 MIT 许可。Poly Haven 天空与材质采用 CC0，Natural Earth 地理数据属于公有领域。详见[素材来源](https://github.com/hellotian523/Xugou-High-School-Simulator/blob/v4/README.md)。
+Three.js、[fflate](https://github.com/101arrowz/fflate/blob/v0.8.2/LICENSE) 和 [EZ Tree](assets/EZ-Tree-LICENSE.txt) 使用 MIT 许可。Poly Haven 天空与材质采用 CC0，Natural Earth 地理数据属于公有领域。详见[素材来源](https://github.com/hellotian523/Xugou-High-School-Simulator/blob/v4/README.md)。

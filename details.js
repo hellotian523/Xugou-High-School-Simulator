@@ -42,7 +42,7 @@ function cylinderPost({cylinder,m},x,z,h){
 }
 
 export function calligraphy(b,letter,x,y,z,w,h,frame=false){
-  const {sign,box,rod,m}=b
+  const {box,rod,m}=b
   if(frame){
     for(const d of [-1,1]){
       box(x+d*w*.39,y-h*.2,z-.18,.042,h*1.21,.047,m.steel)
@@ -50,13 +50,11 @@ export function calligraphy(b,letter,x,y,z,w,h,frame=false){
       rod([x+d*w*.39,y+h*.32,z-.19],[x+d*w*.38,y-h*.8,z-1.03],.026,m.steel)
     }
   }
-  sign(letter,x-.017,y-.025,z-.037,w,h,'#8c1313','','STXingkai')
-  const face=sign(letter,x,y,z,w,h,'#bb1621','','STXingkai')
-  face.castShadow=true
+  const glyph=b.part('Glyph'+letter.codePointAt(0),x,y,z-(frame?.164:.118))
+  glyph.scale.set(w*.84,h*.816,frame?1.4:1)
 }
 
-// Periodic window modules for blocks across the campus. Mullions, curtains and
-// recesses are baked into the albedo. Sills and columns project from the wall.
+// Keep curtains on a repeating glass strip, aligned with the aluminium casements.
 export function facadeKit(m){
   const rng=seeded(981),cache=new Map()
   function ribbon(style){
@@ -106,39 +104,30 @@ export function facadeKit(m){
     const uv=plane.geometry.attributes.uv
     const offset=Math.floor(rng()*6)/6
     for(let i=0;i<uv.count;i++)uv.setX(i,offset+uv.getX(i)*count/6)
+    const pitch=width/count
+    for(let i=0;i<count;i++)
+      b.part('Sash',x+(i+.5-count/2)*pitch,y,z).scale.set(pitch/3.4,height/2.1,1)
     return plane
   }
 }
 
 export function bench(b,x,z,yaw=0,y=0){
-  const {box,m,group,shade}=b
-  group(x,y,z,yaw,()=>{
-    for(let i=0;i<5;i++)box(0,.466,.11*i-.22,2.02,.062,.095,m.wood,.012)
-    for(let i=0;i<3;i++)box(0,.642+.128*i,-.24-i*.02,2.02,.105,.047,m.wood,.011)
-    for(const d of [-1,1]){
-      box(d*.795,.22,.01,.075,.44,.47,m.black)
-      box(d*.795,.66,-.237,.049,.59,.045,m.black).rotation.x=-.14
-    }
-    shade(0,0,3.1,1.54,.028)
-  })
+  b.part('Bench',x,y,z,yaw)
+  b.group(x,y,z,yaw,()=>b.shade(0,0,3.1,1.54,.028))
+}
+
+export function planter(b,x,z,bloom=false,y=.018,size=1){
+  const angle=7.153*x+3.143*z
+  b.group(x,y,z,angle,()=>{
+    b.part('Pot',0,0,0)
+    b.part('Foliage',0,.362,0).scale.y=1.08+.16*Math.sin(angle)
+    if(bloom)b.part('Flowers',0,.362,0,angle*.76).scale.y=.99+.12*Math.cos(angle)
+    b.shade(0,0,1.18,1.18,.004)
+  }).scale.setScalar(size)
 }
 
 export function lamp(b,env,x,z,formal=false){
-  const {m,cylinder,rod,ball}=b
+  b.part(formal?'GlobeCluster':'TwinLamp',x,0,z)
+  b.shade(x,z,1.32,1.32,.024)
   const h=formal?8.33:5.12
-  const finish=formal?m.gold:m.steel
-  cylinder(x,h/2,z,formal?.139:.092,h,formal?m.trim:m.steel,formal?.1:.058,12)
-  cylinder(x,.43,z,formal?.265:.16,.86,m.granite,formal?.21:.124,12)
-  cylinder(x,h-.4,z,.152,.44,finish,.155,12)
-  const n=formal?6:2
-  for(let i=0;i<n;i++){
-    const a=i*2*PI/n,dx=Math.cos(a)*(formal?.91:.77),dz=Math.sin(a)*(formal?.91:.77)
-    const X=x+dx,Z=z+dz
-    rod([x,h-.45,z],[x+dx*.73,h+.24,z+dz*.73],.044,finish)
-    rod([x+dx*.73,h+.24,z+dz*.73],[X,h+.27,Z],.04,finish)
-    cylinder(X,h+.23,Z,.12,.14,finish,.154,12)
-    ball(X,h+.485,Z,formal?.25:.187,m.light,12).scale.y=formal?1.4:.87
-  }
-  if(formal)ball(x,h+.25,z,.26,m.light)
-  env.lamps.push([x,h+.48,z])
 }

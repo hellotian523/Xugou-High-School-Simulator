@@ -2,6 +2,9 @@ import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {HDRLoader} from 'three/addons/loaders/HDRLoader.js'
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
+import {gunzipSync} from 'three/addons/libs/fflate.module.js'
+import campusAsset from './modeling/campus.glb'
 import skyDay from './assets/kloofendal_48d_partly_cloudy_puresky_hdri.hdr'
 import skySunset from './assets/qwantani_dusk_2_puresky_hdri.hdr'
 import stone from './assets/square_concrete_pavers_Diffuse.jpg'
@@ -74,6 +77,7 @@ export function surfaces(t){
       c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+40,y+random()*3,x+random()*280,y+.5);c.stroke()
     }
   })
+  maple.wrapS=maple.wrapT=T.RepeatWrapping
   const terrazzo=drawn(512,512,(c,w,h)=>{
     c.fillStyle='#c4c3b9';c.fillRect(0,0,w,h)
     for(let i=0;i<38000;i++){
@@ -106,6 +110,14 @@ export function surfaces(t){
   const sandstone=panel(0xeee6d6,3,4,3.2,'#ada79e')
   const metalPanel=panel(0x84989a,3,4,3.9,'#777c7d',.36)
   const wallGlass=material(0x192f40,{metalness:.47,roughness:.13,envMap:t.day})
+  const paving=drawn(1024,1024,(c,w,h)=>{
+    c.filter='grayscale(82%)'
+    c.drawImage(t.stone.image,0,0,w,h)
+    c.filter='none'
+    c.fillStyle='#cac8bf52';c.fillRect(0,0,w,h)
+  })
+  paving.wrapS=paving.wrapT=T.RepeatWrapping
+  paving.anisotropy=8
   const roadSurface=drawn(1024,1024,(c,w,h)=>{
     c.fillStyle='#a4a3a1';c.fillRect(0,0,w,h)
     for(let k=0;k<110;k++){
@@ -147,13 +159,59 @@ export function surfaces(t){
     pane.userData.brightness=[0,1.46,0,.89][i]
     return pane
   })
+  const grain=drawn(512,512,(c,w,h)=>{
+    c.fillStyle='#eeeae3';c.fillRect(0,0,w,h)
+    for(let i=0;i<44000;i++){
+      c.fillStyle=random()<.46?'#634d3524':'#fffefd88'
+      c.fillRect(random()*w,random()*h,1+random()*1.8,1+random()*1.1)
+    }
+  })
+  grain.wrapS=grain.wrapT=T.RepeatWrapping
+  const strata=drawn(768,768,(c,w,h)=>{
+    const surface=c.createImageData(w,h)
+    const noise=Float32Array.from({length:256*256},()=>random()-.5)
+    function field(x,y,n,m){
+      const u=x*n,v=y*m,i=Math.floor(u),j=Math.floor(v)
+      const a=i%n,b=(i+1)%n,r=(j+m)%m*256,s=(j+1+m)%m*256
+      return (1-v+j)*((1-u+i)*noise[r+a]+(u-i)*noise[r+b])+
+             (v-j)*((1-u+i)*noise[s+a]+(u-i)*noise[s+b])
+    }
+    const pixel=surface.data
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      const u=x/w,v=y/h,i=4*(x+y*w)
+      const cloud=field(u,v,7,4),chip=field(u,v,106,84)
+      const t=v+.129*cloud+.047*field(u,v,28,10)+.009*chip+.002*random()
+      const vein=field(u,t,11,136),crust=field(u,t,40,216)
+      const l=198+24*cloud+51*vein+44*crust+33*chip+29*(random()-.5)-
+        Math.max(0,vein-.18)*147
+      pixel[i]=l+8;pixel[i+1]=l+6;pixel[i+2]=l+3;pixel[i+3]=255
+    }
+    c.putImageData(surface,0,0)
+  })
+  strata.wrapS=strata.wrapT=T.RepeatWrapping
+  const weave=drawn(128,128,(c,w,h)=>{
+    c.fillStyle='#d7d8e0';c.fillRect(0,0,w,h)
+    for(let i=0;i<w;i+=2)for(let j=0;j<h;j+=2){
+      c.fillStyle=random()>.5?'#abb5be':'#ffffff'
+      c.fillRect(i,j+(i/2)%2,1,2)
+    }
+  })
+  weave.wrapS=weave.wrapT=T.RepeatWrapping
   return {
     panes,facade,terracotta,sandstone,metalPanel,wallGlass,asphalt,
+    limestone:painted(0xf4eee7,grain,1.76,{bumpMap:grain,bumpScale:.012,roughness:.53}),
+    strata:material(0xf4f5f7,{map:strata,bumpMap:strata,bumpScale:.044,roughness:.87}),
+    patina:material(0x47463f,{metalness:.61,roughness:.48,roughnessMap:grain}),
+    slats:material(0xffe2b5,{map:t.oak,roughness:.48}),
+    canvas:material(0x465f82,{map:weave,bumpMap:weave,bumpScale:.001,roughness:.88}),
+    denim:material(0x59799c,{map:weave,bumpMap:weave,bumpScale:.001,roughness:.82}),
+    clayPot:painted(0xbb6548,t.plaster,1,{bumpMap:t.plaster,bumpScale:.014,roughness:.78}),
+    soil:painted(0x694f36,t.bark,.56),
     desk:material(0xffffff,{map:maple,roughness:.48}),
     tile:painted(0xffffff,terrazzo,2.47,{roughness:.45}),
     plaster:painted(0xf8f5ee,t.plaster,3),
     cream:painted(0xfff5e1,t.plaster,3),
-    stone:painted(0xd7e5f2,t.stone,21,{normalMap:t.stoneN,normalScale:new T.Vector2(.25,.25),roughnessMap:t.stoneA,roughness:.91,aoMap:t.stoneA,aoMapIntensity:.45}),
+    stone:painted(0xe1e4e3,paving,21,{normalMap:t.stoneN,normalScale:new T.Vector2(.2,.2),roughnessMap:t.stoneA,roughness:.88,aoMap:t.stoneA,aoMapIntensity:.32}),
     brick:painted(0xe4a79c,t.brick,3.1,{normalMap:t.brickN}),
     masonry:painted(0x918984,t.plaster,2.5),
     wood:painted(0xd69d6e,t.oak,1.9),
@@ -175,9 +233,30 @@ export function surfaces(t){
   }
 }
 
+export function loadModel(asset){
+  // The offline bundle packs each GLB. Scene checks can also load the original export.
+  const data=asset[0]===31&&asset[1]===139?gunzipSync(asset):asset
+  return new GLTFLoader().parseAsync(data.buffer,'')
+}
+
+export async function loadParts(m){
+  const {scene}=await loadModel(campusAsset)
+  m.parts=new Map()
+  m.sashes=[]
+  for(const component of scene.children){
+    // The Blender file lays out the kit for inspection. Each mesh has a local mounting origin.
+    const surfaces=[]
+    component.traverse(o=>{
+      if(o.isMesh)surfaces.push([o.geometry,m[o.material.name]??o.material])
+    })
+    m.parts.set(component.name,surfaces)
+  }
+}
+
 // Geometry dimensions are in metres. Static details share buffers by material and district.
 export function workshop(root,materials){
   const groups=new Map(),colors=new Map(),signs=new Map()
+  const instances=new Map()
   let parent=root
   function mat(value){
     if(value.isMaterial)return value
@@ -203,6 +282,16 @@ export function workshop(root,materials){
     build(parent)
     const result=parent;parent=old
     return result
+  }
+  function part(name,x,y,z,yaw=0){
+    return group(x,y,z,yaw,()=>{
+      for(const [geometry,material] of materials.parts.get(name)){
+        const mesh=put(geometry,material,0,0,0)
+        mesh.name=name
+        if(!instances.has(geometry))instances.set(geometry,[])
+        instances.get(geometry).push(mesh)
+      }
+    })
   }
   function box(x,y,z,w,h,d,m,bevel=0){
     const geom=bevel?new RoundedBoxGeometry(w,h,d,1,bevel):new T.BoxGeometry(w,h,d)
@@ -258,6 +347,29 @@ export function workshop(root,materials){
   }
   function bake(){
     root.updateMatrixWorld(true)
+    for(const [geometry,list] of instances){
+      const first=list[0]
+      if(list.length===1){
+        // The material merge below mutates its inputs. Keep the source reusable in other districts.
+        first.geometry=geometry.clone()
+        continue
+      }
+      const batch=new T.InstancedMesh(geometry,first.material,list.length)
+      batch.name=first.name
+      batch.castShadow=first.castShadow;batch.receiveShadow=true
+      list.forEach((mesh,i)=>{
+        batch.setMatrixAt(i,mesh.matrixWorld)
+        const mount=mesh.parent
+        mesh.removeFromParent()
+        if(!mount.children.length)mount.removeFromParent()
+      })
+      if(first.name==='Sash'){
+        batch.computeBoundingSphere()
+        materials.sashes.push({batch,frames:list.map(mesh=>mesh.matrixWorld)})
+      }
+      root.add(batch)
+    }
+    instances.clear()
     root.traverse(o=>{
       if(!o.isMesh||o.isInstancedMesh||o.userData.mobile)return
       const k=o.material.id+'-'+o.castShadow
@@ -281,5 +393,5 @@ export function workshop(root,materials){
     }
     groups.clear()
   }
-  return {root,m:materials,mat,group,box,cylinder,ball,rod,plane,shade,sign,put,bake}
+  return {root,m:materials,mat,group,part,box,cylinder,ball,rod,plane,shade,sign,put,bake}
 }

@@ -23,12 +23,15 @@ async function check(){
   const tex=new Proxy({},{get:()=>new T.Texture()})
   const materials=surfaces(tex)
   const env=await makeWorld(group,materials,async()=>{},false)
+  assert(materials.sashes.length>0)
+  const enamel=materials.parts.get('Glyph'+'徐'.codePointAt(0))[0][1].color
+  assert(enamel.r>4*Math.max(enamel.g,enamel.b),'enamel must export red')
   let triangles=0,meshes=0
   group.traverse(object=>{
     if(!object.isMesh)return
     const g=object.geometry
     meshes++
-    triangles+=(g.index||g.attributes.position).count/3
+    triangles+=(g.index||g.attributes.position).count/3*(object.isInstancedMesh?object.count:1)
     g.computeBoundingBox()
     assert(g.boundingBox.min.toArray().every(Number.isFinite),'invalid mesh')
   })
@@ -38,8 +41,9 @@ async function check(){
   assert.equal(cameraReach(wall,0,0,0,-3),1)
   assert(Math.abs(cameraReach(wall,0,0,0,3)-.793/3)<1e-6)
   const player=new T.Group()
-  const walkPlayer=exportsForTest.exports.walker(player,surfaces(tex))
+  const walkPlayer=exportsForTest.exports.walker(player,materials)
   const rig=player.children[0],feet=[3,5].map(i=>rig.children[i].children[0])
+  assert.equal(rig.children[0].children.length,materials.parts.get('Satchel').length)
   for(let frame=0;frame<120;frame++){
     const z=7-frame*.055
     walkPlayer({x:0,z,yaw:0,pitch:0,time:frame/60},true)
@@ -54,12 +58,31 @@ async function check(){
   const {inRoom,outside,floorAt}=exportsForTest.exports
   let indoorRoutes=0
   for(const key of Object.keys(rooms)){
-    const room=rooms[key],{solids,seated,root,floors}=constructRoom(new T.Group(),key,surfaces(tex))
+    const room=rooms[key],{solids,seated,root,floors}=constructRoom(new T.Group(),key,materials)
     assert(env.shells[key].parent===group)
     const targets=Object.values(room.spots)
     const [,ex,ez]=room.views.entry
     const school=key==='school'
     if(school)assert.equal(seated.length,13)
+    if(school||key==='jinhe'){
+      for(let level=0;level<(school?1:4);level++){
+        const set=school?root:root.getObjectByName('Homeroom'+level)
+        for(const name of ['Chair','Desk']){
+          const parts=set.getObjectsByProperty('name',name)
+          assert.equal(parts.length,materials.parts.get(name).length)
+          const bounds=new T.Box3()
+          for(const part of parts){
+            assert.equal(part.count,school?48:36,name+' count on floor '+level)
+            part.computeBoundingBox()
+            bounds.union(part.boundingBox)
+          }
+          const floor=school?wing.floor:0
+          assert(Math.abs(bounds.min.y-floor)<.005,name+' feet')
+          assert(Math.abs(bounds.max.y-floor-(name==='Desk'?.792:.887))<.005,name+' height')
+          if(!school)assert.equal(set.position.y,level*jinheHeight)
+        }
+      }
+    }
     assert(Math.abs(floorAt(key,ex,ez)-(school?0:.13))<1e-5,key+' start floor')
     const [mx,mz]=school?[wing.x+ez,wing.z-ex]:[ex+room.site[0],ez+room.site[2]]
     assert(Math.hypot(mx-spots[key].x,mz-spots[key].z)<3.5,key+' door alignment')
@@ -132,6 +155,14 @@ async function check(){
     if([0x922039,0x3e82a8].includes(o.material.color?.getHex()))stands.push(o)
   })
   const ray=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0))
+  const gateMats=new Set(['Gate','Concertina'].flatMap(key=>materials.parts.get(key).map(([,m])=>m)))
+  const gate=[]
+  group.traverse(mesh=>{if(mesh.isMesh&&gateMats.has(mesh.material))gate.push(mesh)})
+  for(const x of [-3,0,3])for(const z of [200.58,201.46]){
+    ray.ray.origin.set(x,9,z)
+    const hits=ray.intersectObjects(gate,false).filter(h=>h.point.y>.1)
+    assert(hits.some(o=>o.point.y>6.8)&&hits.every(o=>o.point.y>5),'gate clearance at '+x)
+  }
   for(const d of [-1,1]){
     const x=field.x+d*51.6
     ray.ray.origin.set(x,10,field.z)

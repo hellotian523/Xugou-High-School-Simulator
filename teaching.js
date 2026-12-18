@@ -92,9 +92,7 @@ function block(b,env,x,z,width,labs,middle){
         }
         for(const l of [-1,1])for(let f=0;f<4;f++){
           if(!middle&&side<0)continue
-          const X=width*.368*l
-          box(X,f*3.72+1.157,.417,.894,.541,.502,m.plaster)
-          for(let i=0;i<4;i++)box(X,f*3.72+1.02+i*.094,.68,.78,.037,.036,m.steel)
+          b.part('Condenser',bay*5.5*l,f*3.72+1.157,.371)
         }
       })
       group(side*(width*.5+.044),0,0,side*PI/2,()=>{

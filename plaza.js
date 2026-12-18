@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {drawn,seeded} from './model.js'
 import {plaza,spots,groundHeight} from './campus.js'
-import {bench,lamp} from './details.js'
+import {bench,lamp,planter} from './details.js'
 
 const {PI,sin,cos}=Math
 export function flagMap(){
@@ -35,9 +35,7 @@ function standard(b,env){
     rod([.144,1.76,z+d*.03],[.105,19.11,z+d*.013],.008,m.trim)
     for(let j=0;j<3;j++){
       const x=d*(.96+j*.66)
-      cylinder(x,.865,z+1.012,.194,.492,0x893e22,.28)
-      const shrub=ball(x,1.28,z+1.012,.384,0x456629,13)
-      shrub.scale.y=.83
+      planter(b,x,z+.864,true,.625,1.07)
     }
   }
   env.block(0,z,6.99,4.23)
@@ -238,7 +236,8 @@ export function square(b,env){
       const geom=new T.CylinderGeometry(x,x,riser+.011,256,1,true)
       geom.scale(-1,1,1)
       put(geom,m.granite,0,y-riser/2,0)
-      ground(x,x+width+.012,m.tile,y)
+      // Share the outer edge with the 256-segment opening in the paving.
+      ground(x,x+width,m.tile,y)
       ground(x,x+.074,m.masonry,y+.005)
     }
     northSculpture(b,env)

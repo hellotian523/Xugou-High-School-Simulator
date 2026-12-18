@@ -34,7 +34,7 @@ async function test() {
     const shot=async name=>{
       if(!captures)return
       await page.waitForTimeout(220)
-      await page.screenshot({path:path.join(captures,'v7-'+name+'.png')})
+      await page.screenshot({path:path.join(captures,'v8-'+name+'.png')})
     }
     const click=selector=>page.locator(selector).first().click()
     const choose=label=>page.locator('#contents button').filter({hasText:label}).first().click()
@@ -387,7 +387,7 @@ async function test() {
       mobile.on('pageerror',e=>issues.push(e.message))
       await mobile.goto(pathToFileURL(target).href)
       await mobile.locator('#loading').waitFor({state:'detached',timeout:58000})
-      if(captures)await mobile.screenshot({path:path.join(captures,'v7-mobile-gate.png')})
+      if(captures)await mobile.screenshot({path:path.join(captures,'v8-mobile-gate.png')})
       const session=await mobile.context().newCDPSession(mobile)
       const touch=(type,x,y)=>session.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]})
       await touch('touchStart',90,640);await touch('touchMove',90,565)
@@ -402,7 +402,7 @@ async function test() {
       await mobile.locator('#sound').tap()
       await mobile.waitForFunction(key=>!JSON.parse(localStorage.getItem(key)).sound,storageKey)
       await mobile.locator('#vista').tap()
-      if(captures)await mobile.screenshot({path:path.join(captures,'v7-mobile-flight.png')})
+      if(captures)await mobile.screenshot({path:path.join(captures,'v8-mobile-flight.png')})
       await mobile.locator('#nearer').tap()
       await mobile.locator('#orient').tap()
       await mobile.locator('#exitView').tap()

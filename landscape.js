@@ -168,6 +168,17 @@ export function landscape(b,env,compact){
     if(Math.hypot(x-lastX,z-lastZ)<13&&air===aerial)return
     lastX=x;lastZ=z;air=aerial
     const lod=compact?38:76
+    // Distant glass already carries the same frame pattern in the facade texture.
+    for(const {batch,frames} of m.sashes){
+      let count=0
+      if(!air)for(const frame of frames){
+        const e=frame.elements
+        if((e[12]-x)**2+(e[14]-z)**2<lod*lod)batch.setMatrixAt(count++,frame)
+      }
+      batch.visible=count>0
+      batch.count=count
+      batch.instanceMatrix.needsUpdate=true
+    }
     for(const {items,full,far} of batches){
       let fine=0,distant=0
       for(const tree of items){

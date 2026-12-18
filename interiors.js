@@ -29,19 +29,8 @@ export function constructRoom(scene,key,m){
     }
     box(x,h-.144,z,w-.109,.168,d-.105,0x7c8785)
     box(x,h-.139,z+d*.5-.051,w-.147,.119,.009,0x263637)
-    if(h<.9)box(x,.22,z-d*.5+.066,w-.1,.042,.05,metal)
     shade(x,z,w+1,d+1)
     block(x,z,w,d)
-  }
-  function chair(x,z){
-    box(x,.45,z,.407,.058,.373,m.desk,.019)
-    for(const a of [-1,1]){
-      box(x+.16*a,.225,z-.16,.032,.45,.032,metal)
-      box(x+.16*a,.44,z+.16,.032,.88,.032,metal)
-    }
-    box(x,.79,z+.16,.41,.192,.05,m.desk,.016)
-    for(const d of [-1,1])ball(x+d*.155,.815,z+.187,.009,metal,8)
-    block(x,z,.44,.43)
   }
   function stationery(x,z,y=.84){
     for(let j=0,n=1+Math.floor(rand()*4);j<n;j++){
@@ -110,9 +99,13 @@ export function constructRoom(scene,key,m){
     const occupied=[[0,3],[1,2],[0,4],[2],[1],[0,3],[2,4],[1]]
     for(const [col,x] of [-3.39,-2.692,-1.55,-.852,.852,1.55,2.692,3.39].entries())for(let row=0;row<6;row++){
       const z=-1.273+row*.947
-      desk(x,z,.664,.448,.761)
+      b.part('Desk',x,0,z)
+      shade(x,z,1.52,1.15)
+      block(x,z,.664,.448)
       const chairX=x+.028*(rand()-.5)
-      chair(chairX,z+.437)
+      b.part('Chair',chairX,0,z+.437)
+      shade(chairX,z+.437,.93,.8)
+      block(chairX,z+.437,.44,.43)
       if(occupied[col].includes(row))seated.push([chairX,z+.437])
       if(rand()<.86)stationery(x-.212,z,.803)
       if(rand()<.393){

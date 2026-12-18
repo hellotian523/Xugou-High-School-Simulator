@@ -1,18 +1,18 @@
 import * as T from 'three'
-import {drawn,vec,seeded} from './model.js'
-import {glazing,calligraphy,lamp,entry} from './details.js'
+import {drawn} from './model.js'
+import {glazing,calligraphy,lamp,entry,planter} from './details.js'
 
 const {PI,sin,cos}=Math
 
 function badge(){
   const map=drawn(512,512,(c,w,h)=>{
     c.translate(w/2,h/2)
-    c.fillStyle='#dedfd5';c.strokeStyle='#234979'
+    c.fillStyle='#205192';c.strokeStyle='#c7d5ed'
     c.beginPath();c.arc(0,0,244,0,PI*2);c.fill()
     for(const [r,weight] of [[242,11],[221,5],[155,6]]){
       c.beginPath();c.lineWidth=weight;c.arc(0,0,r,0,PI*2);c.stroke()
     }
-    c.fillStyle='#244d7e';c.textAlign='center';c.textBaseline='middle'
+    c.fillStyle='#dee7f6';c.textAlign='center';c.textBaseline='middle'
     c.font='bold 50px STXingkai,KaiTi'
     for(let i=0;i<4;i++){
       c.save();c.rotate((i-1.5)*.529);c.fillText('徐沟中学'[i],0,-189);c.restore()
@@ -130,110 +130,26 @@ function mainWing(b,d,env){
 
 // Layered limestone. A rounded superellipse gives the face enough flat area
 // for the inscription while the strata carry through to the sides.
-function limestone(){
-  const g=new T.PlaneGeometry(1,1,288,126)
-  const p=g.attributes.position,uv=g.attributes.uv
-  const colors=[],rnd=seeded(189)
-  const pow=t=>Math.sign(t)*Math.pow(Math.abs(t),.41)
-  for(let i=0;i<p.count;i++){
-    const a=(uv.getX(i)-.5)*2*PI,t=uv.getY(i)
-    const w=1-.185*t**1.4-.073*Math.max(0,t-.88)*8
-    const x=2.583*w*pow(sin(a))
-    const layer=98*t+2.153*sin(x*3.2+t*2.83)+2.12*sin(x*5.6+t*7)+1.016*sin(x*8.94-t*3.21)+
-      1.155*sin(x*2.44-t*19.32)+.492*sin(x*24.76+t*2.35)+rnd()*.671
-    const crack=.42*sin(layer)+.26*sin(layer*1.95)+.27*sin(layer*.45)+.382*(rnd()-.5)
-    const r=.054*crack+.02*sin(x*11.4+t*7)+.019*rnd()+.027*sin(x*4.383-t*6.3)
-    const cap=t>.944?Math.sqrt((1-t)/.056):1
-    const y=2.013*t+.084*sin(3.77*x+t*1.9)*t+.041*sin(8.03*x)*t+.039*sin(x*12.8-1.2)*t+.013*rnd()
-    p.setXYZ(i,cap*(x+r*sin(a)),y,cap*(.934*w*pow(cos(a))+r*cos(a)))
-    const lum=.392+.196*crack+.191*rnd()
-    colors.push(lum,lum*.968,lum*.926)
-  }
-  g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
-  g.computeVertexNormals()
-  return g
-}
-function metalRibbon(){
-  const c=new T.CatmullRomCurve3([
-    [-.33,1.89,.25],[-1.16,2.37,.17],[-1.65,3.05,.07],[-1.26,3.59,-.07],
-    [-.76,3.72,-.16],[-.227,3.32,-.23],[.32,2.36,-.19],[.82,2.19,-.11],
-    [1.38,2.52,-.025],[1.61,3.18,.19],[1.36,3.246,.28],[.73,2.743,.31],
-    [.08,2.175,.27]
-  ].map(a=>vec(...a)),true)
-  const frames=c.computeFrenetFrames(160,true)
-  const positions=[],indices=[]
-  for(let j=0;j<=160;j++){
-    const t=j/160,p=c.getPointAt(t)
-    const n=frames.normals[j].clone().applyAxisAngle(frames.tangents[j],t*PI*2+.57)
-    const v=vec().crossVectors(n,frames.tangents[j])
-    for(const [a,d] of [[1,1],[-1,1],[-1,-1],[1,-1]])
-      positions.push(...p.clone().addScaledVector(n,a*.207).addScaledVector(v,d*.115).toArray())
-    for(let k=0;k<4&&j<160;k++){
-      const a=4*j+k,b=4*j+(k+1)%4
-      indices.push(a,b,b+4,a,b+4,a+4)
-    }
-  }
-  const g=new T.BufferGeometry()
-  g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.setIndex(indices)
-  const flat=g.toNonIndexed();flat.computeVertexNormals()
-  return flat
-}
-function planter(b,x,z,flowers=false){
-  const {m,group,cylinder,rod,put,ball,shade}=b
-  const rnd=seeded(Math.round(x*151+z*17))
-  group(x,0,z,0,()=>{
-    const pot=flowers?0x975134:m.granite
-    cylinder(0,.173,0,.179,.346,pot,.244)
-    cylinder(0,.332,0,.25,.072,pot,.251)
-    cylinder(0,.373,0,.22,.017,0x563c27)
-    shade(0,0,1.23,1.1)
-    if(flowers){
-      for(let i=0;i<12;i++){
-        const a=i*2.39,h=.76+rnd()*1.36
-        const p=[.547*cos(a),h,.391*sin(a)]
-        rod([0,.35,0],p,.016,m.bark,.009,5)
-        for(let j=0;j<9;j++){
-          const xyz=[p[0]+rnd()*.43-.195,h+rnd()*.35-.16,p[2]+rnd()*.332-.16]
-          rod(p,xyz,.009,m.bark,.004,4)
-          ball(...xyz,.035+rnd()*.029,[0xe77a83,0xc22854,0xef8593,0x862943,0x3e6a25][j%5],6)
-        }
-      }
-    }else{
-      cylinder(0,.581,0,.116,.49,m.bark,.176,10)
-      for(let j=0;j<21;j++){
-        const a=j*2.4,L=.29+.42*rnd(),rise=.37+rnd()*.43
-        const geom=new T.PlaneGeometry(.21,1,2,6)
-        const pos=geom.attributes.position,uv=geom.attributes.uv
-        for(let k=0;k<pos.count;k++){
-          const v=uv.getY(k),u=uv.getX(k)-.5
-          const r=L*v,side=.21*u*sin(PI*v)**.7
-          pos.setXYZ(k,cos(a)*r-sin(a)*side,.704+rise*(1.7*v-1.42*v*v)-.14*Math.abs(u),sin(a)*r+cos(a)*side)
-        }
-        geom.computeVertexNormals()
-        const leaf=put(geom,[0x20481b,0x426221,0x4e742e,0x234422][j%4],0,0,0)
-        leaf.material.side=T.DoubleSide
-      }
-    }
-  })
-}
 export function monument(b,env){
-  const {m,box,group,sign,ball,shade,put}=b
+  const {m,box,group,ball,shade}=b
   const z=184.48
   group(0,0,z,0,()=>{
     box(0,.104,0,5.68,.208,2.24,m.granite,.033)
     box(0,.21,0,5.49,.062,2.13,m.masonry,.019)
     shade(0,0,9.1,4.55,.025)
-    const stone=new T.MeshStandardMaterial({vertexColors:true,roughness:.89,side:T.DoubleSide})
-    put(limestone(),stone,0,.231,0)
-    put(metalRibbon(),new T.MeshStandardMaterial({color:0x292724,metalness:.66,roughness:.39,side:T.DoubleSide}),0,.16,0)
-    sign('厚德笃志  博学敏思',0,1.391,.947,4.03,.538,'#803037','','STXingkai')
+    b.part('Monument',0,.231,0)
+    for(const [i,char] of [...'厚德笃志博学敏思'].entries()){
+      const x=(i-3.5)*.438+(i<4?-.117:.117)
+      b.part('Glyph'+char.codePointAt(0),x,1.391,.856).scale.set(.348,.353,.42)
+    }
   })
   env.block(0,z,5.71,2.26)
   for(const d of [-1,1]){
-    planter(b,d*3.445,z,true)
+    planter(b,d*3.445,z,true,.018,1.3)
     for(let i=0;i<8;i++){
       const x=d*(4.051+1.969*i)
-      ball(x,.258,z+1.264,.243,m.tile,20)
+      ball(x,.264,z+1.264,.243,m.limestone,24)
+      b.cylinder(x,.04,z+1.264,.13,.061,m.granite)
       shade(x,z+1.264,.976,.79,.021)
       env.block(x,z+1.264,.382,.382)
     }
@@ -353,6 +269,7 @@ export function office(b,env){
     box(0,23.367,-3.412,23.056,.146,14.04,m.steel)
     box(0,23.444,-3.412,23.124,.086,14.157,m.trim)
     for(let i=-11;i<=11;i++)box(i,22.95,-3.4,.063,.164,13.76,m.steel)
+    cylinder(0,19.527,1.197,1.397,.243,m.steel,1.397,64).rotation.x=PI/2
     plane(0,19.527,1.336,2.86,2.86,badge())
     // Fine silhouette of the rooftop mast, visible just to the right of the crest.
     for(let i=0;i<3;i++){

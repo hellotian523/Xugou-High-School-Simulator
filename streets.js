@@ -141,7 +141,7 @@ function parterres(b,env){
     }
     for(let i=0;i<(right?4:2);i++){
       const x=right&&i===2?67.2:(26+i*23.8)*d
-      bench(b,x,171.35)
+      bench(b,x,171.35,0,.073)
       env.block(x,171.35,2.137,.612)
       lamp(b,env,x+1.697*d,179.276)
     }

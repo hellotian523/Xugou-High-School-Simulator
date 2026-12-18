@@ -73,6 +73,7 @@ export async function createCampus(canvas,progress,quality=true){
   function roomFor(key){
     if(!interiors[key]){
       const inside=constructRoom(scene,key,materials)
+      if(key==='jinhe')inside.desks=inside.floors.map((_,i)=>inside.root.getObjectByName('Homeroom'+i))
       inside.root.visible=false
       const students=new T.Group()
       inside.root.add(students)
@@ -234,6 +235,7 @@ export async function createCampus(canvas,progress,quality=true){
       const redHall=roomFor('jinhe').root,show=atDoor||room==='jinhe'
       if(redHall.visible!==show)renderer.shadowMap.needsUpdate=true
       redHall.visible=show
+      if(show)interiors.jinhe.desks.forEach((set,i)=>{set.visible=room!=='jinhe'||i===level})
       env.shells.jinhe.visible=!show
     }
     if(Math.abs(x-anchorX)>13||Math.abs(z-anchorZ)>16){

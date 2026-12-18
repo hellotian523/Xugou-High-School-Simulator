@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {jinheHeight,westRooms} from './campus.js'
-import {seeded,drawn} from './model.js'
+import {seeded,drawn,workshop} from './model.js'
 import {flagMap} from './plaza.js'
 
 const {PI}=Math
@@ -175,21 +175,11 @@ export function jinheInterior(b,{desk,chair,book,lamp,glass},seated){
   function homeroom(){
     classroomFront(9.6,(level+1)+'01  教室')
     blackboard()
+    const furniture=workshop(new T.Group(),m)
     for(let i=0;i<6;i++)for(let col=0;col<6;col++){
       const x=7.565+i*.941,z=13.216+Math.floor(col/2)*2.123+col%2*.691
-      const c=metal
-      box(x,.763,z,.454,.046,.665,m.desk)
-      box(x,.633,z,.402,.184,.622,0x809491)
-      box(x+.204,.639,z,.019,.136,.552,0x384949)
-      for(const d of [-1,1]){
-        box(x,.292,z+d*.279,.045,.56,.051,c)
-        box(x,.047,z+d*.279,.404,.049,.051,c)
-        box(x+.478,.231,z+d*.173,.043,.428,.034,c)
-        box(x+.483,.044,z+d*.173,.331,.043,.042,c)
-        box(x+.626,.597,z+d*.173,.036,.448,.036,c)
-      }
-      box(x+.47,.447,z,.383,.036,.401,m.desk)
-      box(x+.614,.773,z,.047,.167,.411,m.desk)
+      furniture.part('Desk',x,0,z,PI/2)
+      furniture.part('Chair',x+.47,0,z,PI/2)
       shade(x+.224,z,1.58,1.035)
       if(random()<.76){
         const n=random()<.24?4:1
@@ -198,6 +188,10 @@ export function jinheInterior(b,{desk,chair,book,lamp,glass},seated){
       }
       if(level===1&&[2,3,7,11,14,19,28,31,34].includes(i*6+col))seated.push([x+.478,z,-PI/2,jinheHeight])
     }
+    furniture.bake()
+    furniture.root.position.y=level*jinheHeight
+    furniture.root.name='Homeroom'+level
+    b.root.add(furniture.root)
     for(let i=0;i<3;i++)block(10.172,13.561+i*2.123,5.768,1.364)
   }
   function wall(x,z,w,d,h=roof){

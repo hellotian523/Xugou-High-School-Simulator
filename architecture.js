@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {seeded,workshop} from './model.js'
+import {seeded,workshop,loadParts} from './model.js'
 import {southGate,enclosure} from './gate.js'
 import {office,officeSide,monument} from './front.js'
 import {facadeKit} from './details.js'
@@ -21,7 +21,7 @@ function campusGround(b){
   // Cut out the bowl, rather than covering a flat plane with dark decals.
   const slab=new T.Shape()
   slab.moveTo(-185,-208);slab.lineTo(216,-208);slab.lineTo(216,274);slab.lineTo(-185,274);slab.closePath()
-  const hole=new T.Path();hole.absarc(0,0,extent-.023,0,2*PI,true)
+  const hole=new T.Path();hole.absarc(0,0,extent,0,2*PI,true)
   slab.holes.push(hole)
   const g=new T.ShapeGeometry(slab,128)
   const uv=g.attributes.uv
@@ -36,6 +36,7 @@ function campusGround(b){
 }
 
 export async function makeWorld(root,m,progress,compact){
+  await loadParts(m)
   const env={
     ribbon:facadeKit(m),shells:{},solids:[],trees:[],hedges:[],lamps:[],flutter:()=>{},compact,
     block(x,z,w,d){this.solids.push([x-w/2,z-d/2,x+w/2,z+d/2])},

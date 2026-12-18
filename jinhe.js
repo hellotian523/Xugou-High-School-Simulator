@@ -1,15 +1,14 @@
 import * as T from 'three'
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import asset from './modeling/jinhe.glb'
 import {rooms,jinheHeight} from './campus.js'
 import {calligraphy} from './details.js'
-import {workshop} from './model.js'
+import {workshop,loadModel} from './model.js'
 import {flagMap} from './plaza.js'
 
 const {PI}=Math
 export async function jinheSchool(root,env,m){
   const [x,y,z]=rooms.jinhe.site
-  const {scene}=await new GLTFLoader().parseAsync(asset.buffer,'')
+  const {scene}=await loadModel(asset)
   const building=new T.Group()
   const b=workshop(building,m)
   const clay=m.terracotta.clone(),roof=m.granite.clone()
