@@ -212,7 +212,7 @@ export function officeSide(b,env,d=1){
 }
 export function office(b,env){
   const {m,box,group,sign,plane,rod,cylinder}=b
-  const hands=[],Z=146
+  const hands=m.clockHands,Z=146
   officeSide(b,env,-1)
   group(0,0,Z,0,()=>{
     // Central curtain wall, a walk-through ground floor and the tile penthouse.

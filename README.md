@@ -12,11 +12,30 @@
 
 《徐中时光》是一款以山西省太原市清徐县徐沟中学为原型的非官方校园模拟游戏。你可以跟着高一（6）班的课表度过开学前三天，也可以打开地图，走一遍记忆里的上学路。
 
-**V9 · 艺术馆**　按 **M** 选择 **11 艺术馆**，从下沉广场一侧看[艺术馆西门](preview/arts-west.png)。沿斑马线走进玻璃门，正前方的台阶通向影剧院。按 **G** 跟随导览穿过观众席，从侧边登台，按 **E** 彩排《放学铃》。
+## V10 · 校园室内漫游
+
+按 **M** 打开地图，选择 **走进中楼东翼**。从南门厅沿折返楼梯上到四层，往东走到外廊尽头，就是 2407 班。想找自己的教室，也可以再按一次 **M**，按楼层选班号。
+
+这次开放了中楼东翼、高三教学区、实验楼、体育馆、游泳馆和医务室。地图的「室内漫游」里共有 **13 处**可进入的区域。每处都可以从主入口正中步行进出。点下方实机截图可以看大图。
+
+| 高三教室 · 早自习 | 中楼东翼 · 2407 班 |
+| --- | --- |
+| [![蓝窗帘、课桌上的练习册和讲台上方的屏幕](preview/senior.jpg)](preview/senior.jpg) | [![从后门看中楼四层教室](preview/east.jpg)](preview/east.jpg) |
+| **实验楼 · 化学实验室** | **游泳馆 · 出发台** |
+| [![深绿色实验台上的水槽、龙头和排风罩](preview/chemistry.jpg)](preview/chemistry.jpg) | [![从出发台看泳道与转身旗](preview/pool.jpg)](preview/pool.jpg) |
+| **学生餐厅 · 就餐大厅** | **学生公寓 · 六人间** |
+| [![立柱上的电视与橙色圆凳](preview/dining.jpg)](preview/dining.jpg) | [![靠窗的书桌、书架与两侧上下铺](preview/dorm-six.jpg)](preview/dorm-six.jpg) |
+
+<details>
+<summary>再逛逛艺术馆</summary>
+
+按 **M** 选择 **11 艺术馆**，从下沉广场一侧看[艺术馆西门](preview/arts-west.png)。沿斑马线走进玻璃门，正前方的台阶通向影剧院。按 **G** 跟随导览穿过观众席，从侧边登台，按 **E** 彩排《放学铃》。
 
 | 从后排看舞台 | 从舞台回望观众席 |
 | --- | --- |
 | [![红色幕布、钢琴与舞台灯](preview/auditorium.png)](preview/auditorium.png) | [![三片座区与白色编号椅套](preview/stage.png)](preview/stage.png) |
+
+</details>
 
 ## 开学三天
 
@@ -32,12 +51,15 @@
 
 ## 校园漫游
 
-按 **M** 打开地图，16 个地点都能直接前往。想慢慢逛，可以试试这四条路线。
+按 **M** 打开地图。「室外地点」的 16 个编号可以带你去看建筑全貌。进楼后再打开地图，最上方会列出当前楼内的房间与互动点。
 
-- **从校门到教室**　在南校门下抬头看[立体校名](preview/lettering.png)，穿过双钟塔办公楼，到[下沉广场](preview/teaching.png)看国旗台。回到中楼，从西侧楼梯上二层，沿外廊找[高一（6）班](preview/homeroom.png)。
+- **从校门到教室**　在南校门下抬头看[立体校名](preview/lettering.png)，穿过双钟塔办公楼，去[办公室](preview/office.jpg)看看老师的备课桌。回到中楼，从西翼上二层，沿外廊找[高一（6）班](preview/homeroom.png)和[地理教室](preview/geography.jpg)。
+- **从中楼到北楼**　站在中楼东翼的[四层外廊](preview/north-walk.jpg)向北看，西边是高三教学区，东边是实验楼。走进实验楼，沿北廊从西向东依次是仪器陈列室、[通用技术教室](preview/workshop.jpg)、化学实验室和生物实验室。
+- **从篮球场到泳池**　从体育馆东门进，穿过乒乓球区和[篮球场](preview/basketball.jpg)，到西侧[健身房](preview/fitness.jpg)。出门向南走就到游泳馆，可以沿池边走到另一端的转身旗下。泳池目前只开放池畔步道。
+- **从公寓到餐厅**　从 1 号公寓南门进楼，看看四人间、八人间和六人间的书桌与床位，出楼逛逛[医务室观察室](preview/clinic.jpg)。从餐厅南门中间那组玻璃门进去，沿取餐窗口走到大厅找一张空桌。
 - **从下沉广场到艺术馆**　往东走，穿过[艺术馆西侧的路](preview/art-crossing.png)。进门右转，找导览牌，沿南廊依次逛[舞蹈练功房](preview/dance.png)、琴房、[乐队演奏室](preview/ensemble.png)和[画室](preview/atelier.png)。试奏、试听和画练习稿都不会推进课表。在地图上选 **走进艺术馆** 也可直达门厅。
-- **从图书馆到东花园**　逛完开架借阅室，到假山水池边走走。按 **T** 换到傍晚，站在彩绘长廊旁按 **P**，把这时的光线留在明信片上。
-- **从小操场到红楼**　选择地图上的 **14 金河中学 · 红楼**。从[南门](preview/south.png)走进[采光中庭](preview/atrium.png)，右转上东楼梯。二层可以[临写「永」字](preview/ink.png)，三层有[显微镜](preview/biology.png)，四层[计算机教室](preview/it.png)的南窗正对小操场。
+- **从图书馆到东花园**　从图书馆西门上二楼，逛完[开架书库](preview/library.jpg)和[电子阅览室](preview/digital.jpg)，到假山水池边走走。按 **T** 换到傍晚，站在彩绘长廊旁按 **P**，把这时的光线留在明信片上。
+- **从小操场到红楼**　选择地图上的 **14 金河中学 · 红楼**。从[南门](preview/south.png)走进[采光中庭](preview/atrium.png)，看完[书法展柜](preview/exhibition.jpg)再上东楼梯。二层可以[临写「永」字](preview/ink.png)，三层有[显微镜](preview/biology.png)，四层[计算机教室](preview/it.png)的南窗正对小操场。
 
 ## 操作指南
 
@@ -51,7 +73,7 @@
 
 **触屏**　左下方拖动行走，右侧滑动转头，靠近人物或物品后点互动按钮。
 
-**存档**　进度自动保存在本机浏览器中。V9 沿用 V7、V8 的存档。旧存档的位置若被艺术馆新墙体挡住，会从西门前继续，保留原有进度。请用原来的浏览器打开同一网址或同一路径下的文件。换浏览器、移动文件或清理网站数据可能导致原进度无法读取。
+**存档**　进度自动保存在本机浏览器中。V10 沿用 V7 至 V9 的存档。旧存档若落在新增的墙壁或家具里，游戏会把你移回入口附近，保留课表进度、日记和物品。请用原来的浏览器打开同一网址或同一路径下的文件。换浏览器、移动文件或清理网站数据可能导致原进度无法读取。
 
 ## 关于这座校园
 
@@ -59,9 +81,13 @@
 
 校园布局和南校门参考了 [2024 级新生报到资料](https://www.sohu.com/a/803279307_121123761)和玩家反馈。双钟塔前的[石座与金属雕塑](preview/monument.png)参考了[校园照片](https://www.sohu.com/a/902370325_121430044)。红楼的围合外形、拱形采光顶、临操场的红墙和屋顶校名参考了[《美丽徐沟中学》中的航拍画面](https://www.bilibili.com/video/BV1tT4y1M73B/?t=147)。
 
+中楼东翼四层的 20 个班号和排列顺序取自报到图，保留了当年的编号。高三教室的蓝色窗帘、格栅吊灯、黑板中央的屏幕、墙钟和讲台参考了[山东大学文学院 2026 年 8 月在徐中的活动照片](https://www.lit.sdu.edu.cn/info/1054/5985.htm)。
+
+[校园环境图集](https://mschool.zhongkao.com/school/sxgl/85734/xxhj/)里能看到地理教室的两幅地图、化学实验台、通用技术教室、图书馆书架、餐厅的挂式电视和健身房器械。宿舍三种房型与桌柜分配参考了[申请方的住宿介绍](https://www.applysquare.com/m_i-cn/S3414000640/)。
+
 艺术馆主入口朝向由玩家指正。建筑高低关系参考了[校园航拍约 1 分 41 秒处](https://www.bilibili.com/video/BV1tT4y1M73B/?t=101)。影剧院的幕布、台口、灯具、白色编号椅套和后墙参考了[徐沟中学、金河中学 2018 年表彰大会现场照片](https://www.sohu.com/a/257705076_689456)。[学校设施介绍](https://mschool.zhongkao.com/school/sxgl/85734/xxhj/)列出了影剧院和四类专业教室。
 
-没有完整平面图。门厅尺寸、南廊房间顺序、座席数量和家具位置按画面比例与游戏通行需要推定。游戏中的 20 排、760 个座位仅供场景表现。展演横幅、人物与故事为游戏创作。
+公开资料来自不同年份，缺少完整室内平面图。游戏选取了有代表性的楼层和房间。医务室内部、泳池尺寸与泳道数、实验楼和艺术馆的房间次序、家具间距及座位数量按画面比例与通行需要推定。剧院的 20 排、760 个座位仅供场景表现。课件、展演横幅、人物与故事为游戏创作。
 
 ## 版本与开发
 
@@ -85,16 +111,17 @@ node make.cjs candidate.html
 node test.cjs candidate.html
 ```
 
-场景检查覆盖 229 条室内路线、192 条室外路线、楼梯中途恢复、艺术馆两侧登台路径、道路和主席台，并比对艺术馆地面网格与行走高度。浏览器脚本在断网环境测试三天剧情、七处室内、门口通行、旧存档恢复、试奏、截图、书法交互、视口和模拟触控。可用环境变量 CHROME 指定浏览器路径。
+场景检查覆盖 441 条室内路线和 288 条室外路线，核对教学楼楼梯、讲台和艺术馆舞台的实际网格高度，也检查入口净空、道路、主席台和泳池边界。浏览器脚本在断网环境测试三天剧情、13 处室内、进出楼、旧存档恢复、试奏、截图、书法交互、横竖屏和模拟触控。可用环境变量 CHROME 指定浏览器路径。
 
 </details>
 
 <details>
-<summary>校园、红楼与艺术馆的 Blender 源模型、导出和检查</summary>
+<summary>校园、红楼、艺术馆与室内设施的 Blender 源模型、导出和检查</summary>
 
-- [校园模型](modeling/campus.blend)包含南校门、伸缩门、校名与校训立体字、校训石、窗框、空调外机、两种路灯、花盆和植株、长椅、课桌椅和书包。游戏按名称读取[导出的部件](modeling/campus.glb)，以米为单位放到场景里。两栋教学楼的 192 套课桌椅共用网格。
+- [校园模型](modeling/campus.blend)包含南校门、伸缩门、校名与校训立体字、校训石、窗框、空调外机、两种路灯、花盆和植株、长椅、课桌椅和书包。游戏按名称读取[导出的部件](modeling/campus.glb)，以米为单位放到场景里。中楼东翼只渲染当前楼层的 264 套课桌椅，四层共用一套网格。
 - [红楼模型](modeling/jinhe.blend)含主体结构、楼板、窗洞、门厅、楼梯、栏杆和拱形顶。游戏加载[导出的 GLB](modeling/jinhe.glb)，在 [jinhe.js](jinhe.js) 中应用材质与校名，在 [jinhe-interior.js](jinhe-interior.js) 中布置室内家具和碰撞范围。
 - [艺术馆模型](modeling/arts.blend)包含门柱、立体馆名、剧院座椅、幕布、舞台灯、钢琴、大提琴、画架等 18 个部件。[GLB](modeling/arts.glb) 导入后分别由 [arts.js](arts.js)、[auditorium.js](auditorium.js) 和 [art-interior.js](art-interior.js) 组装外立面、剧场和教学空间。座椅与扶手共用网格，编号共用一张贴图。
+- [室内设施模型](modeling/fixtures.blend)包含实验台、制图桌、吊灯、风扇、挂钟、健身单车、转椅和叠被等 15 个部件。[导出的 GLB](modeling/fixtures.glb) 共 10,548 个三角面。教室与实验楼共用门窗构件，室内设施随首次进入各楼加载。
 - 项目内的 [blender-skills](https://github.com/EL4CTEO/blender-skills/tree/164b01d081a3a45920402b527c0dddb4b02a3b14) 采用 MIT 许可，位置为 `.agents/skills`。本次选用 blender-core、blender-environment-kits 和 blender-asset-qa。许可见[项目副本](.agents/blender-skills-LICENSE.txt)。
 - 只构建游戏无需安装 Blender。重建模型使用 Python 3.13 和 `bpy==5.3.1`，立体字使用 [Ma Shan Zheng](https://github.com/google/fonts/tree/main/ofl/mashanzheng)（[SIL OFL 1.1](https://github.com/google/fonts/blob/main/ofl/mashanzheng/OFL.txt)）。把字体下载到下列命令指定的位置。每次生成请使用新目录。
 
@@ -102,10 +129,11 @@ node test.cjs candidate.html
 python modeling/campus.py MaShanZheng-Regular.ttf candidate-model/campus
 python modeling/jinhe.py candidate-model/jinhe
 python modeling/arts.py MaShanZheng-Regular.ttf candidate-model/arts
-python modeling/check.py candidate-model/campus/campus.blend candidate-model/jinhe/jinhe.blend candidate-model/arts/arts.blend
+python modeling/fixtures.py candidate-model/fixtures
+python modeling/check.py candidate-model/campus/campus.blend candidate-model/jinhe/jinhe.blend candidate-model/arts/arts.blend candidate-model/fixtures/fixtures.blend
 ```
 
-运行 `python modeling/check.py` 可直接检查仓库内的三套源模型，再将对应的 GLB 导回空场景核对。纹理坐标按材质的实际铺贴尺寸重复使用，相接构件保留独立顶点和隐蔽面。另做光照贴图烘焙时需展开独立的 UV。
+运行 `python modeling/check.py` 可直接检查仓库内的四套源模型，再将对应的 GLB 导回空场景核对。纹理坐标按材质的实际铺贴尺寸重复使用，相接构件保留独立顶点和隐蔽面。另做光照贴图烘焙时需展开独立的 UV。
 
 </details>
 

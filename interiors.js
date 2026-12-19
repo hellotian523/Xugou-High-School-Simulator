@@ -4,6 +4,7 @@ import {teachingInterior} from './classroom.js'
 import {livingInterior} from './rooms.js'
 import {flagMap} from './plaza.js'
 import {artsInterior} from './art-interior.js'
+import {sportsInterior} from './sports-interior.js'
 
 export function constructRoom(scene,key,m,compact=false){
   const root=new T.Group()
@@ -13,6 +14,7 @@ export function constructRoom(scene,key,m,compact=false){
   const rand=seeded(1846),pi=Math.PI,metal=0x69777a
   function block(x,z,w,d){solids.push([x-w*.5,z-d*.5,x+w*.5,z+d*.5])}
   if(key==='arts')return {root,solids,seated,...artsInterior(b,block,compact)}
+  if(key==='gym'||key==='pool')return {root,solids,seated,...sportsInterior(b,block,key,compact)}
   if(key==='school'){
     const animate=teachingInterior(b,block,board)
     b.bake()
@@ -62,6 +64,7 @@ export function constructRoom(scene,key,m,compact=false){
     box(0,1.88,-4.922,4.87,1.49,.02,new T.MeshStandardMaterial({map:chalk}))
     box(0,1.125,-4.88,5,.055,.19,m.steel)
     box(-1.28,1.182,-4.825,.164,.067,.083,0xb77c32)
+    for(let i=0;i<6;i++)rod([.31+.127*i,1.162,-4.823],[.384+.127*i,1.162,-4.846],.009,i%3?m.trim:0xf4cb73)
     b.plane(0,3.065,-4.95,.957,.638,new T.MeshStandardMaterial({map:flagMap()}))
     for(const d of [-1,1]){
       const x=d*1.538
@@ -98,6 +101,11 @@ export function constructRoom(scene,key,m,compact=false){
     desk(0,-3.48,2.18,.87,1.04)
     box(0,.5,-3.085,2.03,.957,.044,m.desk)
     stationery(.1,-3.32,1.084)
+    box(-.642,1.091,-3.623,.403,.039,.303,m.canvas,.011)
+    box(-.642,1.112,-3.623,.38,.009,.289,m.trim)
+    for(let i=0;i<9;i++)box(-.642,1.119,-3.712+.024*i,.326,.002,.002,0x607981)
+    rod([-.427,1.131,-3.647],[-.753,1.131,-3.494],.012,m.red)
+    b.part('Thermos',.874,1.072,-3.621,pi)
     const occupied=[[0,3],[1,2],[0,4],[2],[1],[0,3],[2,4],[1]]
     for(const [col,x] of [-3.39,-2.692,-1.55,-.852,.852,1.55,2.692,3.39].entries())for(let row=0;row<6;row++){
       const z=-1.273+row*.947
@@ -110,6 +118,10 @@ export function constructRoom(scene,key,m,compact=false){
       block(chairX,z+.437,.44,.43)
       if(occupied[col].includes(row))seated.push([chairX,z+.437])
       if(rand()<.86)stationery(x-.212,z,.803)
+      if((row*5+col)%4===1){
+        box(x+.181,.828,z-.164,.196,.062,.091,(row+col)%3?m.denim:0x83322b,.022)
+        box(x+.181,.861,z-.164,.154,.004,.007,m.steel)
+      }
       if(rand()<.393){
         const pack=[0x2a3951,0x394145,0x854637,0x41576a][Math.floor(rand()*4)]
         box(x,.568,z+.714,.301,.35,.179,pack,.061)

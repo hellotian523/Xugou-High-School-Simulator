@@ -209,12 +209,19 @@ export function westClassrooms(b,env){
   return b.root
 }
 
+export function northLabs(b,env){
+  block(b,env,34.774,60,59.59,true,false)
+}
+export function eastClassrooms(b,env){
+  block(b,env,34.774,100,59.59,false,true)
+}
+export function seniorClassrooms(b,env){
+  block(b,env,-34.774,60,59.59,false,false)
+}
+
 export function teaching(b,env){
   const {m,box}=b
-  for(const z of [100,60]){
-    cloister(b,env,z)
-    for(const d of [-1,1])if(z!==100||d>0)block(b,env,34.774*d,z,59.59,z===60&&d===1,z===100)
-  }
+  for(const z of [100,60])cloister(b,env,z)
   for(const [z,l] of [[79.798,26.342],[119.12,24.82]]){
     // Upper bridges span both gardens. The ground-floor openings on the sides
     // are deliberately kept clear for the walk from lobby to classrooms.

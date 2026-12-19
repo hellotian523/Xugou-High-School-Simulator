@@ -3,12 +3,15 @@ import {drawn,seeded} from './model.js'
 import {entranceHall} from './entry.js'
 import {officeInterior} from './office.js'
 import {jinheInterior} from './jinhe-interior.js'
+import {labInterior} from './labs.js'
+import {lessons} from './classes.js'
+import {clinicInterior} from './clinic.js'
 
 const pi=Math.PI,frame=0xced2cf,edge=0x878c88,white=0xf1f2f0
 export function livingInterior(b,block,key,seated,solids){
   const {box,group,shade,sign,rod,cylinder,ball,plane,put,m}=b
   const rand=seeded(428),hall=key==='hall',books=key==='books'
-  const h=hall?4.05:books?3.61:key==='office'?3.36:3.04
+  const h=hall?4.05:books?3.61:key==='office'?3.36:key==='dorm'?3.04:3.45
   const lamp=new T.MeshStandardMaterial({color:0xf5f8ff,emissive:0xfffaf0,emissiveIntensity:1.37})
   const glass=new T.MeshStandardMaterial({color:0xdaf3fb,roughness:.14,metalness:.28,transparent:true,opacity:.132,depthWrite:false,side:T.DoubleSide})
   function windows(x,z,yaw,width,n,bottom=.93,top=h-.41){
@@ -77,6 +80,9 @@ export function livingInterior(b,block,key,seated,solids){
     })
   }
   if(key==='jinhe')return jinheInterior(b,{desk,chair,book,lamp,glass},seated)
+  if(key==='labs')return labInterior(b,block,{windows,desk,book,lamp,glass})
+  if(key==='east'||key==='senior')return lessons(b,block,key,{windows,desk,book,lamp,glass},seated)
+  if(key==='clinic')return clinicInterior(b,block,{windows,desk,book,lamp,glass})
   entranceHall(b,key,lamp,block)
   if(key==='office')return officeInterior(b,block,{windows,desk,chair,book,lamp,glass})
   if(hall)dining()
@@ -188,6 +194,7 @@ export function livingInterior(b,block,key,seated,solids){
         }
       }
       for(let k=0;k<6;k++)cylinder(-13.03,1.067+k*.018,z+.996,.101,.026,m.trim,.116)
+      for(let k=0;k<4;k++)b.part('LunchTin',-13.426,1.043+k*.044,z-.883,pi/2)
       box(-12.927,1.123,z-.827,.15,.182,.25,m.black,.018)
       box(-12.846,1.148,z-.827,.016,.074,.172,0x48887a)
       sign('请刷卡',-12.834,1.15,z-.827,.124,.044,'#affdd4','#114740','Microsoft YaHei',true).rotation.y=pi/2
@@ -215,7 +222,7 @@ export function livingInterior(b,block,key,seated,solids){
       box(x,.072,z,.618,.144,.618,edge)
       block(x,z,.616,.616);shade(x,z,1.84,1.84)
       if(x>0)continue
-      group(x,0,z,x===0?.127:-.174,()=>{
+      for(const yaw of [0,pi])group(x,0,z,yaw+(x===0?.127:-.174),()=>{
         for(const a of [-.305,.305]){
           rod([a,2.65,.204],[a,2.65,.911],.021,m.black)
           rod([a,2.672,.602],[a,3.21,.25],.016,m.black)
@@ -224,8 +231,10 @@ export function livingInterior(b,block,key,seated,solids){
         box(0,2.977,.587,.616,.483,.519,m.black,.062)
         box(0,2.975,.816,.79,.637,.307,0x14181a,.045)
         box(0,3.003,.968,.696,.536,.042,0x303738,.019)
-        plane(0,3,.994,.635,.483,x===0||z< -5?standby:screen)
+        plane(0,3,.994,.635,.483,x===0&&z<0?standby:screen)
         ball(.286,2.714,.974,.012,0xa44827,7)
+        rod([-.202,3.124,.411],[-.146,3.519,.282],.012,m.black)
+        rod([-.146,3.519,.282],[-.146,4.047,.276],.012,m.black)
       })
     }
     // Pressed steel section from the centre of the dish to the rolled outer rim.
@@ -264,9 +273,11 @@ export function livingInterior(b,block,key,seated,solids){
           box(x+t,.358,z+side*.212,.05,.716,.046,m.black)
           box(x+t,.021,z+side*.212,.059,.041,.06,edge)
         }
-        if(meal||rand()<.36){
+        if(meal||rand()<.72){
           const tx=x+(meal?.367:1.105)*side,tz=z+.184*side
-          put(dip.clone(),stainless,tx,.777,tz,[0,Math.sin(j+x+side)*.124,0])
+          const yaw=Math.sin(j+x+side)*.124
+          if(meal)put(dip.clone(),stainless,tx,.777,tz,[0,yaw,0])
+          else b.part('LunchTin',tx,.777,tz,pi/2+yaw)
           shade(tx,tz,.479,.343,.776)
           if(meal){
             box(tx,.795,tz,.191,.026,.134,0xf1e5be,.011)
@@ -294,9 +305,9 @@ export function livingInterior(b,block,key,seated,solids){
     sign('借阅处　 →',-14.998,2.117,4.832,1.477,.324,'#fffcf4','#24545a').rotation.y=pi/2
     windows(15.1,0,-pi/2,15.06,4,.76)
     const editions=[
-      ['通史','344355'],['文集','d6cabc'],['汉语词典','ad4733'],['地理','52837d'],
+      ['通史','344355'],['文集','e7e1ce'],['汉语词典','ad4733'],['地理','bfd4bb'],
       ['中华诗词','573740'],['散文选刊','eeeeea'],['科学画报','365079'],['辞海','344248'],
-      ['文学选读','dadfdc'],['绘画','dfac48'],['小说集','88504a'],['自然','809ba4']
+      ['文学选读','dadfdc'],['绘画','dfac48'],['小说集','eae8df'],['自然','cedbe3']
     ]
     const copies=editions.map(()=>[])
     const dummy=new T.Object3D()
@@ -315,14 +326,14 @@ export function livingInterior(b,block,key,seated,solids){
         if(!k)continue
         const left=xx+.027
         for(let j=0;j<6;j++)for(const d of [-1,1]){
-          const series=Math.floor(rand()*editions.length)
+          const series=rand()<.44?[1,5,8,10][(row+j+k)%4]:Math.floor(rand()*editions.length)
           let p=left
-          const setHeight=.192+rand()*.094,uniform=rand()<.56
+          const setHeight=.208+rand()*.089,uniform=rand()<.74
           while(p<left+.922){
             const width=.021+rand()*.027
             const ht=uniform?setHeight:.178+.121*rand()
             const color=uniform&&rand()<.953?series:Math.floor(rand()*editions.length)
-            const tilt=rand()<.061?-.14:0
+            const tilt=p>left+.64&&rand()<.164?-.222:0
             dummy.position.set(p+width*.5-tilt*ht/2,.174+j*.338+ht*.5,z+d*(.144+rand()*.018))
             dummy.scale.set(width-.001,ht,.169+rand()*.048)
             dummy.rotation.z=tilt
@@ -338,10 +349,11 @@ export function livingInterior(b,block,key,seated,solids){
         for(const d of [-1,1])box(x,y-.004,z+.269*d,w,.04,.011,0xd2d5d0)
       }
       box(right+.019,1.11,z,.051,2.219,.556,m.trim)
-      for(const [i,title] of [String(2*row+half+1).padStart(2,'0'),names[row]].entries()){
-        sign(title,right+.046,2.102-.204*i,z,i?.403:.137,i?.105:.14,i?'#303432':'#fff',i?'#eee9dc':'#c22a2d').rotation.y=pi/2
-      }
-      sign(names[row],x+1.21,2.285,z+.152,.627,.125,'#883424','#ece0cb')
+      cylinder(right+.051,2.119,z-.145,.078,.012,0xc43133,.078,24).rotation.z=pi/2
+      sign(String(2*row+half+1).padStart(2,'0'),right+.059,2.119,z-.145,.116,.079,'#fff').rotation.y=pi/2
+      sign(names[row],right+.05,1.842,z,.377,.091,'#303432','#eee9dc').rotation.y=pi/2
+      box(x+1.21,2.275,z+.152,.684,.143,.023,m.cream)
+      sign(names[row],x+1.21,2.279,z+.167,.627,.117,'#883424','#ece0cb')
       if(!half&&(row===0||row===4)){
         box(right+.055,1.509,z,.033,.457,.343,m.desk,.012)
         sign(row?'诗词选':'徐中校史',right+.073,1.56,z,.301,.114,'#8c3026','#f4e8ce','STKaiti').rotation.y=pi/2
@@ -351,8 +363,13 @@ export function livingInterior(b,block,key,seated,solids){
     editions.forEach(([title,bg],i)=>{
       const map=drawn(64,448,(c,w,h)=>{
         c.fillStyle='#'+bg;c.fillRect(0,0,w,h)
-        c.fillStyle=i%4===1||i===8?'#343433':'#f5edd4'
+        const light=[1,3,5,8,9,10,11].includes(i)
+        c.fillStyle=light?'#343433':'#f5edd4'
         c.fillRect(2,30,w-4,3);c.fillRect(2,275,w-4,3)
+        if(light){
+          c.fillStyle=['#922536','#508779','#314492'][i%3]
+          c.fillRect(0,37,w,22);c.fillRect(0,289,w,7)
+        }
         c.textAlign='center';c.font='bold 37px SimSun'
         Array.from(title).forEach((t,j)=>c.fillText(t,32,91+46*j))
         c.font='bold 20px serif';c.fillText('· '+(i+1)+' ·',32,257)
@@ -377,7 +394,36 @@ export function livingInterior(b,block,key,seated,solids){
     box(.97,1.376,-5.899,.529,.354,.056,m.black,.022)
     for(let i=0;i<4;i++)book(-1.14,1.005+.027*i,-5.88,.226,i%2?0x834637:0x648379)
     book(-.141,1.005,-5.929,.27)
+    box(-.141,1.034,-5.929,.252,.002,.352,m.trim)
+    for(let i=0;i<15;i++)box(-.141,1.036,-6.067+i*.021,.217,.001,.001,edge)
+    rod([-.249,1.044,-6.013],[-.207,1.044,-5.848],.006,m.black)
+    b.part('Swivel',.668,0,-6.843,pi)
+    block(.668,-6.843,.617,.616)
+    shade(.668,-6.843,1.186,1.111)
+    for(const x of [1.381,-.794]){
+      box(x,1.021,-5.769,.246,.032,.153,0x314c53,.013)
+      box(x,1.072,-5.769,.179,.082,.121,0x596565,.013)
+      box(x,1.115,-5.769,.134,.013,.089,0x18313a)
+      box(x,1.13,-5.769,.109,.012,.008,m.red)
+    }
     cylinder(.29,1.077,-5.918,.048,.144,m.red)
+    for(let j=-2;j<=2;j++)rod([.29+j*.014,1.079,-5.918],[.29+j*.025,1.229+j*.007,-5.918+j*.012],.0052,m.black)
+    group(2.37,0,-5.771,.097,()=>{
+      for(const d of [-1,1]){
+        rod([d*.433,1.005,-.231],[d*.433,1.005,.231],.021,m.steel)
+        for(const s of [-1,1]){
+          cylinder(d*.433,.551,s*.231,.019,.908,m.steel)
+          cylinder(d*.433,.062,s*.231,.061,.043,m.black,.061,14).rotation.z=pi/2
+        }
+      }
+      for(const y of [.178,.551,.899]){
+        box(0,y,0,.883,.035,.462,0x67888a)
+        box(0,y+.049,-.211,.899,.105,.026,0x67888a)
+        for(let j=0;j<8;j++)book(j%2?.198:-.199,y+.018+Math.floor(j/2)*.028,.02,.226,[0x82553d,0xe3cc92,0x607675][j%3])
+      }
+      shade(0,0,1.833,1.156)
+    })
+    block(2.37,-5.771,1.028,.628)
     const monitors=['电子检索','视听阅览'].map((title,i)=>{
       const map=drawn(576,324,(c,w,h)=>{
         c.fillStyle=i?'#17324c':'#e5eee9';c.fillRect(0,0,w,h)
@@ -432,12 +478,16 @@ export function livingInterior(b,block,key,seated,solids){
         if(z===-4.84){
           if(side===1){
             terminal(cx,z,x>6)
-            chair(cx,cz,0)
+            b.part('Swivel',cx,0,cz)
+            shade(cx,cz,1.239,1.116)
           }
           continue
         }
         chair(cx,cz,side>0?0:pi)
-        if(rand()<.374)book(cx,.796,z+side*.25,.185,rand()<.5?0x954e37:0x40678a)
+        if(rand()<.546){
+          book(cx,.796,z+side*.25,.185,rand()<.5?0x954e37:0x40678a)
+          if(rand()<.432)book(cx+.014,.824,z+side*.25,.177,0xc89d63)
+        }
         if(z<0&&side===1&&rand()<.68)seated.push([cx,cz])
       }
     }
@@ -469,7 +519,36 @@ export function livingInterior(b,block,key,seated,solids){
         sign(String(id),0,high-.322,.261,.138,.067,'#fff','#335361')
       })
     }
-    function bunk(cx,side,z,first){
+    const check=drawn(256,256,c=>{
+      c.fillStyle='#f7fcff';c.fillRect(0,0,256,256)
+      for(let j=0;j<4;j++){
+        const u=j*64
+        c.fillStyle='#44678451'
+        c.fillRect(u,0,18,256);c.fillRect(0,u,256,18)
+        c.fillStyle='#13406174'
+        c.fillRect(u+24,0,2,256);c.fillRect(0,u+24,256,2)
+      }
+    })
+    check.wrapS=check.wrapT=T.RepeatWrapping
+    const linen=[0xacc7e0,0xa8c5b8,0x90aed1,0xc7d5e2].map(color=>{
+      const fabric=m.slip.clone()
+      fabric.color.set(color);fabric.map=check;fabric.userData.tile=.308
+      return fabric
+    })
+    function towel(x,z,color){
+      const cloth=new T.PlaneGeometry(.314,.843,16,16),p=cloth.attributes.position
+      for(let j=0;j<p.count;j++){
+        const u=p.getX(j),v=p.getY(j),fold=.012*Math.sin(u*57+v*1.141)
+        p.setXYZ(j,u,-Math.abs(v)+.024+fold*.361,.047*Math.tanh(v*39)+fold)
+      }
+      cloth.computeVertexNormals()
+      put(cloth,color,x,.831,z)
+    }
+    const terry=[0xe7b577,0x789aa7,0xbcc7ae].map(color=>{
+      const fabric=m.slip.clone();fabric.color.set(color);fabric.side=T.DoubleSide
+      return fabric
+    })
+    function bunk(cx,side,z,first,roomNo){
       const x=cx+side*1.653,inner=x-side*.503
       shade(x,z,1.883,3.02)
       block(x,z,1.113,2.11)
@@ -481,7 +560,7 @@ export function livingInterior(b,block,key,seated,solids){
       }
       for(let i=0;i<2;i++){
         const y=.424+i*1.259,n=first+i
-        const cloth=[0x8baac7,0x9eafac,0x6489b1,0x8fa7c0][n%4]
+        const cloth=linen[n%4]
         box(x,y-.035,z,1.027,.094,2.051,iron,.013)
         box(x,y+.042,z,.978,.089,1.991,0xeceadf,.033)
         box(x,y+.105,z,.975,.054,1.988,cloth,.025)
@@ -490,14 +569,15 @@ export function livingInterior(b,block,key,seated,solids){
           for(const f of [.206,.399])rod([x-.492,y+f,zz],[x+.492,y+f,zz],.018,iron)
           for(let j=-1;j<=1;j++)cylinder(x+j*.216,y+.216,zz,.011,.377,iron)
         }
-        box(x,y+.192,z-.763,.612,.129,.371,0xf5f3ed,.062)
+        box(x,y+.192,z-.763,.612,.129,.371,m.slip,.062)
         for(const k of [-1,1])box(x+k*.24,y+.21,z-.763,.016,.101,.371,0xb5cbd7,.008)
         const green=n%3?0x71867b:0x5b7592
-        for(let j=0;j<3;j++){
+        if(n%3===2||n===1)b.part('Quilt',x,y+.134,z+.659,pi)
+        else for(let j=0;j<3;j++){
           box(x,y+.181+j*.098,z+.642,.806-j*.012,.101,.529-j*.004,green,.047)
           box(x,y+.179+j*.098,z+.642,.811-j*.012,.014,.491,0x526962,.006)
         }
-        const id='1-'+(302+Math.round(cx/4.6))+'-'+n
+        const id=roomNo+'-'+n
         const label=sign(id,inner-side*.024,y-.033,z-.62,.294,.073,'#fff','#354d57')
         label.rotation.y=-side*pi/2
       }
@@ -513,6 +593,15 @@ export function livingInterior(b,block,key,seated,solids){
       }
       cylinder(x,.157,z+.579,.17,.187,first>3?0x80b7bf:0xc0d2b1,.241)
       cylinder(x,.253,z+.579,.212,.005,0x829ca4)
+      put(new T.TorusGeometry(.233,.013,6,26),m.trim,x,.252,z+.579,[pi/2,0,0])
+      const bag=x+side*.145
+      box(bag,.157,z-.234,.587,.255,.818,first%3?m.canvas:iron,.069)
+      box(bag,.164,z-.234,.595,.023,.826,m.black,.01)
+      for(const d of [-1,1]){
+        box(bag+d*.24,.127,z-.645,.064,.078,.061,m.black,.02)
+        box(bag,.284,z-.234+.266*d,.527,.016,.045,iron)
+      }
+      if(first<5)towel(x-side*.189,z+1.023,terry[(first+1+Math.round(cx/4.6))%3])
     }
     function curtain(cx,d){
       const mesh=new T.PlaneGeometry(1,1,40,12),p=mesh.attributes.position
@@ -528,6 +617,7 @@ export function livingInterior(b,block,key,seated,solids){
     }
     const textile=new T.MeshStandardMaterial({color:0x4b858b,side:T.DoubleSide,roughness:1})
     for(const [i,cx] of [-4.6,0,4.6].entries()){
+      const roomNo='1-'+(301+i)
       fixture(cx,-1.153);fixture(cx,1.406);fixture(cx,4.393)
       windows(cx,-3.245,0,3.26,1,.941,2.598)
       rod([cx-1.58,2.842,-2.935],[cx+1.58,2.842,-2.935],.019,m.steel)
@@ -548,7 +638,7 @@ export function livingInterior(b,block,key,seated,solids){
       box(cx,2.244,3.231,1.246,.101,.226,iron)
       box(cx,2.418,3.231,1.219,.271,.034,m.window)
       box(cx,2.409,3.231,.037,.314,.201,iron)
-      sign('1-'+(301+i),cx+.901,1.846,3.328,.463,.189,'#ffffff','#346271')
+      sign(roomNo,cx+.901,1.846,3.328,.463,.189,'#ffffff','#346271')
       box(cx+1.245,1.097,3.399,1.155,2.192,.074,0x628481)
       box(cx+1.244,1.664,3.442,.856,.737,.034,frame)
       box(cx+1.244,1.666,3.463,.778,.671,.019,m.window)
@@ -557,11 +647,11 @@ export function livingInterior(b,block,key,seated,solids){
       box(cx-1.229,1.618,3.326,.619,.762,.038,m.trim)
       sign(['四 人 间','八 人 间','六 人 间'][i],cx-1.229,1.92,3.347,.578,.136,'#fff','#387375')
       for(let j=0;j<7;j++)box(cx-1.229,1.777-j*.071,3.349,.51-j%2*.061,.018,.006,edge)
-      bunk(cx,-1,1.535,1)
-      bunk(cx,1,1.535,3)
-      if(i>0)bunk(cx,-1,-.645,5)
+      bunk(cx,-1,1.535,1,roomNo)
+      bunk(cx,1,1.535,3,roomNo)
+      if(i>0)bunk(cx,-1,-.645,5,roomNo)
       if(i===1){
-        bunk(cx,1,-.645,7)
+        bunk(cx,1,-.645,7,roomNo)
         box(1.225,1.227,-.518,.031,.312,.245,m.desk,.009)
         box(1.201,1.225,-.514,.028,.276,.211,0xf7ecd8,.009)
         sign('留言簿',1.184,1.254,-.514,.174,.054,'#4b3430','#f8ecd7','STKaiti').rotation.y=-pi/2
@@ -607,7 +697,7 @@ export function livingInterior(b,block,key,seated,solids){
           }
           for(let j=-6;j<=6;j++)put(new T.TorusGeometry(.009,.0014,4,10),m.steel,0,.041,.021*j)
           sign('九月 · 住校日记',-.105,.045,-.108,.171,.025,'#364946','','STKaiti').rotation.x=-pi/2
-          for(const [j,text] of ['宿舍  1-302-1','记得带校园卡','明天去看看图书馆'].entries())
+          for(const [j,text] of ['宿舍  '+roomNo+'-1','记得带校园卡','明天去看看图书馆'].entries())
             sign(text,-.105,.045,-.059+j*.034,.151,.017,'#29405c','','STKaiti').rotation.x=-pi/2
           rod([.05,.051,.112],[.16,.051,-.036],.006,m.black)
           rod([.05,.051,.112],[.041,.051,.124],.005,m.steel,.001)
@@ -621,10 +711,7 @@ export function livingInterior(b,block,key,seated,solids){
         cylinder(cupX,.866,-2.829,.05,.147,0x69929b,.061)
         cylinder(cupX,.941,-2.829,.055,.003,0x233336)
         for(let n=-2;n<=2;n++)rod([cupX+n*.014,.91,-2.829],[cupX+n*.031,1.057+.012*n,-2.812+.015*Math.sin(n*4)],.006,n%2?m.black:0xb55c3e)
-        cylinder(cx-.875,.969,-2.771,.085,.342,0x497e82,.069)
-        cylinder(cx-.875,1.156,-2.771,.062,.044,m.steel)
-        put(new T.TorusGeometry(.061,.011,7,20),iron,cx-.935,.977,-2.773).scale.y=1.489
-        cylinder(cx-.875,.83,-2.771,.085,.022,m.steel)
+        b.part('Thermos',cx-.875,.794,-2.771,-.414)
         shade(cx-.875,-2.771,.334,.275,.794)
         cylinder(cx+.926,.816,-2.671,.094,.044,frame)
         rod([cx+.926,.829,-2.671],[cx+.87,1.123,-2.734],.016,iron)

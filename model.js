@@ -6,6 +6,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {gunzipSync} from 'three/addons/libs/fflate.module.js'
 import campusAsset from './modeling/campus.glb'
 import artsAsset from './modeling/arts.glb'
+import fixturesAsset from './modeling/fixtures.glb'
 import skyDay from './assets/kloofendal_48d_partly_cloudy_puresky_hdri.hdr'
 import skySunset from './assets/qwantani_dusk_2_puresky_hdri.hdr'
 import stone from './assets/square_concrete_pavers_Diffuse.jpg'
@@ -199,7 +200,7 @@ export function surfaces(t){
   })
   weave.wrapS=weave.wrapT=T.RepeatWrapping
   return {
-    panes,facade,terracotta,sandstone,metalPanel,wallGlass,asphalt,
+    panes,facade,terracotta,sandstone,metalPanel,wallGlass,asphalt,clockHands:[],
     limestone:painted(0xf4eee7,grain,1.76,{bumpMap:grain,bumpScale:.012,roughness:.53}),
     strata:material(0xf4f5f7,{map:strata,bumpMap:strata,bumpScale:.044,roughness:.87}),
     patina:material(0x47463f,{metalness:.61,roughness:.48,roughnessMap:grain}),
@@ -249,7 +250,7 @@ export function loadModel(asset){
 export async function loadParts(m){
   m.parts=new Map()
   m.sashes=[]
-  for(const asset of [campusAsset,artsAsset]){
+  for(const asset of [campusAsset,artsAsset,fixturesAsset]){
     const {scene}=await loadModel(asset)
     for(const component of scene.children){
       // The Blender file lays out the kit for inspection. Each mesh has a local mounting origin.

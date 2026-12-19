@@ -1,9 +1,10 @@
 import * as T from 'three'
 import {drawn} from './model.js'
 import {rooms} from './campus.js'
+import {planter} from './details.js'
 
 const pi=Math.PI,claret=0x7e3026,oak=0x603a29,brass=0xb68a43
-export function officeInterior(b,block,{windows,desk,chair,book,lamp,glass}){
+export function officeInterior(b,block,{windows,desk,book,lamp,glass}){
   const {m,box,group,sign,rod,plane,ball,cylinder,shade,put}=b
   const low=.13-rooms.office.site[1]
   const print=new T.MeshStandardMaterial({map:drawn(1536,600,(c,w,h)=>{
@@ -110,6 +111,16 @@ export function officeInterior(b,block,{windows,desk,chair,book,lamp,glass}){
     box(11.67,-.099,z,14.78,.198,5.838,m.tile)
     box(11.67,3.46,z,14.78,.2,5.838,m.plaster)
     windows(11.67,d*7.316,d>0?pi:0,14.78,5,.959,2.81)
+    for(let j=0;j<5;j++){
+      const x=5.758+j*2.956
+      box(x,.48,d*7.099,1.648,.623,.126,0xb9bfc1)
+      for(let k=-8;k<=8;k++)box(x+k*.092,.48,d*7.016,.064,.617,.076,m.trim)
+      box(x,2.935,d*7.12,2.574,.085,.119,m.steel)
+      for(let k=-11;k<=11;k++){
+        const a=x+k*.106
+        box(a,2.639-.017*j,d*7.135,.112,.54+.034*j,.017,0xc7cdbf).rotation.y=.357*d
+      }
+    }
     for(const x of [4.28,19.06]){
       box(x,1.68,z,.184,3.36,5.833,m.plaster)
       box(x,.088,z,.225,.176,5.825,oak)
@@ -164,8 +175,9 @@ export function officeInterior(b,block,{windows,desk,chair,book,lamp,glass}){
     block(x,z,1.643,1.248)
     for(const d of [-1,1]){
       const u=x+d*1.179
-      chair(u,z,d*pi/2)
-      block(u,z,.51,.519)
+      b.part('Swivel',u,0,z,d*pi/2+.085*Math.sin(u+z))
+      shade(u,z,1.263,1.218)
+      block(u,z,.572,.591)
       group(x+d*.221,0,z,d*pi/2,()=>{
         box(0,.814,0,.346,.038,.221,m.black)
         box(0,.955,0,.062,.29,.05,m.steel)
@@ -182,6 +194,14 @@ export function officeInterior(b,block,{windows,desk,chair,book,lamp,glass}){
         cylinder(-.395,.868,.121,.054,.144,m.trim)
         cylinder(-.395,.941,.121,.049,.005,0x75492e)
         put(new T.TorusGeometry(.041,.009,7,14),m.trim,-.341,.871,.121)
+        box(.423,.833,-.084,.286,.066,.119,0x254151)
+        for(let j=0;j<5;j++){
+          const height=.206+.021*((j+1)%3)
+          box(.319+j*.053,.822+height/2,-.076,.048,height,.118,j%2?0xa8573e:0x49707b)
+          box(.319+j*.053,.957,-.013,.031,.114,.008,m.cream)
+        }
+        cylinder(-.481,.858,-.081,.057,.134,oak)
+        for(let j=-2;j<=2;j++)rod([-.481+j*.018,.891,-.079],[-.477+j*.029,1.024+.012*j,-.09+.017*j],.0055,j%2?m.red:m.black)
         if(x===9.734&&z===3.614&&d===1){
           box(-.47,.803,.422,.27,.017,.222,m.trim)
           box(-.47,.816,.422,.011,.009,.219,m.wood)
@@ -231,8 +251,9 @@ export function officeInterior(b,block,{windows,desk,chair,book,lamp,glass}){
       const n=x<11?4:3
       for(let j=0;j<n;j++){
         const X=x+(j+.5-n/2)*1.043,z=-4.403+d*1.272
-        chair(X,z,d>0?0:pi)
-        block(X,z,.474,.475)
+        b.part('Swivel',X,0,z,d>0?0:pi)
+        shade(X,z,1.324,1.245)
+        block(X,z,.57,.59)
         book(X-.14,.835,-4.403+d*.562,.181,0x35444e)
         cylinder(X+.179,.951,-4.403+d*.547,.041,.234,0x557c95)
         cylinder(X+.179,1.074,-4.403+d*.547,.041,.033,m.steel)
@@ -249,4 +270,22 @@ export function officeInterior(b,block,{windows,desk,chair,book,lamp,glass}){
   cylinder(10.61,2.915,-4.342,.057,.081,m.black).rotation.z=pi/2
   cylinder(10.563,2.915,-4.342,.043,.012,lamp).rotation.z=pi/2
   group(18.92,0,-4.403,-pi/2,()=>panel('笃 行 致 远',0,2.317,0,3.474,.563))
+  for(const d of [-1,1]){
+    const x=d>0?14.77:18.323,z=6.459*d
+    planter(b,x,z,false,0,1.23)
+    block(x,z,.643,.643)
+  }
+  group(16.384,0,1.683,0,()=>{
+    box(0,1.842,0,3.289,1.34,.089,m.steel)
+    box(0,1.842,.048,3.215,1.269,.028,m.trim)
+    sign('高一年级　教研安排',0,2.286,.077,1.983,.199,'#2a5464')
+    for(let i=0;i<5;i++){
+      const u=(i-2)*.593
+      sign('周'+'一二三四五'[i],u,2.016,.077,.482,.146,'#75412c')
+      sign(['集体备课','听课','教研会','公开课','讲评'][i],u,1.67,.078,.512,.137,'#2a5464')
+      box(u-.296,1.741,.069,.009,.763,.009,0x738787)
+    }
+    for(const y of [1.354,1.876,2.12])box(0,y,.069,2.965,.011,.009,0x738787)
+    box(0,1.173,.096,3.288,.037,.124,m.steel)
+  })
 }

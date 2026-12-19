@@ -115,7 +115,7 @@ export function teachingInterior(b,block,board){
   }
 }
 
-function windowBay(b,z,i){
+export function windowBay(b,z,i,color){
   const {box,m,put}=b
   box(-4.599,1.927,z-1.215,.24,2.001,.159,m.facade)
   box(-4.599,1.927,z+1.215,.24,2.001,.154,m.facade)
@@ -130,7 +130,7 @@ function windowBay(b,z,i){
       v.setXYZ(p,.068*cos(u*9*PI)+.146*pull,y+.023*cos(u*PI*9),d*(.65+u*.52+pull*.26*(1-u)))
     }
     cloth.computeVertexNormals()
-    const fabric=b.mat(i===2?0x264d82:0x365886)
+    const fabric=b.mat(color??(i===2?0x264d82:0x365886))
     fabric.side=T.DoubleSide
     put(cloth,fabric,-4.247,1.931,z)
     box(-4.08,1.638,z+d*1.047,.19,.077,.306,0x334368)
@@ -429,9 +429,31 @@ function geography(b,block){
   })
   const planet=new T.MeshStandardMaterial({map:earth,roughness:.48})
   const atlas=new T.MeshStandardMaterial({map:earth,roughness:.78})
-  box(0,1.913,-15.361,6.414,2.332,.116,m.wood)
-  plane(0,1.893,-15.291,6.245,2.196,atlas)
-  sign('地 理 实 验 室',0,3.255,-15.296,2.48,.247,'#324757')
+  // The pair of reliefs faces the windows on the viewer's right.
+  const region=drawn(1024,768,(c,w,h)=>{
+    const crop=[(69+180)/360*2048,32/180*1024,79/360*2048,49/180*1024]
+    c.drawImage(earth.image,...crop,0,0,w,h)
+    c.globalCompositeOperation='overlay'
+    for(const [x,y,r,tone] of [[.254,.546,.331,'#ad3512'],[.473,.554,.224,'#fb8322'],[.689,.589,.245,'#49974b'],[.399,.26,.203,'#d7a541']]){
+      const g=c.createRadialGradient(x*w,y*h,0,x*w,y*h,r*w)
+      g.addColorStop(0,tone);g.addColorStop(1,tone+'00')
+      c.fillStyle=g;c.fillRect(0,0,w,h)
+    }
+  })
+  const east=new T.MeshStandardMaterial({map:region,bumpMap:region,bumpScale:.037})
+  group(0,0,-5.346,PI,()=>{
+    for(const d of [-1,1]){
+      box(d*1.674,1.776,0,3.342,2.439,.128,m.wood)
+      box(d*1.674,1.776,.073,3.259,2.35,.05,0xead7ac)
+      plane(d*1.674,1.685,.107,3.116,2.029,d===1?east:atlas)
+      sign(d===1?'东 亚 地 形':'世 界 地 形',d*1.674,2.821,.108,1.627,.19,'#523826','','STKaiti')
+      for(let j=0;j<7;j++){
+        const z=.054+.05*cos(j*PI)
+        box(d*(3.38+j*.087),1.722,z,.104,3.333,.151,j%2?m.valance:m.velvet)
+      }
+    }
+  })
+  sign('地 理 实 验 室',0,2.621,-15.359,2.87,.326,'#324757','','STKaiti')
   const globe=(x,y,z,r)=>{
     group(x,y,z,0,()=>{
       cylinder(0,.043,0,r*.61,.086,m.bronze,r*.457)
@@ -448,24 +470,29 @@ function geography(b,block){
   for(const side of [-1,1]){
     const x=side*3.207
     box(x,.41,-10.221,1.141,.82,5.045,m.wood)
-    box(x,.819,-10.221,1.21,.071,5.127,trim)
+    box(x,.819,-10.221,1.21,.071,5.127,m.bronze)
     block(x,-10.221,1.26,5.194)
     for(let i=0;i<6;i++){
       const z=-12.312+i*.824
       box(x-side*.581,.419,z,.037,.676,.758,m.desk)
       box(x-side*.628,.607,z,.064,.033,.186,m.steel)
-      globe(x,.862,z,.208+(i%3)*.039)
+      if(i<3)globe(x,.862,z,.167+(i%3)*.052)
+      else{
+        box(x,.967,z,.842,.222,.72,0xe9bd52)
+        for(let j=-2;j<=2;j++){
+          const r=.179+.038*cos(i*2-j)
+          cylinder(x+.115*j,1.071+r*.57,z+.136*sin(j),r,r*1.334,0xb5612c,.023,8)
+        }
+      }
     }
   }
-  cylinder(-.26,.42,-13.39,.371,.84,m.wood,.267)
-  cylinder(-.26,.87,-13.39,.861,.087,trim,.868,36)
-  globe(-.26,.924,-13.39,.546)
-  block(-.26,-13.39,1.692,1.69)
-  for(const x of [-1.159,1.245]){
-    box(x,.424,-9.717,1.47,.842,2.46,m.wood)
-    box(x,.879,-9.717,1.567,.075,2.52,m.trim)
-    block(x,-9.717,1.59,2.59)
-  }
+  cylinder(-1.467,.42,-13.52,.371,.84,m.wood,.267)
+  cylinder(-1.467,.87,-13.52,.811,.087,m.bronze,.818,36)
+  globe(-1.467,.915,-13.52,.449)
+  block(-1.467,-13.52,1.648,1.648)
+  box(-1.681,.424,-8.032,1.47,.842,2.46,m.wood)
+  box(-1.681,.879,-8.032,1.567,.075,2.52,m.trim)
+  block(-1.681,-8.032,1.59,2.59)
   const rand=seeded(810)
   const relief=new T.PlaneGeometry(1.38,2.32,62,96).rotateX(-PI/2)
   const p=relief.attributes.position,colors=[]
@@ -480,12 +507,38 @@ function geography(b,block){
   }
   relief.setAttribute('color',new T.Float32BufferAttribute(colors,3))
   relief.computeVertexNormals()
-  put(relief,new T.MeshStandardMaterial({vertexColors:true}),-1.16,.919,-9.717)
-  ball(1.245,1.385,-9.717,.231,m.gold)
-  cylinder(1.245,1.156,-9.717,.027,.464,m.steel)
-  for(let j=0;j<4;j++){
-    const r=.364+j*.201
-    put(new T.TorusGeometry(r,.009,5,58),m.steel,1.245,1.385,-9.717,[-1.07,0,0]).scale.x=.62
-    ball(1.245+cos(j*2.21)*r*.62,1.385+sin(j*2.21)*r*.48,-9.717-sin(j*2.21)*r*.877,.042+.015*j,j===2?planet:m.bronze)
+  put(relief,new T.MeshStandardMaterial({vertexColors:true}),-1.681,.919,-8.032)
+  const glass=new T.MeshStandardMaterial({transparent:true,depthWrite:false,roughness:.067,metalness:.45,
+    color:0xd0f4ff,opacity:.304,envMap:m.window.envMap,envMapIntensity:1.069,side:T.DoubleSide})
+  for(const [x,z,r,h] of [[.161,-9.613,.829,1.049],[1.961,-6.913,.551,.612]]){
+    group(x,0,z,0,()=>{
+      cylinder(0,h-.026,0,r+.063,.05,m.bronze,r+.063,48)
+      cylinder(0,h,0,r,.013,trim,r,48)
+      put(new T.SphereGeometry(r,46,19,0,2*PI,0,PI/2),glass,0,h,0)
+      for(let j=0;j<8;j++)put(new T.TorusGeometry(r,.0031,4,44,PI),m.steel,0,h,0,[0,j*PI/8,0])
+      for(const y of [.29,.533,.762])put(new T.TorusGeometry(r*Math.sqrt(1-y*y),.0036,4,48),m.steel,0,h+y*r,0,[PI/2,0,0])
+      if(h>1){
+        for(let i=0;i<3;i++)group(0,0,0,i*PI*2/3,()=>{
+          rod([0,h-.054,r*.77],[0,.125,r*.716],.022,m.black)
+          rod([0,.115,r*.716],[0,.021,r*.874],.024,m.black)
+          rod([0,.214,r*.716],[0,h-.11,r*.41],.012,m.black)
+          put(new T.TorusGeometry(.115,.014,6,29),m.black,0,h-.159,r*.644,[0,PI/2,0])
+        })
+      }else{
+        put(new T.SphereGeometry(r,32,14,0,2*PI,PI/2,PI/2),0x255188,0,h-.034,0)
+        cylinder(0,.08,0,.257,.16,m.gold,.139)
+      }
+      globe(0,h+.007,0,r*.298)
+      b.shade(0,0,r*2.961,r*2.961)
+    })
+    block(x,z,2*r+.098,2*r+.098)
+  }
+  {
+    const x=-1.564,z=-11.49
+    box(x,.816,z,1.201,.082,1.998,m.wood)
+    for(const d of [-1,1])for(const k of [-1,1])cylinder(x+d*.532,.397,z+k*.93,.029,.793,m.black)
+    for(const d of [-1,1])for(const k of [-1,0,1])globe(x+d*.297,.861,z+k*.611,.126+(.047+.044*d)*cos(k))
+    block(x,z,1.23,1.999)
+    b.shade(x,z,2.192,3.482)
   }
 }

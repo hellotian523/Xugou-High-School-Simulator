@@ -2,7 +2,7 @@ import * as T from 'three'
 import {field} from './campus.js'
 import {flatBlock} from './living.js'
 import {drawn,seeded} from './model.js'
-import {calligraphy} from './details.js'
+import {calligraphy,entry} from './details.js'
 
 const {PI,cos,sin}=Math
 function surfacing(base,rough=.86){
@@ -192,16 +192,26 @@ function fenceTexture(){
   map.wrapS=map.wrapT=T.RepeatWrapping
   return new T.MeshStandardMaterial({map,side:T.DoubleSide,alphaTest:.35,roughness:.77})
 }
-function basket(b,x,z,yaw){
+export function basket(b,x,z,yaw,board){
   const {m,box,rod,put}=b
   const color=0x2b6459
-  b.group(x,0,z,yaw,()=>{
+  b.group(x,board?-.054:0,z,yaw,()=>{
     box(0,.35,-1.44,.99,.636,2.11,color)
     box(0,1.938,-.961,.221,2.899,.212,color)
     rod([0,3.174,-.963],[0,3.621,1.128],.104,color)
     rod([0,2.438,-.963],[0,3.554,.441],.05,color)
-    box(0,3.536,1.161,1.801,1.046,.074,m.trim)
-    box(0,3.536,1.207,1.733,.993,.021,m.metalPanel)
+    if(board){
+      box(0,1.204,-.897,.541,1.485,.457,0x184c65,.049)
+      box(0,3.536,1.161,1.801,1.046,.043,board)
+      for(const d of [-1,1]){
+        box(d*.882,3.536,1.167,.039,1.053,.084,m.trim)
+        box(0,3.536+d*.501,1.167,1.779,.042,.084,m.trim)
+      }
+    }else{
+      box(0,3.536,1.161,1.801,1.046,.074,m.trim)
+      box(0,3.536,1.207,1.733,.993,.021,m.metalPanel)
+    }
+    box(0,3.088,1.284,.151,.045,.214,0xd05b31)
     for(const d of [-1,1]){
       box(d*.281,3.287,1.224,.044,.444,.025,m.trim)
       box(0,3.287+d*.2,1.224,.606,.044,.025,m.trim)
@@ -291,21 +301,29 @@ function curvedRoof(b,x,z,w,d,h,mat){
   }
 }
 
-export function west(b,env){
+export function sportsHall(b,env,z,title){
   const {box,sign,m}=b
-  for(const [z,title] of [[-29,'体 育 中 心'],[13,'游 泳 馆']]){
-    flatBlock(b,env,-129.6,z,74.92,39.85,3,m.facade)
-    curvedRoof(b,-129.6,z,76,40.576,11.885,0x9cb4b3)
-    b.group(-92.07,0,z,PI/2,()=>{
-      box(0,5.809,.264,17.289,11.618,.39,m.wallGlass)
-      for(let i=-6;i<=6;i++)box(i*1.397,5.789,.53,.098,11.577,.137,m.steel)
-      box(0,4.63,1.99,20.048,1.01,5.238,m.facade)
-      sign(title,0,4.636,4.628,8.649,1.037,'#21506c','','STKaiti')
-      for(const d of [-1,1])box(d*8.827,2.117,3.75,.398,4.232,.509,m.steel)
-    })
-    env.block(-91.98,z,1.08,17.376)
-    for(const d of [-1,1])env.block(-88.32,z+8.827*d,.519,.401)
-  }
+  flatBlock(b,env,-129.6,z,74.92,39.85,3,m.facade)
+  curvedRoof(b,-129.6,z,76,40.576,11.885,0x9cb4b3)
+  b.group(-92.07,0,z,PI/2,()=>{
+    box(0,5.809,.264,17.289,11.618,.39,m.wallGlass)
+    for(let i=-6;i<=6;i++){
+      const base=Math.abs(i)<=2?3.53:0
+      box(i*1.397,5.789+base/2,.53,.098,11.577-base,.137,m.steel)
+    }
+    entry(b,0,.602,5.588)
+    box(0,4.63,1.99,20.048,1.01,5.238,m.facade)
+    sign(title,0,4.636,4.628,8.649,1.037,'#21506c','','STKaiti')
+    for(const d of [-1,1]){
+      box(d*8.827,2.117,3.75,.398,4.232,.509,m.steel)
+      box(d*3.92,4.1,2.41,2.01,.071,.21,m.light)
+    }
+  })
+  env.block(-91.98,z,1.08,17.376)
+  for(const d of [-1,1])env.block(-88.32,z+8.827*d,.519,.401)
+}
+export function west(b,env){
+  const {box}=b
   const green=surfacing(0x407d68)
   green.userData.tile=5.206
   box(-134,-.011,147,86,.061,96,green)

@@ -1,14 +1,14 @@
 // Origin at the plaza. North is -Z, east is +X. Positions are fitted to the
 // published 2024 arrival plan and imagery, not survey measurements.
 export const places=[
-  ['学生公寓','公寓区 · 四人、六人、八人间',90.5,-82,-.86,.337],
+  ['学生公寓','四人、六人、八人间 · 医务室',90.5,-82,-.86,.337],
   ['田径场','400 米跑道 · 西侧主席台',-135,-117,-.584,.032],
   ['下沉广场','南侧升旗台 · 北侧雕塑',5,-1,-3.013,.203],
   ['学生餐厅','就餐大厅 · 打饭窗口',98,-71,.685,.154],
   ['图书馆','双穹顶 · 开架借阅室',119,53.5,-.423,.366],
   ['南校门','西大街 · 弧形门架',0,231,0,.182],
   ['教师办公楼','双钟塔 · 中央通廊东门',0,163.1,0,.323],
-  ['中楼','教学楼 · 六班与学科教室',-9,124,-.61,.235],
+  ['中楼','西翼六班 · 东翼四层教室',-9,124,-.61,.235],
   ['北楼','高三教学区 · 实验楼',10.8,82,.64,.198],
   ['东花园','假山水池 · 彩绘长廊',90,109,.57,.073],
   ['艺术馆','西门朝向下沉广场 · 影剧院',61.8,-34.38,Math.PI/2,.196],
@@ -32,9 +32,13 @@ export const approach=[
   [0,94,0,.062],[0,79,.084,.077],[0,66,0,.036],[0,53,0,.024],
   [-3.7,49,-.52,.157],[-8,43,-.23,.093],[-8,39.7,0,.008],[-8,37.1,0,-.028]
 ]
+export function clinicApproach(x,z){
+  return x>56&&x<76&&z>=-69&&z< -58
+}
 export function zone(x,z){
   if(z>=199)return 5
   if(z< -240&&Math.abs(x)<12)return 15
+  if(clinicApproach(x,z))return 0
   if(z< -66)return x< -66?1:x<3?12:x>92&&z> -143?3:0
   if(x< -74)return z<36?11:13
   if(z>160&&x>24)return 14
@@ -85,9 +89,15 @@ export const spots={
   roomie:{x:128,z:-86,id:3,name:'苏禾',angle:-.3},
   books:{x:82.8,z:25.1,y:3.39,name:'图书馆',radius:3.4,west:true},
   arts:{x:83.015,z:-34.38,y:3.12,name:'艺术馆',radius:3.2,west:true},
+  labs:{x:34.774,z:67.96,y:2.81,name:'实验楼',radius:3.1},
+  gym:{x:-91.44,z:-29,y:2.92,name:'体育馆',radius:3.1,east:true},
+  pool:{x:-91.44,z:13,y:2.92,name:'游泳馆',radius:3.1,east:true},
+  east:{x:23,z:107.96,y:2.81,name:'中楼东翼',radius:3.1},
+  senior:{x:-34.774,z:67.96,y:2.81,name:'高三教学区',radius:3.1},
+  clinic:{x:65,z:-68.83,y:2.79,name:'医务室',radius:3.1},
   poet:{x:109,z:43,id:5,name:'程雨',angle:-.25},
   leaf:{x:91,z:42,y:.56,name:'银杏书签',item:'leaf'},
-  dorm:{x:49,z:-97,y:3.11,name:'学生公寓',radius:3.4},
+  dorm:{x:49,z:-98.52,y:3.11,name:'学生公寓',radius:3.4},
   rest:{x:23,z:-88,y:1.3,name:'树下长椅'},
   note:{x:37,z:-89,y:.62,name:'旧照片',item:'note'},
   entrance:{x:0,z:201,y:3.7,name:'南校门',radius:5}
@@ -125,7 +135,94 @@ export function artsRise(x,z){
   if(x<8.65)return Math.min(1.6,(8.65-x)*(1.6/20.2))
   return Math.max(0,Math.min(.9,(x-10.1)*.5))
 }
+export const labRooms=[[-23.16,'仪器陈列室'],[-10.26,'通用技术教室'],[10.26,'化学实验室'],[23.16,'生物实验室']]
+// West to east within each floor, from the school’s 2024 registration map.
+export const eastClasses=[[2424,2423,2422,2421,2420],[2415,2416,2417,2418,2419],
+  [2412,2411,2410,2409,2408],[2403,2404,2405,2406,2407]]
+export const eastBays=[[-22.67,13.8],[-3.105,9.33],[6.225,9.33],[15.555,9.33],[24.885,9.33]]
+export const seniorBays=[[-23.16,12.9,'高三教室'],[-10.26,12.9,'高三自习室'],[10.26,12.9,'答疑室'],[23.16,12.9,'年级办公室']]
+export const rostrum={depth:2.168,width:6.625,rise:.158}
+const eastViews={entry:['中楼东翼南门厅',-11.774,6.974,-.038,.017]}
+for(const [level,row] of eastClasses.entries()){
+  eastViews['floor'+level]=['东翼'+'一二三四'[level]+'层外廊',-14.636,-5.413,1.693,-.021,level]
+  for(const [j,name] of row.entries()){
+    const [x,width]=eastBays[j]
+    eastViews['class'+name]=[name+' 班',x+width/2-.887,-1.862,-1.994,-.083,level]
+  }
+}
 export const rooms={
+  east:{name:'中楼东翼',site:[34.774,.13,100],bounds:[-29.12,-6.21,29.12,7.52],
+    stairs:{start:-13.42,run:.295,count:11,landing:1.92,turn:-9.786},
+    views:eastViews,spots:{
+      east:{x:-27.985,z:1.42,y:1.66,name:'一层 · 2424 班黑板',stand:[-26.828,1.42],level:0},
+      eastStudy:{x:3.106,z:1.42,y:.868,name:'二层 · 2417 班讲台',stand:[4.147,1.42],level:1},
+      eastWall:{x:-6.238,z:1.42,y:1.675,name:'三层 · 2411 班黑板',stand:[-5.242,1.42],level:2},
+      eastWindow:{x:-27.985,z:1.42,y:1.69,name:'四层 · 2403 班黑板',stand:[-26.828,1.42],level:3}
+    }},
+  senior:{name:'高三教学区',site:[-34.774,.13,60],bounds:[-29.12,-6.21,29.12,7.52],
+    views:{
+      entry:['高三教学区南门厅',0,6.97,0,-.01],
+      study:['高三自习室',-4.694,-1.76,-2.046,-.111],
+      room:['高三教室',-21.684,1.413,-Math.PI/2,-.055],
+      window:['高三教室南窗',-17.647,4.661,-1.128,-.104],
+      tutorial:['答疑室',15.733,-1.829,-2.019,-.11],
+      office:['年级办公室',28.586,-1.825,-2.134,-.123]
+    },spots:{
+      senior:{x:-15.122,z:1.42,y:1.528,name:'自习室黑板',stand:[-13.637,1.42]},
+      revision:{x:-28.024,z:1.42,y:1.652,name:'高三复习提纲',stand:[-26.547,1.42]},
+      tutorial:{x:5.408,z:1.42,y:1.15,name:'小组答疑台',stand:[6.791,1.42]},
+      seniorOffice:{x:18.307,z:1.42,y:1.336,name:'年级资料柜',stand:[19.68,1.42]}
+    }},
+  clinic:{name:'医务室',site:[65,.13,-75.221],bounds:[-8.12,-5.528,17.39,5.562],
+    views:{
+      entry:['医务室南门厅',0,5.13,0,-.068],
+      desk:['登记处',-.231,.741,.411,-.114],
+      wait:['候诊区',4.537,.219,.772,-.092],
+      office:['校医办公室',-2.769,3.979,-.661,-.136],
+      beds:['观察室',9.543,2.742,.787,-.091]
+    },spots:{
+      clinic:{x:.327,z:-2.863,y:1.095,name:'值班登记台',stand:[.327,-1.414]},
+      beds:{x:13.528,z:-3.842,y:.979,name:'观察室隔帘',stand:[13.528,-1.879]},
+      wait:{x:6.725,z:-3.876,y:.918,name:'候诊座椅',stand:[6.725,-2.414]}
+    }},
+  labs:{name:'北楼 · 实验楼',site:[34.774,.13,60],bounds:[-29.28,-6.24,29.28,7.52],
+    views:{
+      entry:['实验楼南门厅',0,6.94,0,-.019],
+      gallery:['实验楼北廊',3.18,-5.47,1.741,-.039],
+      chemistry:['化学实验室',5.028,.845,1.727,-.128],
+      tech:['通用技术教室',-15.64,3.86,1.248,-.111],
+      biology:['生物实验室',17.93,-1.948,1.996,-.11],
+      optics:['仪器陈列室',-28.49,-1.821,2.013,-.124]
+    },spots:{
+      labs:{x:14.66,z:1.4,y:1.05,name:'化学演示台',stand:[13.17,1.4],radius:1.86},
+      drawingDesk:{x:-5.86,z:1.4,y:1.24,name:'技术制图台',stand:[-7.35,1.4],radius:1.86},
+      lens:{x:27.56,z:1.4,y:1.15,name:'显微观察台',stand:[26.07,1.4],radius:1.86},
+      apparatus:{x:-18.76,z:1.4,y:1.29,name:'光学仪器展柜',stand:[-20.25,1.4],radius:1.86}
+    }},
+  gym:{name:'体育馆',site:[-129.6,.13,-29],bounds:[-36.89,-19.28,36.89,19.28],
+    views:{
+      entry:['体育馆东门厅',36.19,0,-Math.PI/2,.089],
+      court:['篮球场边',7.81,9.68,-1.001,.086],
+      baseline:['篮架下',4.36,-3.73,-1.827,.143],
+      table:['乒乓球区',23.41,2.68,-.66,-.089],
+      training:['健身房',-32.39,14.46,.017,-.056]
+    },spots:{
+      gym:{x:6.425,z:0,y:3.05,name:'篮球架',stand:[4.354,0],radius:2.42},
+      doubles:{x:19.2,z:5.78,y:.929,name:'乒乓球台',stand:[19.2,3.63],radius:2.48},
+      bike:{x:-34.29,z:10.4,y:.93,name:'健身单车',stand:[-32.84,10.4],radius:1.94}
+    }},
+  pool:{name:'游泳馆',site:[-129.6,.13,13],bounds:[-36.89,-19.28,36.89,19.28],
+    views:{
+      entry:['游泳馆东门厅',36.19,0,-Math.PI/2,.052],
+      blocks:['出发台',21.92,8.07,-1.097,-.117],
+      lanes:['泳池长边',-15.17,12.28,1.093,-.064],
+      turn:['转身端',-34.79,-4.31,1.846,-.067],
+      deck:['池畔看台',-2.55,-14.937,-2.867,.014]
+    },spots:{
+      pool:{x:19.412,z:1.25,y:.708,name:'四号出发台',stand:[21.26,1.25],radius:2.23},
+      lifeguard:{x:-6,z:-12.34,y:1.51,name:'救生观察椅',stand:[-4.32,-12.34],radius:2.03},
+      turns:{x:-31,z:-3.75,y:.13,name:'转身标志线',stand:[-32.64,-3.75],radius:2.02}
+    }},
   arts:{name:'艺术馆',site:[104,.13,spots.arts.z],bounds:[-20.56,-14.12,20.56,26.02],
     views:{
       entry:['艺术馆西门厅',-19.98,0,Math.PI/2,.135],
@@ -145,10 +242,11 @@ export const rooms={
       sketch:{x:16.76,z:23.48,y:1.17,name:'静物画板',stand:[15.27,23.48],radius:1.95}
     }},
   jinhe:{name:'金河中学 · 红楼',site:[-132,.13,71],bounds:[-19.61,-10.76,24.79,19.928],
-    stairs:{start:20,run:.3,count:11,landing:1.9},
+    stairs:{start:20,run:.3,count:11,landing:1.9,turn:23.715},
     views:{
       entry:['红楼一层门厅',0,18.32,0,.025],
       atrium:['一层采光中庭',-6.29,6.05,.66,.528],
+      exhibition:['中庭习作展',-8.645,4.422,-.868,-.034],
       reading:['一层阅览室',-6.11,11.996,-2.125,-.076],
       gallery:['二层回廊',18.43,4.58,-1.38,.18,1],
       class:['二层教室',13.158,12.283,-2.046,-.085,1],
@@ -168,7 +266,7 @@ export const rooms={
     stairs:{start:4.28,flights:2,count:11,run:.265,landing:1.3},
     views:{
       entry:['办公楼一层门厅',.89,0,1.57,.122],
-      display:['校史展廊',2.21,-.949,.066,-.049],
+      display:['校史展廊',2.21,-2.072,.105,-.049],
       gallery:['二层荣誉廊',11.89,-.41,1.459,-.035],
       staff:['教师办公室',13.54,2.249,-2.114,-.137],
       meeting:['教研室',13.628,-2.256,-1.138,-.064]
@@ -183,7 +281,8 @@ export const rooms={
       entry:['一楼门厅',-5.51,8,Math.PI/2,.24],
       hall:['二层外廊',6.486,7.216,-.099,-.048],
       seat:['六班后排',0,4.47,0,-.113],
-      lab:['地理教室',3.36,-6.02,-.57,-.082],
+      lab:['地理教室',1.185,-13.921,-2.966,-.095],
+      dome:['透明天球仪',.187,-11.545,-3.13,-.173],
       physics:['物理教室',3.44,-16.68,-.605,-.104],
       studio:['美术教室',3.47,19.768,-.628,-.105]
     },spots:{
@@ -191,7 +290,7 @@ export const rooms={
     bulletin:{x:-3.46,z:-4.83,y:1.84,name:'值日表',stand:[-3.429,-3.016],radius:1.94},
     math:{x:2.29,z:-2.14,id:2,name:'陈默',angle:-.77,stand:[1.167,-2.546],radius:1.85},
     window:{x:-3.47,z:1.3,y:1.21,name:'窗边座位',stand:[-4.037,1.289],radius:1.27},
-    globe:{x:-.26,z:-13.39,y:1.42,name:'地理教室 · 地球仪',stand:[-.33,-11.69]},
+    globe:{x:-1.467,z:-13.52,y:1.563,name:'地理教室 · 地球仪',stand:[.064,-13.284]},
     pendulum:{x:0,z:-23.64,y:1.43,name:'单摆演示台',stand:[0,-21.87],radius:2.08},
     easel:{x:0,z:13.52,y:1.18,name:'静物写生台',stand:[0,15.48],radius:2.24}
   }},
@@ -231,6 +330,8 @@ export const rooms={
       foyer:['八人间',0,2.721,0,-.1],
       six:['六人间',4.66,2.727,-.059,-.12],
       four:['四人间',-4.6,2.73,.018,-.106],
+      study:['窗下书桌',-4.612,-1.219,.018,-.483],
+      bunk:['床铺与行李',.621,.151,-2.115,-.265],
       corridor:['公寓走廊',-5.889,4.87,1.359,-.036]
     },spots:{
     dorm:{x:0,z:-2.52,y:1.12,name:'我的书桌',stand:[0,-1.017],radius:1.98},
@@ -240,10 +341,26 @@ export const rooms={
 }
 
 export function outside(o,offset=o===spots.arts?2.94:4){
-  return o.west?[o.x-offset,o.z]:[o.x,o.z+offset]
+  return o.west?[o.x-offset,o.z]:o.east?[o.x+offset,o.z]:[o.x,o.z+offset]
 }
 export function roomName(key,x,z,level=0){
   if(key==='school')return schoolZone(x,z)
+  if(key==='clinic')return '医务室 · '+(x< -2.19?'校医办公室':x>8.72?'观察室':x>3.27?'候诊区':z>2?'南门厅':'登记处')
+  if(key==='east'){
+    const floor='东翼'+'一二三四'[level]+'层 · '
+    if(z< -3.73)return floor+'外廊'
+    if(Math.abs(x+11.77)<4)return x> -13.42&&Math.abs(z)<1.86?'中楼东翼 · 楼梯间':floor+(level?'楼厅':'南门厅')
+    const col=eastBays.findIndex(([u,w])=>Math.abs(x-u)<w/2+.001)
+    return floor+eastClasses[level][col]+' 班'
+  }
+  if(key==='senior')return z< -3.73?'高三教学区 · 北廊':Math.abs(x)<3.81?'高三教学区 · 南门厅':seniorBays[x< -16.71?0:x<0?1:x<16.71?2:3][2]
+  if(key==='labs'){
+    if(z< -3.73)return '实验楼 · 北廊'
+    if(Math.abs(x)<3.81)return '实验楼 · 南门厅'
+    return labRooms[x< -16.71?0:x<0?1:x<16.71?2:3][1]
+  }
+  if(key==='gym')return '体育馆 · '+(x>27?'东门厅':x< -27?'健身房':x>13?'乒乓球区':'篮球场')
+  if(key==='pool')return '游泳馆 · '+(x>27?'东门厅':x>=19?'出发端':x<=-31?'转身端':'池畔')
   if(key==='arts'){
     if(z>17.45)return '艺术馆 · '+studios.find(([,end])=>x<=end)[2]
     if(z>14.5)return '艺术馆 · 南廊'
@@ -274,6 +391,15 @@ export function inRoom(key,x,z,level=0){
   if(key==='school')return inWing(x,z)
   const [x1,z1,x2,z2]=rooms[key].bounds
   if(x<x1||x>x2||z<z1||z>z2)return false
+  if(key==='labs'||key==='senior')return z<=6.16||Math.abs(x)<=3.41
+  if(key==='east'){
+    if(x> -13.42&&x< -8.11&&Math.abs(z)<1.867){
+      if(Math.abs(z)>1.464||Math.abs(z)<.44&&x<rooms.east.stairs.turn)return false
+      return z>=0?level<3:level>0
+    }
+    return z<=6.16||Math.abs(x+11.774)<=3.41
+  }
+  if(key==='gym'||key==='pool'||key==='clinic')return true
   if(key==='arts'){
     if(z>14.5)return true
     if(x>17.78||x>=11.9&&Math.abs(z)>10.77)return false
@@ -304,9 +430,13 @@ export function inRoom(key,x,z,level=0){
 
 // One continuous height profile drives the treads, handrails, eye and click ray.
 // Crossing the middle of the return landing changes which gallery the flight serves.
+export function isLanding(room,x,z){
+  const stairs=room?.stairs
+  return !!stairs?.turn&&x>=stairs.turn&&x<stairs.start+stairs.count*stairs.run+stairs.landing&&Math.abs(z)<1.6
+}
 export function nextLevel(p,x,z){
   const level=p.level||0
-  if(p.room!=='jinhe'||x<23.715)return level
+  if(!isLanding(rooms[p.room],x,z))return level
   return level+(p.z>=0&&z<0?1:p.z<0&&z>=0?-1:0)
 }
 export function floorAt(key,x,z,level=0){
@@ -314,9 +444,17 @@ export function floorAt(key,x,z,level=0){
   const room=rooms[key]
   if(!room)return groundHeight(x,z)
   if(key==='arts')return room.site[1]+artsRise(x,z)
+  if(key==='senior'){
+    for(let i=0;i<2;i++){
+      const [cx,w]=seniorBays[i],dx=x-(cx-w/2)
+      if(dx<0||dx>w)continue
+      const edge=Math.min(rostrum.depth-dx,rostrum.width/2-Math.abs(z-1.42))
+      return room.site[1]+rostrum.rise*Math.max(0,Math.min(1,.5+edge/.28))
+    }
+  }
   const stairs=room.stairs
-  if(key==='jinhe'){
-    const t=Math.max(0,Math.min(1,(x-stairs.start)/(stairs.count*stairs.run)))
+  if(stairs?.turn){
+    const t=key==='east'&&(x> -8.11||Math.abs(z)>1.867)?0:Math.max(0,Math.min(1,(x-stairs.start)/(stairs.count*stairs.run)))
     return room.site[1]+jinheHeight*(level+(z>=0?.5:-.5)*t)
   }
   if(!stairs||key==='books'&&x>=-15.1)return room.site[1]

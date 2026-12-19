@@ -1,4 +1,4 @@
-import {groundHeight,spots,outside,rooms} from './campus.js'
+import {groundHeight,spots,outside,isLanding} from './campus.js'
 
 // Scalar distance field for one active objective. The route and the player's
 // collision checks share the scene's rectangles. The extra grid clearance
@@ -23,23 +23,24 @@ export function cameraReach(solids,x,z,dx,dz){
 }
 // Indoor aisles need finer spacing than the half-metre outdoor grid.
 export function insidePath(room,from,goal,free,toLevel=0){
-  if(room!==rooms.jinhe)return aislePath(room,from,goal,free)
+  if(!room.stairs?.turn)return aislePath(room,from,goal,free)
+  const landing=room.stairs.turn+.445
   // Plan each gallery separately. Only the landing joins two height fields.
   const path=[]
   let level=from.level||0
-  if(from.x>=23.715&&Math.abs(from.z)<.18){
+  if(isLanding(room,from.x,from.z)&&Math.abs(from.z)<.18){
     const side=from.z>=0?1:-1
     from={x:from.x,z:.36*side}
     path.push([from.x,from.z,side>0?Math.PI:0,-.09])
   }
   const dir=Math.sign(toLevel-level)
   for(;;){
-    const end=level===toLevel?goal:[24.16,dir*1.02]
-    const leg=aislePath(room,from,end,(x,z)=>free(x,z,level)&&(x<23.715||Math.abs(z)>=.18))
+    const end=level===toLevel?goal:[landing,dir*1.02]
+    const leg=aislePath(room,from,end,(x,z)=>free(x,z,level)&&(!isLanding(room,x,z)||Math.abs(z)>=.18))
     if(!leg)return null
     path.push(...leg)
     if(level===toLevel)return path
-    from={x:24.16,z:-dir*1.02}
+    from={x:landing,z:-dir*1.02}
     path.push([from.x,from.z,dir>0?0:Math.PI,-.12])
     level+=dir
   }

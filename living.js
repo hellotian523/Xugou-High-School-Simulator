@@ -115,11 +115,16 @@ export function housing(b,env){
   const {x,z}=spots.rest
   bench(b,x,z)
   env.block(x,z,2.061,.611)
-  flatBlock(b,env,49,-75.221,67.893,12.141,2,m.facade)
-  entry(b,65,-68.883,4.154,'医 务 室')
-  for(let i=0;i<4;i++)box(22.14+i*8.69,1.715,-69.074,6.765,3.43,.351,m.metalPanel)
   for(const Z of [-112,-176,-210,-244])
     flatBlock(b,env,170,Z,24.445,Z===-112?63.5:22.71,2,m.cream)
+}
+
+export function clinic(b,env){
+  const {m,box}=b
+  flatBlock(b,env,49,-75.221,67.893,12.141,2,m.facade)
+  entry(b,65,-68.883,4.154,'医 务 室')
+  for(const d of [-1,1])env.block(65+d*2.557,-67.344,.473,.473)
+  for(let i=0;i<4;i++)box(22.14+i*8.69,1.715,-69.074,6.765,3.43,.351,m.metalPanel)
 }
 
 export function canteen(b,env){

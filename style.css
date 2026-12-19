@@ -101,7 +101,9 @@ p{font-weight:400;line-height:1.83;margin:.84rem 0;color:#37454f;font-size:1.03r
 .box p:last-child{margin-bottom:0}
 .box strong{color:#715431}
 .wide{width:min(94vw,50rem)}
-.destinations{display:grid;grid-template-columns:repeat(3,1fr);gap:.65rem;margin:1rem 0}
+.map-label{margin:1rem 0 .52rem;font-size:.92rem;font-weight:650;letter-spacing:.08em;color:#345863}
+.map-label:before{content:"";display:inline-block;width:.23rem;height:.88em;vertical-align:-.015em;margin-right:.51rem;border-radius:.2rem;background:#cca55c}
+.destinations{display:grid;grid-template-columns:repeat(3,1fr);gap:.65rem;margin-bottom:1rem}
 .destination{position:relative;flex-direction:column;align-items:flex-start;background:white;border:1px solid #dae1df;border-radius:.72rem;gap:.12rem;padding:1rem 1.15rem;font-size:1.12rem;font-weight:600}
 .destination i{font-style:normal;font-size:.86rem;color:#ac7e31;margin-bottom:.36rem}
 .destination:hover{filter:none;background:#e9efee}
@@ -110,6 +112,13 @@ p{font-weight:400;line-height:1.83;margin:.84rem 0;color:#37454f;font-size:1.03r
 .destination .here{position:absolute;top:.85rem;right:.86rem;color:var(--gold);font-weight:500;font-size:.77rem}
 .links button{background:#fff;border-radius:.5rem;padding:.48rem .84rem;border:1px solid #d7dedc;font-size:.92rem}
 .links button:hover,.links button[aria-pressed=true]{background:#e4dbba}
+.buildings{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(7.6rem,100%),1fr))}
+.buildings button{padding:.5rem .15rem;background:#eef4f2;color:#19444b}
+.floor-row{display:grid;grid-template-columns:1.5fr repeat(5,1fr);width:100%;gap:.35rem}
+.floor-row button{padding:.45rem .12rem;font-variant-numeric:tabular-nums}
+.floor-row button:first-child{color:#235557;background:#e5eeeb;font-weight:600}
+.floor-row.current-floor button:first-child{color:#fff;background:#254852}
+@media(max-width:680px){.floor-row{grid-template-columns:repeat(3,1fr)}.floor-row button{font-size:.8rem}}
 .chalk{margin-top:.6rem;padding:1.19rem 1.29rem;background:#254d46;border-radius:.65rem;color:#fffef4}
 .chalk small,.chalk #title{color:#a9dbce;letter-spacing:.1em;font-size:.88rem}
 .chalk h2{font-size:1.24rem;line-height:1.64;margin:.44rem 0}
@@ -154,8 +163,8 @@ main:has(.racing[open]) #hud{visibility:hidden}
   #profile{padding:.74rem .81rem}#stats{gap:.27rem}.stat{gap:.33rem;font-size:.79rem}.meter{width:3.05rem}
   #contents{padding:.7rem 1.24rem 1.37rem}header{padding:1rem 1.24rem 0}#close{width:2.4rem;height:2.4rem}
   p,.choice,.primary{font-size:14px}.destinations{grid-template-columns:repeat(2,1fr)}.destination{padding:.74rem .9rem}
-  .links button{min-height:38px}
 }
+@media(max-width:640px),(pointer:coarse){.links button{min-height:40px}}
 @media(max-width:370px){nav button{width:2.44rem;height:2.44rem}nav{gap:3px}#profile{padding:.54rem}#quest{padding:.8rem}#quest .icon{display:none}}
 @media(max-height:510px){
   :root{--edge:10px}

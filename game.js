@@ -1,7 +1,7 @@
 import {createCampus} from './scene.js'
 import {birdView} from './flight.js'
 import {navigatorFor,insidePath} from './navigation.js'
-import {places,spots,rooms,songs,zone,lane,groundHeight,approach,roomName,inRoom,outside,floorAt,nextLevel} from './campus.js'
+import {places,spots,rooms,songs,zone,lane,groundHeight,approach,clinicApproach,roomName,inRoom,outside,floorAt,nextLevel} from './campus.js'
 
 async function main(){
   'use strict'
@@ -67,7 +67,7 @@ async function main(){
          !Array.isArray(s.art)||![0,2].includes(s.art.length)||!s.art.every(i=>Number.isInteger(i)&&i>=0&&i<3)||
          ![s.x,s.z,s.yaw,s.pitch].every(Number.isFinite)||typeof s.done!=='boolean'||
          (s.room!==null&&!(typeof s.room==='string'&&Object.hasOwn(rooms,s.room))))return fresh()
-      const level=s.room==='jinhe'&&[0,1,2,3].includes(s.level)?s.level:0
+      const level=rooms[s.room]?.stairs?.turn&&[0,1,2,3].includes(s.level)?s.level:0
       return {...s,level,third:s.third!==false,pitch:clamp(s.pitch,-1.25,1.25),yaw:s.yaw%(2*Math.PI)}
     } catch {return fresh()}
   }
@@ -183,8 +183,15 @@ async function main(){
   const entries=()=>roomSpots[s.room]||outdoorSpots
   const spot=key=>rooms[s.room]?.spots[key]||spots[key]
   const district=()=>s.room?zone(spots[s.room].x,spots[s.room].z):zone(s.x,s.z)
-  const place=()=>s.room?roomName(s.room,s.x,s.z,s.level):places[district()][0]
-  const venue=()=>!s.room&&({0:'dorm',3:'hall',4:'books',6:'office',7:'school',10:'arts',13:'jinhe'})[district()]
+  const place=()=>s.room?roomName(s.room,s.x,s.z,s.level):clinicApproach(s.x,s.z)?'医务室南门外':places[district()][0]
+  const doors=Object.keys(rooms)
+  const doorways={0:['clinic'],7:['east'],8:['labs','senior'],11:['gym','pool']}
+  function venue(){
+    if(s.room)return
+    if(clinicApproach(s.x,s.z))return 'clinic'
+    return ({0:'dorm',3:'hall',4:'books',6:'office',7:s.x>5?'east':'school',8:s.x<0?'senior':'labs',
+      10:'arts',11:s.z< -8?'gym':'pool',13:'jinhe'})[district()]
+  }
   const exists=o=>!o.item||(!has(o.item)&&!flagged(o.item+'-given'))
   const sameRoom=o=>!s.room||place()===roomName(s.room,o.x,o.z,o.level)
   const distance=o=>Math.hypot(o.x-s.x,o.z-s.z)
@@ -308,7 +315,7 @@ async function main(){
   function leaveRoom(){
     if(!s.room)return
     const o=spots[s.room]
-    teleport(...outside(o),o.west?-Math.PI/2:Math.PI,0)
+    teleport(...outside(o),o.west?-Math.PI/2:o.east?Math.PI/2:Math.PI,0)
     play(67,.24)
   }
   function go(key){
@@ -389,11 +396,18 @@ async function main(){
     if(free(x,s.z))s.x=x
     const level=nextLevel(s,s.x,z)
     if(free(s.x,z,level)){s.z=z;s.level=level}
-    if(!s.room&&dz<0&&Math.abs(s.x-spots.jinhe.x)<1.08&&s.z>=spots.jinhe.z&&s.z<spots.jinhe.z+.83)return enterRoom('jinhe')
+    if(!s.room)for(const key of doors){
+      const door=spots[key]
+      const side=door.west?-1:door.east?1:0
+      if((side?side*dx:dz)>=0)continue
+      const distance=side?side*(s.x-door.x):s.z-door.z
+      const offset=side?s.z-door.z:s.x-door.x
+      if(distance>=0&&distance<.81&&Math.abs(offset)<1.07)return enterRoom(key,'entry')
+    }
     if(s.room==='jinhe'&&!s.level&&s.z>19.59&&Math.abs(s.x)<1.04)return leaveRoom()
-    if(!s.room&&dz<0&&Math.abs(s.x-spots.school.x)<1.02&&s.z>=spots.school.z&&s.z<spots.school.z+.79)return enterRoom('school')
-    if(!s.room&&dx>0&&Math.abs(s.z-spots.office.z)<1.08&&s.x>spots.office.x-.74&&s.x<=spots.office.x)return enterRoom('office')
-    if(!s.room&&dx>0&&Math.abs(s.z-spots.arts.z)<1.06&&s.x>spots.arts.x-.79&&s.x<=spots.arts.x)return enterRoom('arts')
+    if(!s.level&&['labs','senior','east','clinic'].includes(s.room)&&s.z>(s.room==='clinic'?5.441:7.29)&&
+        Math.abs(s.x-rooms[s.room].views.entry[1])<1.07)return leaveRoom()
+    if((s.room==='gym'||s.room==='pool')&&s.x>36.61&&Math.abs(s.z)<1.13)return leaveRoom()
     if(s.room==='arts'&&s.x< -20.27&&Math.abs(s.z)<1.06)return leaveRoom()
     if(s.room==='office'&&s.x<.577&&Math.abs(s.z)<1.26)return leaveRoom()
     if(s.room==='school'&&s.x< -5.982)return leaveRoom()
@@ -533,26 +547,44 @@ async function main(){
     choices(['现在前往',mission],['先自由逛逛',close,'点击任务即可继续'])
   }
   function tourMap(){
-    panel('太原 · 清徐 · 徐沟镇','校园地图','<button id="fly" class="primary">鸟瞰全校　·　旋转与缩放</button><p class="muted">点击下方按钮进入室内。选择编号地点可在室外看建筑全貌。</p><div class="links"></div><div class="destinations"></div>',true)
+    panel('太原 · 清徐 · 徐沟镇','校园地图','<button id="fly" class="primary">鸟瞰全校　·　旋转与缩放</button>'+
+      '<h3 class="map-label">'+(s.room?'楼内地点与互动':'附近')+'</h3><div class="links"></div>'+
+      '<h3 class="map-label">室内漫游</h3><div class="links buildings"></div>'+
+      '<h3 class="map-label">室外地点</h3><div class="destinations"></div>',true)
     $('#fly').onclick=fly
     $('#fly').after(button('从南门步行到分班榜',tour,'primary stroll'))
     if(!s.done)$('#fly').after(button('步行前往当前任务',walkToTask,'primary stroll'))
-    const z=district()
+    const z=district(),local=$('.links')
     if(s.room){
       $('#fly').after(button('沿过道步行出楼',()=>indoorWalk('exit'),'primary stroll'))
-      for(const [view,[title]] of Object.entries(rooms[s.room].views))
-        $('.links').append(button(title,()=>enterRoom(s.room,view),''))
+      let row=local
+      for(const [view,[title,,,,,level]] of Object.entries(rooms[s.room].views)){
+        if(s.room==='east'&&view.startsWith('floor')){
+          row=document.createElement('div')
+          row.className='floor-row'
+          row.setAttribute('role','group')
+          row.setAttribute('aria-label',title)
+          if(level===s.level)row.classList.add('current-floor')
+          local.append(row)
+        }
+        row.append(button(title,()=>enterRoom(s.room,view),''))
+      }
     }
-    if(z===5||z===2||s.room){
-      for(const key of ['hall','dorm','books'])if(s.room!==key)
-        $('.links').append(button('走进'+spots[key].name,()=>enterRoom(key),''))
+    const buildings=$('.buildings')
+    for(const key of ['school','east','senior','labs','jinhe','office','arts','books','gym','pool','hall','dorm','clinic'])if(s.room!==key){
+      const title=key==='school'?'教学楼':key==='jinhe'?'红楼':spots[key].name
+      buildings.append(button('走进'+title,()=>enterRoom(key),''))
     }
-    for(const [key,title] of [['school','教学楼'],['jinhe','红楼'],['office','办公楼'],['arts','艺术馆']])if(s.room!==key)
-      $('.links').append(button('走进'+title,()=>enterRoom(key,'entry'),''))
-    if(!s.room&&z===10)$('.links').append(button('艺术馆西路口',()=>{close();teleport(79.77,-54,-3.044,-.041)},''))
-    if(!s.room&&z===1)$('.links').append(button('从球门后看主席台',()=>{close();teleport(-128,-111,.019,.041)},''))
+    if(!s.room)for(const key of doorways[z]||[]){
+      const o=spots[key]
+      local.append(button(o.name+(o.east?'东门外':'南门外'),()=>{
+        close();teleport(...outside(o,o.east?10:5.7),o.east?-Math.PI/2:0,.189)
+      },''))
+    }
+    if(!s.room&&z===10)local.append(button('艺术馆西路口',()=>{close();teleport(79.77,-54,-3.044,-.041)},''))
+    if(!s.room&&z===1)local.append(button('从球门后看主席台',()=>{close();teleport(-128,-111,.019,.041)},''))
     if((z===2||z===5)&&!s.room){
-      $('.links').append(button('看北侧雕塑',()=>{close();teleport(6,1,-.162,.262)},''),
+      local.append(button('看北侧雕塑',()=>{close();teleport(6,1,-.162,.262)},''),
         button('看教学楼与国旗台',()=>arrive(2),''))
     }
     for(const [i,[name,desc]] of places.entries()){
@@ -565,9 +597,10 @@ async function main(){
       $('.destinations').append(b)
     }
     for(const [key,o] of entries()){
-      if(!s.room&&(key==='office'||key==='jinhe'||key==='arts'))continue
-      if((s.room||zone(o.x,o.z)===z)&&exists(o))$('.links').append(button(o.name,()=>go(key),''))
+      if(!s.room&&rooms[key])continue
+      if((s.room||zone(o.x,o.z)===z)&&exists(o))local.append(button(o.name,()=>go(key),''))
     }
+    if(!local.childElementCount)local.previousElementSibling.hidden=true
     choices([s.done?'查看纪念册':'前往任务　·　'+current()[3],mission])
   }
   function listLog(){
@@ -1009,11 +1042,40 @@ async function main(){
     mark(item+'-given')
     reward(spots[key].name+'的谢礼',message,[0,2,8],gift)
   }
+  const exhibits={
+    east:'一层最西边是 2424 班。站在讲台边往回看，前后两扇门都通向北廊，南窗下方是一排暖气片。',
+    eastStudy:'2417 班在二层中段。讲台上还放着教案。从前门出去，沿北廊向西就能找到楼梯间。',
+    eastWall:'三层的教室从西向东依次是 2412 到 2408 班。走廊转角的楼层牌和门上的班牌可以帮你辨认方向。',
+    eastWindow:'从四层的 2403 班走出来，沿北廊向东依次是 2404、2405、2406、2407 班。班号取自 2024 级报到图。',
+    senior:'靠窗的位置还摞着几本练习册。穿过中间过道，出后门向东就到答疑室。',
+    revision:'讲台上方的屏幕正在讲怎么整理错题。窗边的桌角摊着练习册，最后一排后面贴着学习园地。',
+    tutorial:'几张课桌面对面拼在一起，桌上摊着练习本。推开北边的门，隔壁就是年级办公室。',
+    seniorOffice:'各科资料分层收在西墙的文件柜里。窗边是老师的办公桌，键盘旁还留着备课用的笔记本。',
+    clinic:'面向登记台，左手是校医办公室，右手是候诊区。2024 级报到图上，医务室就在库房东侧。',
+    beds:'浅绿色隔帘收在床头，沿天花板上的轨道可以把床位分开。绕过床尾可以回到候诊区。',
+    wait:'长椅背后是一排朝北的窗户。对面的办公室里能看到视力表和带玻璃门的储物柜。',
+    labs:'一排排深绿色实验台之间，水槽两侧伸出浅色排风罩。窗台下方，还能看到一长排暖气片。',
+    drawingDesk:'制图台给图纸留出了整块桌面，键盘收在滑轨里。看一看幕布上的三视图，试着想象它在桌上的样子。',
+    lens:'窗边的显微镜旁放着一盒玻片。抬头看看黑板，图中的叶脉把一片叶子分成无数小格。',
+    apparatus:'玻璃柜里陈列着光具座、透镜和棱镜。展柜前的刻度能帮助你看清各个镜片的相对位置。',
+    gym:'站在篮下，沿木地板的白线看向另一端。西侧隔墙通往健身房，转身穿过东侧边线就到乒乓球区。',
+    doubles:'球台正中拉着一张低网，两边的白线把台面分成左右两半。球拍和白球还留在近端。',
+    bike:'健身房尽头的镜子里，能看到窗边的组合器械和橙色仰卧板。试着换个角度，从镜中找找两台单车。',
+    pool:'四号台正对池底的深蓝标线。沿池边往前走，可以看到水面上的分道浮标和远端的转身旗。',
+    lifeguard:'观察椅旁挂着橙白救生圈。站在池畔向两边望去，出发台和另一端的转身标志尽收眼底。',
+    turns:'池底的竖线在靠近池壁处收成一个 T 字。抬头看，横跨泳池的三角旗也标出了转身区。'
+  }
   function visit(key){
     cancelWalk();hideHints()
     if(rooms[key]&&s.room!==key)return enterRoom(key,'entry')
     if(!s.done&&current()[2]===key)return story()
     const o=spot(key)
+    if(s.room&&Object.hasOwn(exhibits,key)){
+      panel(place(),o.name,'<p>'+exhibits[key]+'</p>')
+      choices(...entries().filter(([id])=>id!==key).map(([id,target])=>['步行去'+target.name,()=>indoorWalk(id)]),
+        ['拍张照片',postcard],['继续参观',close])
+      return
+    }
     if(o.item&&exists(o)){
       return reward('发现了'+o.name,keepsakes[o.item][1],[0,1,2],o.item)
     }
@@ -1208,8 +1270,8 @@ async function main(){
   function settings(){
     panel('徐中时光　/　游戏设置','校园生活指南',
       '<p>拖动转头，点地面行走，走近后点击人物或入口互动。左下角任务可以直接前往。手机上可在左下区域拖动行走，右侧拖动转头。</p>'+
-      '<div class="box"><p>WASD 移动　·　← → 转头　·　Shift 加速<br>C 室外切换人称　·　G 自动带路　·　X 步行出楼<br>R 步行去任务点　·　Q 直达任务　·　E 互动<br>M 地图　·　F 鸟瞰　·　T 切换光照<br>B 书包　·　P 拍照　·　V 声音　·　Esc 返回</p><p>红楼是金河中学教学楼，南门面向小操场，东楼梯连通四层。中楼入口在西翼南面，教师办公楼入口在双钟塔中央通廊东侧。按 M 可选择建筑和房间。</p><p>按 T 可预览五种光照。鸟瞰时拖动旋转，滚轮或双指缩放。点地面聚焦，点地名到达。H 隐藏地名，P 保存全景。</p></div>'+
-      '<div class="links"></div><p>艺术馆西门朝向下沉广场。进门直走是影剧院，右转去南廊。选择艺术馆、红楼、办公楼、中楼、公寓、餐厅或图书馆的编号地点，按 G 从楼外步行到室内。按 X 走回门口，Esc 可停止带路或直接离开。</p><p class="muted">山西省太原市清徐县徐沟镇<br>参照校园图集、航拍和 2024 级报到图制作。室内布局、展品与陈设为模拟设计，人物与剧情虚构。本作品为非官方模拟。'+(saved?'进度保存在本浏览器。':'当前无法写入浏览器存档。')+'</p>')
+      '<div class="box"><p>WASD 移动　·　← → 转头　·　Shift 加速<br>C 室外切换人称　·　G 自动带路　·　X 步行出楼<br>R 步行去任务点　·　Q 直达任务　·　E 互动<br>M 地图　·　F 鸟瞰　·　T 切换光照<br>B 书包　·　P 拍照　·　V 声音　·　Esc 返回</p><p>中楼两翼从南门进入，西翼是六班和学科教室，东翼四层按 2024 级班号排列。红楼是金河中学教学楼，东楼梯连通四层。北楼西翼是高三教学区，医务室在库房东侧。按 M 选择建筑和房间。</p><p>按 T 可预览五种光照。鸟瞰时拖动旋转，滚轮或双指缩放。点地面聚焦，点地名到达。H 隐藏地名，P 保存全景。</p></div>'+
+      '<div class="links"></div><p>艺术馆西门朝向下沉广场。进门直走是影剧院，右转去南廊。北楼东翼是实验楼。体育中心北侧为体育馆，南侧为游泳馆，开放池畔步道。按 G 从楼外步行到室内，按 X 走回门口，Esc 可停止带路或直接离开。</p><p class="muted">山西省太原市清徐县徐沟镇<br>参照校园图集、航拍和 2024 级报到图制作。室内布局、展品与陈设为模拟设计，人物与剧情虚构。本作品为非官方模拟。'+(saved?'进度保存在本浏览器。':'当前无法写入浏览器存档。')+'</p>')
     $('.links').append(button(s.sound?'关闭声音':'开启声音',()=>{toggleAudio();settings()},''),
       button(s.still?'恢复场景动画':'减少场景动画',()=>{s.still=!s.still;save();settings()},''),
       button(document.fullscreenElement?'退出全屏':'进入全屏',async()=>{
@@ -1238,7 +1300,7 @@ async function main(){
     let hit=null,best=Infinity
     for(const [key,o] of entries()){
       if(!exists(o)||distance(o)>43)continue
-      if(!s.room&&key==='arts'&&s.x>=spots.arts.x)continue
+      if(!s.room&&rooms[key]&&(o.west?s.x>=o.x:o.east?s.x<=o.x:s.z<=o.z))continue
       if(!sameRoom(o))continue
       const top=projection(o),low=app.project(o.x,.08,o.z)
       if(!top)continue
@@ -1361,7 +1423,10 @@ async function main(){
     if(document.hidden){save();cancelWalk();if(audio)audio.suspend()}
     else if(s.sound)audioStart()
   })
-  if(!free(s.x,s.z))teleport(...places[district()===10?10:5].slice(2))
+  if(!free(s.x,s.z)){
+    if(s.room)enterRoom(s.room,'entry')
+    else teleport(...places[district()===10?10:5].slice(2))
+  }
   hud();drawGame()
   requestAnimationFrame(()=>{
     $('#loading').remove()

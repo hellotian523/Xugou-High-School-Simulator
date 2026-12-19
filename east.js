@@ -108,7 +108,9 @@ export function library(b,env){
     sign('图 书 馆',0,3.834,1.698,3.421,.529,'#a72c1c','','STKaiti')
     for(const d of [-1,1])box(d*3.088,1.815,.561,.54,3.632,1.471,m.facade)
   })
-  env.block(82.78,25.1,1.279,6.787)
+  // The side piers project farther west than the glass doors.
+  env.block(83.098,25.1,.682,6.049)
+  for(const d of [-1,1])env.block(82.66,25.1+d*3.088,1.471,.54)
   dome(b,89.493,13.629,29.291,4.663)
   dome(b,84.989,16.883,14.638,3.252,true)
 }

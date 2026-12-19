@@ -223,7 +223,8 @@ export function streets(b,env){
   avenue(b,env,9.172,-251,27,6.938,true,11.676,false)
   avenue(b,env,-168,-270,24,6.563,false,10.873)
   avenue(b,env,13,-269,27,6.894,false,12.367)
-  avenue(b,env,-86.916,-45,25,8.881,true,10.486)
+  avenue(b,env,-86.916,-45,2,8.881,true,10.486)
+  avenue(b,env,-86.916,-18.357,22,8.881,true,10.486)
   avenue(b,env,-71.328,61,14,7.987,true,10.428)
   env.tree(80.481,-55.05,9.619)
   // Leave the portico, the west approach and the view of the sign clear.

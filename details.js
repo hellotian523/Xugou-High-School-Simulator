@@ -20,11 +20,18 @@ export function glazing(b,x,y,z,w,h,index=0,large=false){
 export function entry(b,x,z,w,title=''){
   const {m,group,box,sign,rod}=b
   group(x,0,z,0,()=>{
-    box(0,1.8,-.1,w+.2,3.6,.2,m.wallGlass)
+    box(0,1.26,-.1,w+.07,2.52,.2,m.glass)
+    box(0,2.98,-.1,w+.07,.92,.2,m.window)
     for(let i=0;i<=6;i++)box((i-3)*w/6,1.72,.04,.071,3.44,.095,m.steel)
     for(const y of [.14,2.52,3.41])box(0,y,.06,w,.105,.11,m.steel)
     for(let i=0;i<3;i++)for(const d of [-1,1]){
       const X=(i-1)*w/3+d*.118
+      const pane=(i-1)*w/3+d*w/12
+      box(pane,1.112,.008,w/6-.078,.075,.009,m.red)
+      box(pane,1.176,.008,w/6-.078,.017,.009,m.trim)
+      sign('推',X,1.64,.012,.101,.114,'#fff','#963833')
+      box(pane,2.391,.043,.261,.056,.069,m.steel)
+      rod([pane,2.402,.084],[pane+d*.132,2.496,.11],.012,m.steel)
       rod([X,.84,.154],[X,1.53,.154],.023,m.steel)
       for(const y of [.9,1.46])rod([X,y,.159],[X,y,.068],.018,m.steel)
     }

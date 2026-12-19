@@ -2,6 +2,8 @@ import * as T from 'three'
 import {jinheHeight,westRooms} from './campus.js'
 import {seeded,drawn,workshop} from './model.js'
 import {flagMap} from './plaza.js'
+import {microscope} from './labs.js'
+import {planter} from './details.js'
 
 const {PI}=Math
 const teal=0x507878,ink=0x264641,metal=0x738181,green=0xa6bbb1,edge=0x636763
@@ -157,6 +159,8 @@ export function jinheInterior(b,{desk,chair,book,lamp,glass},seated){
       box(0,.416,1.095,1.52,.706,.048,m.wood)
       book(.309,.798,.701,.221,0x974932)
       book(.31,.827,.713,.208,0x337179)
+      b.part('Thermos',-.533,.796,.871,-.21)
+      rod([-.354,.805,.812],[.112,.804,.903],.009,m.wood)
     })
     block(5.76,15.731,.655,1.673)
     group(14.235,0,15.714,-PI/2,()=>{
@@ -185,6 +189,11 @@ export function jinheInterior(b,{desk,chair,book,lamp,glass},seated){
         const n=random()<.24?4:1
         for(let k=0;k<n;k++)book(x-.064,.789+k*.029,z+.141,.178,covers[Math.floor(random()*6)])
         if(random()<.54)rod([x-.119,.797,z-.128],[x+.024,.797,z-.196],.007,0x42484f)
+      }
+      if((i*5+col+level)%4===0){
+        box(x+.709,.511,z,.172,.364,.287,col%2?m.denim:m.canvas,.037)
+        box(x+.798,.471,z,.061,.193,.244,m.canvas,.019)
+        for(const d of [-1,1])rod([x+.702,.693,z+d*.106],[x+.63,.871,z+d*.099],.014,m.black)
       }
       if(level===1&&[2,3,7,11,14,19,28,31,34].includes(i*6+col))seated.push([x+.478,z,-PI/2,jinheHeight])
     }
@@ -264,6 +273,12 @@ export function jinheInterior(b,{desk,chair,book,lamp,glass},seated){
       if(!level)pot(d*5.274,8.967)
     }
     if(level){
+      for(const x of [-12.141,-4.114,4.114,12.141]){
+        box(x,1.857,-11.031,.918,1.131,.041,m.wood)
+        box(x,1.857,-11.004,.868,1.094,.022,m.cream)
+        sign(['勤','思','问','行'][Math.round((x+12)/8)],x,1.879,-10.984,.684,.726,'#2e4a46','','STKaiti')
+        box(x+.32,1.427,-10.974,.063,.097,.019,m.red)
+      }
       for(const s of [-1,1]){
         box(0,.006,s*8.587,32.49,.011,.102,teal)
         box(0,-.177,s*7.97,32.37,.211,.091,teal)
@@ -329,18 +344,15 @@ export function jinheInterior(b,{desk,chair,book,lamp,glass},seated){
     box(x,.818,z+.297,.397,.043,.131,0x393d42)
     for(let i=-1;i<2;i++)box(x,.842,z+.299+i*.034,.373,.006,.019,edge)
     ball(x+.289,.818,z+.29,.041,m.black,8).scale.set(.85,.59,1.31)
+    box(x-.241,.348,z,.142,.381,.331,0x454d52)
+    box(x-.241,.458,z+.169,.121,.026,.02,m.black)
+    box(x-.241,.155,z,.177,.017,.365,m.steel)
+    for(const d of [-1,1])box(x-.241+d*.079,.342,z,.013,.394,.108,m.steel)
+    rod([x-.241,.439,z-.163],[x-.23,.842,z-.27],.006,m.black)
+    rod([x-.23,.842,z-.27],[x,1.041,z-.044],.006,m.black)
+    rod([x+.289,.814,z+.233],[x+.218,.811,z+.047],.004,m.black)
   }
-  function microscope(x,z){
-    box(x,.835,z,.219,.072,.278,m.cream,.016)
-    rod([x,.876,z-.09],[x,1.223,z-.128],.041,m.steel)
-    rod([x,1.199,z-.121],[x,1.287,z+.044],.048,m.cream)
-    rod([x,1.279,z+.015],[x,1.381,z+.101],.033,m.black)
-    cylinder(x,1.214,z+.048,.032,.108,m.steel,.041,10)
-    box(x,1.046,z+.034,.181,.027,.152,m.black)
-    box(x,1.066,z+.035,.081,.011,.042,0xc9e0d4)
-    cylinder(x,1.007,z-.097,.043,.143,m.black,.043,10).rotation.z=PI/2
-    cylinder(x,.884,z+.039,.036,.028,lamp)
-  }
+  const scope=(x,z)=>microscope(b,x,z)
   function inkstone(x,z){
     box(x,.802,z,.514,.011,.502,m.cream)
     for(let i=-1;i<=1;i++)for(const yaw of [0,PI/2])
@@ -348,6 +360,15 @@ export function jinheInterior(b,{desk,chair,book,lamp,glass},seated){
     cylinder(x+.368,.834,z,.081,.069,m.black,.086,14)
     rod([x-.393,.818,z-.218],[x-.359,.819,z+.194],.011,m.wood)
     rod([x-.359,.819,z+.194],[x-.354,.819,z+.268],.018,m.black,.001)
+    box(x,.816,z-.206,.416,.014,.034,m.bronze,.005)
+    box(x+.389,.83,z+.261,.122,.048,.091,m.wood)
+    box(x+.389,.856,z+.261,.108,.009,.077,m.red)
+    cylinder(x+.384,.886,z-.239,.055,.175,teal,.06,14)
+    for(let i=-1;i<=1;i++){
+      const top=x+.384+i*.084
+      rod([x+.384+.023*i,.948,z-.236],[top,1.186+.021*i,z-.208],.009,m.wood)
+      rod([top,1.186+.021*i,z-.208],[top+i*.014,1.226+.021*i,z-.204],.015,m.black,.003)
+    }
   }
   function bookcase(x,z){
     box(x,1.116,z,2.493,2.232,.311,m.wood)
@@ -363,7 +384,7 @@ export function jinheInterior(b,{desk,chair,book,lamp,glass},seated){
   }
   function westClass(){
     classroomFront(-9.6,westRooms[level])
-    const prop=[null,inkstone,microscope,monitor][level]
+    const prop=[null,inkstone,scope,monitor][level]
     group(-14.251,0,15.72,PI/2,()=>{
       if(!level){
         for(const x of [-2.72,0,2.72])bookcase(x,.154)
@@ -416,13 +437,52 @@ export function jinheInterior(b,{desk,chair,book,lamp,glass},seated){
           if(!level){
             book(d*.418,.801,-.051,.218,covers[(j+i+2*d+2)%6])
             book(d*.418,.831,-.051,.193,covers[j])
-          }else if(level===2)microscope(d*.418,-.057)
+          }else if(level===2)scope(d*.418,-.057)
           else if(level===3)monitor(d*.418,-.099)
         }
-        if(level===1)inkstone(0,0)
+        if(level===1){
+          inkstone(0,0)
+          if(i+j!==2)sign(['永','山','水','人'][i+j>3?0:i+j],0,.811,.024,.187,.188,'#37302a','','STKaiti').rotation.x=-PI/2
+        }
       })
       block(x+.268,z,1.343,1.74)
     }
+  }
+  // Glazed student work cases face the centre. Keep the continuous route from the entrance to the staircase.
+  for(const s of [-1,1]){
+    const x=12.476*s
+    for(const z of [-4.79,4.79]){
+      planter(b,x,z,true,0,1.56)
+      block(x,z,.853,.853)
+    }
+    for(const z of [-2.219,2.219])group(x,0,z,-s*PI/2,()=>{
+      box(0,.131,0,3.156,.262,.802,m.granite)
+      box(0,.512,0,3.007,.593,.713,m.wood)
+      box(0,.823,0,3.171,.044,.765,m.desk)
+      box(0,1.556,-.283,3.081,1.491,.083,teal)
+      box(0,2.346,0,3.168,.117,.779,m.wood)
+      box(0,2.267,.142,2.982,.035,.094,lamp)
+      for(const d of [-1,1]){
+        box(d*1.521,1.54,0,.065,1.496,.731,m.wood)
+        plane(d*.712,1.524,.289,1.579,1.46,glass)
+      }
+      sign(s<0?'书 法 习 作':'校 园 速 写',0,2.058,-.221,1.67,.217,'#f7eabc','','STKaiti')
+      for(const i of [-1,0,1]){
+        const u=i*.912
+        box(u,1.443,-.152,.798,.953,.042,m.desk)
+        box(u,1.443,-.123,.731,.871,.033,m.cream)
+        if(s<0)sign((z<0?'学思行':'真善美')[i+1],u,1.463,-.102,.641,.691,'#273837','','STKaiti')
+        else{
+          const count=i+3
+          box(u,1.338,-.088,.609,.47,.054,0xb65f46)
+          box(u,1.597,-.061,.668,.064,.134,m.trim)
+          for(let j=0;j<count;j++)for(let k=-2;k<=2;k++)box(u+.117*k,1.177+j*.104,-.049,.074,.057,.032,0x375770)
+          for(let k=-1;k<=1;k++)cylinder(u+.211*k,1.197,.089,.054,.308,leaf,.081,8)
+        }
+      }
+      shade(0,0,4.531,1.843)
+      block(x,z,.827,3.195)
+    })
   }
   for(;level<4;level++)group(0,level*jinheHeight,0,0,()=>{
     landing()

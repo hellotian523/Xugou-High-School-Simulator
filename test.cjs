@@ -34,7 +34,7 @@ async function test() {
     const shot=async name=>{
       if(!captures)return
       await page.waitForTimeout(220)
-      await page.screenshot({path:path.join(captures,'v9-'+name+'.png')})
+      await page.screenshot({path:path.join(captures,'v10-'+name+'.png')})
     }
     const click=selector=>page.locator(selector).first().click()
     const choose=label=>page.locator('#contents button').filter({hasText:label}).first().click()
@@ -221,14 +221,30 @@ async function test() {
       assert.deepEqual([recovered.x,recovered.z],places[10].slice(2,4))
       assert.deepEqual(recovered.items,['water'])
       assert.deepEqual(recovered.log,['旧存档'])
+      // A desk or wall added by an update may cover an old indoor save.
+      await page.addInitScript(key=>{
+        if(sessionStorage.getItem('indoor-restored'))return
+        const prior=JSON.parse(localStorage.getItem(key))
+        localStorage.setItem(key,JSON.stringify({...prior,room:'east',x:-12,z:0,level:3}))
+        sessionStorage.setItem('indoor-restored','1')
+      },storageKey)
+      await page.reload();await ready()
+      const safe=await state()
+      assert.equal(safe.room,'east')
+      assert.deepEqual([safe.x,safe.z,safe.level],[...rooms.east.views.entry.slice(1,3),0])
+      for(const k of ['items','stats','day','slot','log'])assert.deepEqual(safe[k],recovered[k])
+      await close()
       for(const [name,door,room] of [
+        ['中楼','走进中楼东翼','east'],['北楼','走进高三教学区','senior'],['学生公寓','走进医务室','clinic'],
+        ['北楼','走进实验楼','labs'],['体育中心','走进体育馆','gym'],['体育中心','走进游泳馆','pool'],
         ['艺术馆','走进艺术馆','arts'],
-        ['金河中学','走进红楼','jinhe'],['中楼','高一（6）班','school'],['办公楼','走进办公楼','office'],['学生餐厅','学生餐厅','hall'],
-        ['图书馆','图书馆','books'],['学生公寓','学生公寓','dorm']
+        ['金河中学','走进红楼','jinhe'],['中楼','走进教学楼','school'],['办公楼','走进办公楼','office'],['学生餐厅','走进学生餐厅','hall'],
+        ['图书馆','走进图书馆','books'],['学生公寓','走进学生公寓','dorm']
       ]){
         await mapTo(name)
         await press('m')
-        await page.locator('.links button').filter({hasText:door}).click()
+        assert.equal(await page.locator('.buildings button').count(),Object.keys(rooms).length)
+        await page.locator('.buildings').getByRole('button',{name:door,exact:true}).click()
         await page.locator('#leave').waitFor()
         assert.equal((await state()).room,room)
         await shot('room-'+room)
@@ -254,10 +270,12 @@ async function test() {
         }
         for(const [view,[name,x,z,,,level=0]] of Object.entries(rooms[room].views)){
             await press('m')
-            await page.getByRole('button',{name,exact:true}).click()
+            await page.locator('#contents').getByRole('button',{name,exact:true}).click()
             const pose=await state()
             assert.deepEqual([pose.x,pose.z,pose.room],[x,z,room])
             assert.equal(pose.level,level)
+            assert.equal(await page.locator('#place span').innerText(),roomName(room,x,z,level))
+            if(['gym','pool','labs','senior','clinic'].includes(room)||room==='east'&&['class2424','class2407','floor3'].includes(view))await shot(room+'-'+view)
             if(room==='jinhe')await shot('jinhe-'+view)
             if(view==='corridor'||view==='shelves'||view==='counter')await shot(room+'-'+view)
         }
@@ -330,9 +348,23 @@ async function test() {
             await close()
             await press('m');await choose('取餐长廊')
           }
+          if(room==='east'){
+            await page.reload();await ready()
+            assert.equal((await state()).level,3)
+            assert.equal(await page.locator('#place span').innerText(),'东翼四层 · 2407 班')
+            await press('m');await choose('东翼二层外廊')
+            await press('x')
+            await page.locator('#promenade.leading').waitFor()
+            await page.locator('#promenade.leading').waitFor({state:'detached',timeout:75000})
+            assert.equal((await state()).room,null,'east stairs and door')
+            await press('m');await choose('走进中楼东翼')
+          }
+          if(['gym','pool','labs','senior','clinic'].includes(room)){
+            await press('m');await choose(rooms[room].views.entry[0])
+          }
           await press('g')
           await page.locator('#promenade.leading').waitFor()
-          await page.locator('#promenade.leading').waitFor({state:'detached',timeout:room==='arts'?75000:39000})
+          await page.locator('#promenade.leading').waitFor({state:'detached',timeout:75000})
           const stop=await state()
           const [sx,sz]=rooms[room].spots[room].stand
           assert(Math.hypot(stop.x-sx,stop.z-sz)<.01,room+' indoor walkthrough')
@@ -373,6 +405,9 @@ async function test() {
         assert.equal((await state()).room,null)
         {
           await mapTo(name)
+          if(['gym','senior','east','clinic'].includes(room)){
+            await press('m');await choose(spots[room].name+(spots[room].east?'东门外':'南门外'))
+          }
           await press('g')
           await page.locator('#promenade.leading').waitFor()
           await page.locator('#place span').filter({hasText:'门厅'}).waitFor({timeout:46000})
@@ -390,16 +425,15 @@ async function test() {
           await page.locator('#promenade.leading').waitFor()
           await page.locator('#promenade.leading').waitFor({state:'detached',timeout:75000})
           assert.equal((await state()).room,null,'return from '+room)
-          if(room==='arts')assert.deepEqual([(await state()).x,(await state()).z],outside(spots.arts))
-          if(room==='office'||room==='school'||room==='jinhe'||room==='arts'){
-            // The exit faces away from the doorway. Back through it twice without using the map.
-            for(const expected of [room,null]){
-              await page.keyboard.down('s')
-              try{
-                await page.locator('#leave').waitFor({state:expected?'visible':'hidden'})
-                assert.equal((await state()).room,expected,'walking through '+room+' door')
-              }finally{await page.keyboard.up('s')}
-            }
+          assert.deepEqual([(await state()).x,(await state()).z],outside(spots[room]))
+          if(room==='clinic')assert.equal(await page.locator('#place span').innerText(),'医务室南门外')
+          // The exit faces away from the doorway. Back through it twice without using the map.
+          for(const expected of [room,null]){
+            await page.keyboard.down('s')
+            try{
+              await page.locator('#leave').waitFor({state:expected?'visible':'hidden'})
+              assert.equal((await state()).room,expected,'walking through '+room+' door')
+            }finally{await page.keyboard.up('s')}
           }
         }
       }
@@ -425,7 +459,7 @@ async function test() {
       mobile.on('pageerror',e=>issues.push(e.message))
       await mobile.goto(pathToFileURL(target).href)
       await mobile.locator('#loading').waitFor({state:'detached',timeout:58000})
-      if(captures)await mobile.screenshot({path:path.join(captures,'v9-mobile-gate.png')})
+      if(captures)await mobile.screenshot({path:path.join(captures,'v10-mobile-gate.png')})
       const session=await mobile.context().newCDPSession(mobile)
       const touch=(type,x,y)=>session.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]})
       await touch('touchStart',90,640);await touch('touchMove',90,565)
@@ -440,7 +474,7 @@ async function test() {
       await mobile.locator('#sound').tap()
       await mobile.waitForFunction(key=>!JSON.parse(localStorage.getItem(key)).sound,storageKey)
       await mobile.locator('#vista').tap()
-      if(captures)await mobile.screenshot({path:path.join(captures,'v9-mobile-flight.png')})
+      if(captures)await mobile.screenshot({path:path.join(captures,'v10-mobile-flight.png')})
       await mobile.locator('#nearer').tap()
       await mobile.locator('#orient').tap()
       await mobile.locator('#exitView').tap()
@@ -464,9 +498,27 @@ async function test() {
       }
       await mobile.locator('#leave').tap()
       assert.equal(await mobile.locator('#place span').innerText(),'艺术馆')
+      for(const [title,place] of [['走进中楼东翼','东翼一层 · 南门厅'],['2407 班','东翼四层 · 2407 班'],
+        ['走进实验楼','实验楼 · 南门厅'],['化学实验室','化学实验室'],['走进游泳馆','游泳馆 · 东门厅'],
+        ['走进体育馆','体育馆 · 东门厅'],['走进高三教学区','高三教学区 · 南门厅'],['走进医务室','医务室 · 南门厅']]){
+        await mobile.locator('#map').tap()
+        if(title==='2407 班'){
+          for(const [width,height] of [[320,640],[812,375],[390,844]]){
+            await mobile.setViewportSize({width,height})
+            assert(await mobile.evaluate(()=>{
+              const map=document.querySelector('dialog[open]')
+              const buttons=map.querySelectorAll('.floor-row button,.buildings button')
+              return buttons.length===36&&map.scrollWidth<=map.clientWidth+1&&[...buttons].every(b=>
+                b.getBoundingClientRect().height>=40&&b.scrollWidth<=b.clientWidth+1)
+            }),'touch map at '+width)
+          }
+        }
+        await mobile.locator('#contents').getByRole('button',{name:title,exact:true}).tap()
+        assert.equal(await mobile.locator('#place span').innerText(),place)
+      }
       await mobile.close()
       assert.deepEqual(issues,[])
-      console.log('PASS: three days, race, quests, saves, downloads, restart, seven interiors, arts studios and stage, Jinhe floors, doors, stairs, labs, office, road and stadium, promenade, flight, layouts and touch')
+      console.log('PASS: three days, race, quests, saves, downloads, restart, '+Object.keys(rooms).length+' interiors, doors, stairs, roads, stadium, promenade, flight, layouts and touch')
     } catch(error){
       console.error('Last screen:',await page.locator('#contents').innerText({timeout:1000}).catch(()=>''),issues)
       await shot('failed')

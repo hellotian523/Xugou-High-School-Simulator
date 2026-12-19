@@ -74,6 +74,7 @@ export async function createCampus(canvas,progress,quality=true){
     if(!interiors[key]){
       const inside=constructRoom(scene,key,materials,compact)
       if(key==='jinhe')inside.desks=inside.floors.map((_,i)=>inside.root.getObjectByName('Homeroom'+i))
+      if(key==='east')inside.desks=inside.root.getObjectByName('EastDesks')
       inside.root.visible=false
       const students=new T.Group()
       inside.root.add(students)
@@ -155,6 +156,25 @@ export async function createCampus(canvas,progress,quality=true){
         light.color.setHex(0xffefd9)
         light.distance=12
         light.intensity=night?25:19
+      }else if(room==='clinic'){
+        const [x,y,z]=rooms.clinic.site
+        light.position.set(x+[-4.94,3.12,12.97][i],y+2.57,z)
+        light.color.setHex(0xf6fafd)
+        light.distance=10.6
+        light.intensity=night?17:11.2
+      }else if(room==='labs'||room==='senior'||room==='east'){
+        const [x,y,z]=rooms[room].site
+        light.position.set(x+(i-1)*19.927,y+level*jinheHeight+2.532,z+(i===1?-2.71:1.51))
+        light.color.setHex(0xfff7ed)
+        light.distance=14.7
+        light.intensity=night?17:11.5
+      }else if(room==='gym'||room==='pool'){
+        const [x,y,z]=rooms[room].site
+        const fitness=room==='gym'&&!i
+        light.position.set(x+(fitness?-32.17:(i-1)*21.84),y+(fitness?3.06:8.76),z+(fitness?7.61:0))
+        light.color.setHex(fitness?0xffbf76:room==='gym'?0xfff4e5:0xe3f7ff)
+        light.distance=fitness?11.2:33
+        light.intensity=(fitness?21:132)*(night?1.45:1)
       }else if(room==='arts'){
         const [x,y,z]=rooms.arts.site
         light.position.set(x+[13.85,-3.4,-17.74][i],y+[5.54,8.41,4.36][i],z)
@@ -221,7 +241,7 @@ export async function createCampus(canvas,progress,quality=true){
       level=pose.level||0
       for(const [key,group] of Object.entries(env.shells))group.visible=key!==room
       weather(pose.phase)
-      const radius=school?27:room==='dorm'?22:room?32:flying?370:76
+      const radius=school?27:room==='dorm'?22:room==='gym'||room==='pool'?47:room?32:flying?370:76
       Object.assign(sun.shadow.camera,{left:-radius,right:radius,top:radius,bottom:-radius,far:flying?1180:276})
       sun.shadow.camera.updateProjectionMatrix()
       sun.shadow.normalBias=flying?.174:.029
@@ -230,6 +250,7 @@ export async function createCampus(canvas,progress,quality=true){
       if(flying)direction.setLength(570)
       if(room){
         roomFor(room).root.visible=true
+        if(room==='east')interiors.east.desks.position.y=level*jinheHeight
         scene.environmentIntensity*=school?.71:.69
         hemi.intensity=school?hemi.intensity*1.11:phase<2?1.48:1.52
         if(!school&&phase>=2)hemi.color.set(0xe4edff)
@@ -305,6 +326,11 @@ export async function createCampus(canvas,progress,quality=true){
     avatar(pose,follow&&reach>.31)
     if(room){
       interiors[room].crowd(pose)
+      if(room==='gym'){
+        const {mirror,finish}=interiors.gym
+        mirror.visible=x< -26.72
+        if(finish)finish.visible=!mirror.visible&&x<27&&pose.quality!==false
+      }
       interiors[room].animate?.(time)
     }
     foliage(wx,wz,flying)
@@ -325,7 +351,7 @@ export async function createCampus(canvas,progress,quality=true){
   function ground(x,y){
     ray.setFromCamera(new T.Vector2(2*x/canvas.clientWidth-1,1-2*y/canvas.clientHeight),camera)
     const r=ray.ray
-    if(room==='school'||room==='arts'||rooms[room]?.stairs){
+    if(room==='school'||room==='arts'||room==='senior'||rooms[room]?.stairs){
       const site=rooms[room].site
       for(let t=.1;t<39;t+=.057){
         const u=r.origin.x+r.direction.x*t,v=r.origin.z+r.direction.z*t
