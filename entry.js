@@ -5,7 +5,7 @@ const pi=Math.PI,metal=0x647478,paint=0xacc4bf,stone=0x7a7873
 export function entranceHall(b,key,lamp,block){
   const {box,group,sign,plane,rod,cylinder,m}=b
   const hall=key==='hall',books=key==='books',office=key==='office'
-  const {stairs,site}=rooms[key],low=.13-site[1]
+  const {site}=rooms[key],stairs=rooms[key].entryStairs??rooms[key].stairs,low=.13-site[1]
   const pane=new T.MeshStandardMaterial({color:0xc5e6e6,metalness:.43,roughness:.13,transparent:true,opacity:.19,depthWrite:false,side:T.DoubleSide})
   function plant(x,z){
     block(x,z,.542,.542)

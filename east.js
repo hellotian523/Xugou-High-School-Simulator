@@ -2,6 +2,7 @@ import * as T from 'three'
 import {flatBlock} from './living.js'
 import {entry,bench,lamp} from './details.js'
 import {seeded} from './model.js'
+import {rooms,libraryFloors} from './campus.js'
 
 const {PI,sin,cos}=Math
 function dome(b,x,y,z,r,observatory=false){
@@ -111,8 +112,21 @@ export function library(b,env){
   // The side piers project farther west than the glass doors.
   env.block(83.098,25.1,.682,6.049)
   for(const d of [-1,1])env.block(82.66,25.1+d*3.088,1.471,.54)
-  dome(b,89.493,13.629,29.291,4.663)
-  dome(b,84.989,16.883,14.638,3.252,true)
+  const {site:[x,y,z],spots:{stars,scope}}=rooms.books
+  const roof=y+libraryFloors[2],top=y+libraryFloors[3]
+  dome(b,x+stars.x,roof,z+stars.z,4.663)
+  dome(b,x+scope.x,top,z+scope.z,3.252,true)
+  // The roof stair enclosure connects the small dome and the glazed passage below.
+  box(91.69,top+1.402,14.638,7.919,3.047,4.018,m.facade)
+  box(91.69,top+2.985,14.638,8.233,.182,4.312,m.trim)
+  box(91.69,top+2.757,14.638,8.04,.155,4.119,blue)
+  bank(91.68,top+1.604,16.691,4.201,5,1.21)
+  box(x+stars.x,roof+.246,22.264,2.149,1.288,6.555,m.facade)
+  box(x+stars.x,roof+2.983,22.264,2.306,.222,6.625,m.trim)
+  for(const d of [-1,1])group(x+stars.x+d*.99,roof,22.264,d*PI/2,()=>{
+    bank(0,1.739,0,6.434,6,1.686)
+    box(0,2.721,0,6.524,.296,.168,m.facade)
+  })
 }
 
 export function eastGrounds(b,env){

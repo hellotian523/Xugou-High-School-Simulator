@@ -6,6 +6,7 @@ import {jinheInterior} from './jinhe-interior.js'
 import {labInterior} from './labs.js'
 import {lessons} from './classes.js'
 import {clinicInterior} from './clinic.js'
+import {astronomy} from './astronomy.js'
 
 const pi=Math.PI,frame=0xced2cf,edge=0x878c88,white=0xf1f2f0
 export function livingInterior(b,block,key,seated,solids){
@@ -108,6 +109,7 @@ export function livingInterior(b,block,key,seated,solids){
   floor.aoMap.channel=1;floor.aoMap.colorSpace=T.NoColorSpace
   const slab=box(0,-.08,center,width,.16,depth,floor)
   slab.geometry.setAttribute('uv1',new T.BoxGeometry().attributes.uv)
+  if(books)return astronomy(b,solids,lamp,glass)
 
   function server(z,variant){
     const coat=0xf4f5f1,skin=0xddaa86,apron=variant?0x316669:0x3b6583
@@ -299,7 +301,10 @@ export function livingInterior(b,block,key,seated,solids){
   function stacks(){
     room(30.2,15.06,3,1)
     windows(0,7.53,pi,30.2,8,.78)
-    windows(0,-7.53,0,30.2,8)
+    windows(1.8875,-7.53,0,26.425,7)
+    box(-12.355,h/2,-7.53,2.06,h,.19,m.plaster)
+    box(-14.205,3.025,-7.53,1.64,1.16,.19,m.plaster)
+    sign('天文天象馆　↑',-14.205,2.769,-7.421,1.54,.302,'#faf9ed','#244763')
     box(-15.122,1.801,-.755,.204,3.602,13.55,m.plaster)
     box(-15.012,.082,-.755,.029,.164,13.55,edge)
     sign('借阅处　 →',-14.998,2.117,4.832,1.477,.324,'#fffcf4','#24545a').rotation.y=pi/2

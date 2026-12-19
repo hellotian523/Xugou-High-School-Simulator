@@ -74,6 +74,19 @@ class Module:
         self.prism([u+side*(width*i/2)+up*(depth*j/2)
                     for i, j in [(-1,-1), (1,-1), (1,1), (-1,1)]], axis, key)
 
+    def project_uv(self, mesh):
+        uv = mesh.uv_layers.active or mesh.uv_layers.new()
+        for face in mesh.polygons:
+            key = mesh.materials[face.material_index].name
+            scale = {"clay": 2.1, "facade": 2.42, "tile": 2.47, "roof": 3.1,
+                     "desk": .71, "slats": 1.9, "limestone": 1.76, "granite": 1.3,
+                     "canvas": .19, "denim": .19, "plush": .18, "slip": .18,
+                     "velvet": .42, "valance": .42}.get(key, 2)
+            axis = max(range(3), key=lambda i: abs(face.normal[i]))
+            for li in face.loop_indices:
+                a, b, c = mesh.vertices[mesh.loops[li].vertex_index].co
+                uv.data[li].uv = ((a if axis else b)/scale, (b if axis == 2 else c)/scale)
+
     def place(self, x=0, y=0, z=0, yaw=0):
         if self.mesh is None:
             mesh = self.mesh = bpy.data.meshes.new(self.name)
@@ -83,17 +96,9 @@ class Module:
             slots = list(dict.fromkeys(self.keys))
             for key in slots:
                 mesh.materials.append(bpy.data.materials[key])
-            uv = mesh.uv_layers.new()
             for face, key in zip(mesh.polygons, self.keys):
                 face.material_index = slots.index(key)
-                scale = {"clay": 2.1, "facade": 2.42, "tile": 2.47, "roof": 3.1,
-                         "desk": .71, "slats": 1.9, "limestone": 1.76, "granite": 1.3,
-                         "canvas": .19, "denim": .19, "plush": .18, "slip": .18,
-                         "velvet": .42, "valance": .42}.get(key, 2)
-                axis = max(range(3), key=lambda i: abs(face.normal[i]))
-                for li in face.loop_indices:
-                    a, b, c = mesh.vertices[mesh.loops[li].vertex_index].co
-                    uv.data[li].uv = ((a if axis else b)/scale, (b if axis == 2 else c)/scale)
+            self.project_uv(mesh)
         obj = bpy.data.objects.new(self.name, self.mesh)
         obj.location = xyz(x, y, z)
         obj.rotation_euler.z = yaw
@@ -140,10 +145,13 @@ class Part(Module):
         obj = super().place(*args, **kwargs)
         bm = bmesh.new()
         bm.from_mesh(obj.data)
-        if self.name in ("Desk", "Chair", "Bench"):
+        if self.name in ("Desk", "Chair", "Bench", "DomeSeat"):
+            seat = self.name == "DomeSeat"
+            surfaces = ("canvas", "padding", "headrest") if seat else ("desk", "slats")
             edges = [e for e in bm.edges if e.calc_face_angle(0) > 1 and
-                     obj.data.materials[e.link_faces[0].material_index].name in ("desk", "slats")]
-            bmesh.ops.bevel(bm, geom=edges, offset=.0035, segments=2, affect='EDGES')
+                     obj.data.materials[e.link_faces[0].material_index].name in surfaces]
+            bmesh.ops.bevel(bm, geom=edges, offset=.014 if seat else .0035,
+                            segments=3 if seat else 2, affect='EDGES')
         bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
         for edge in bm.edges:
             edge.smooth = edge.calc_face_angle(math.pi) < .72
@@ -151,6 +159,9 @@ class Part(Module):
             face.smooth = True
         bm.to_mesh(obj.data)
         bm.free()
+        if self.name == "DomeSeat":
+            # Upholstery bevels create new side faces on the seams of the fabric UVs.
+            self.project_uv(obj.data)
         return obj
 
 

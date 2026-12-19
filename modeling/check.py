@@ -17,7 +17,7 @@ for source in ([Path(p) for p in sys.argv[1:]] or sorted(here.glob("*.blend"))):
     assert meshes and check["ok"] and check["pass"] and not check["skipped"], check["errors"]
     count = sum(item["tris"] for item in check["objects"].values())
     assert bpy.context.scene.unit_settings.scale_length == 1
-    colors = {m.name: tuple(m.diffuse_color) for m in bpy.data.materials} if source.stem in ("campus", "arts", "fixtures") else {}
+    colors = {m.name: tuple(m.diffuse_color) for m in bpy.data.materials} if source.stem in ("campus", "arts", "fixtures", "astronomy") else {}
     bpy.ops.wm.read_factory_settings(use_empty=True)
     assert bpy.ops.import_scene.gltf(filepath=str(source.resolve().with_suffix(".glb"))) == {"FINISHED"}
     geometry = [o for o in bpy.context.scene.objects if o.type == 'MESH']

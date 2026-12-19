@@ -413,7 +413,7 @@ async function main(){
     if(s.room==='office'&&s.x<.577&&Math.abs(s.z)<1.26)return leaveRoom()
     if(s.room==='school'&&s.x< -5.982)return leaveRoom()
     if(s.room==='hall'&&s.z>22.67&&Math.abs(s.x-1)<1.71||
-       s.room==='books'&&s.x< -19.81&&Math.abs(s.z+2.951)<1.453||
+       s.room==='books'&&!s.level&&s.x< -19.81&&Math.abs(s.z+2.951)<1.453||
        s.room==='dorm'&&s.z>8.523&&Math.abs(s.x+25.25)<1.79)return leaveRoom()
     const travelled=Math.hypot(s.x-a,s.z-b)
     if(aim)aim.blocked=travelled<stepSize*.24?aim.blocked+dt:0
@@ -1194,7 +1194,19 @@ async function main(){
         panel('图书馆　/　电子检索台','馆藏定位',
           '<p>从阅览区往西，沿着书架端头的编号找书。选择一个条目就能步行到书架旁。</p>')
         choices(['01　徐中校史',()=>indoorWalk('archive'),'校史资料　·　可阅览'],
-          ['09　登鹳雀楼',()=>indoorWalk('poem'),'古典诗词　·　可阅览'],['退出检索',close])
+          ['09　登鹳雀楼',()=>indoorWalk('poem'),'古典诗词　·　可阅览'],
+          ['步行去球幕厅',()=>indoorWalk('stars'),'经书库西侧北楼梯'],['退出检索',close])
+        break
+      case 'stars':
+        panel('天文天象馆　/　球幕厅','穹顶下的星空',
+          '<p>抬头看球幕。先找勺形的北斗七星，再转过身，找出织女星、牛郎星和天津四连成的夏季大三角。</p><p>两幅星图是教学示意，未按当前时间排星。</p>')
+        choices(['看北斗七星',()=>enterRoom('books','dipper')],['看夏季大三角',()=>enterRoom('books','triangle')],
+          ['步行去观测室',()=>indoorWalk('scope'),'沿连廊返回北楼梯，再上一层'])
+        break
+      case 'scope':
+        panel('天文天象馆　/　观测室','折射望远镜',
+          '<p>镜筒前端的大透镜把星光汇聚成像，后端的目镜把这个像放大。旁边那支细镜筒是寻星镜，视野更宽，方便先找到目标。</p>')
+        choices(['近看镜筒',()=>enterRoom('books','finder')],['步行回球幕厅',()=>indoorWalk('stars')],['下楼去借阅处',()=>indoorWalk('books')])
         break
       case 'listening':return listening()
       case 'history':case 'archive':

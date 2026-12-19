@@ -4,7 +4,7 @@
 
 **[在线游玩](https://hellotian523.github.io/Xugou-High-School-Simulator/)**　·　[下载离线版](https://github.com/hellotian523/Xugou-High-School-Simulator/raw/refs/heads/main/index.html)　·　[Gitee 国内镜像](https://gitee.com/tian523/xugou-high-school-simulator)　·　[校园漫游](#校园漫游)　·　[操作指南](#操作指南)　·　[历史版本](https://github.com/hellotian523/Xugou-High-School-Simulator/tags)
 
-> 点击校门图片即可在线游玩，单文件约 15 MB。推荐使用支持 WebGL 2 的 Chrome 或 Edge。网页版和本地离线版的存档相互独立。
+> 点击校门图片即可在线游玩，单文件约 16 MB。推荐使用支持 WebGL 2 的 Chrome 或 Edge。网页版和本地离线版的存档相互独立。
 >
 > 离线游玩只需保存一个 `index.html` 文件。若下载时出现一页代码，按 **Ctrl + S** 另存为 `index.html`，确认文件名末尾没有 `.txt`，双击打开即可。
 
@@ -12,7 +12,19 @@
 
 《徐中时光》是一款以山西省太原市清徐县徐沟中学为原型的非官方校园模拟游戏。你可以跟着高一（6）班的课表度过开学前三天，也可以打开地图，走一遍记忆里的上学路。
 
-## V10.1 · 在中楼找自己的班
+## V10.2 · 图书馆穹顶下的星空
+
+按 **M** 选择 **走进图书馆**，再按 **M** 选 **球幕厅** 或 **天文观测室**，可以直接到达。想自己走上去，可以沿书架西端往北走，从写着「天文天象馆」的门进去。
+
+1. 在二楼 **电子检索台** 选「步行去球幕厅」，沿北楼梯上两层，穿过玻璃连廊。
+2. 走近中央的天象仪按 **E**，抬头看北斗七星，转身找夏季大三角。两幅星图是教学示意，不随日期和时间变化。
+3. 在天象仪菜单选「步行去观测室」。再上一层，在折射望远镜旁按 **E** 看寻星镜。按 **G** 返回借阅处，按 **X** 一路走出西门。
+
+| 球幕厅 · 北斗七星 | 观测室 · 折射望远镜 |
+| --- | --- |
+| [![环形灯带、后倾座椅和天象仪](preview/planetarium.jpg)](preview/planetarium.jpg) | [![穹顶下的望远镜与寻星镜](preview/observatory.jpg)](preview/observatory.jpg) |
+
+## 在中楼找自己的班
 
 按 **M**，选择 **走进中楼西翼**。进门按 **E** 查看楼层索引，选「步行去四层 · 2402 班黑板」。上到二层，沿外廊经过美术教室，再从尽头的折返楼梯上四层。想回高一（6）班就按 **G**，想一路走出楼就按 **X**。
 
@@ -84,7 +96,7 @@
 
 **触屏**　左下方拖动行走，右侧滑动转头，靠近人物或物品后点互动按钮。
 
-**存档**　进度自动保存在本机浏览器中。V10.1 沿用 V7 至 V10 的存档。旧存档若落在新增的墙壁或家具里，游戏会把你移回入口附近，保留课表进度、日记和物品。请用原来的浏览器打开同一网址或同一路径下的文件。换浏览器、移动文件或清理网站数据可能导致原进度无法读取。
+**存档**　进度自动保存在本机浏览器中。V10.2 沿用 V7 至 V10.1 的存档。旧存档若落在新增的墙壁或家具里，游戏会把你移回入口附近，保留课表进度、日记和物品。请用原来的浏览器打开同一网址或同一路径下的文件。换浏览器、移动文件或清理网站数据可能导致原进度无法读取。
 
 ## 关于这座校园
 
@@ -95,6 +107,8 @@
 报到图标出了中楼东翼 20 个班和西翼 4 个班的楼层与相对位置。这里保留了当年的班号。西翼二层的六班和学科教室为剧情场景，楼梯走向与开间尺寸按楼体比例推定。高三教室的蓝色窗帘、格栅吊灯、黑板中央的屏幕、墙钟和讲台参考了[山东大学文学院 2026 年 8 月在徐中的活动照片](https://www.lit.sdu.edu.cn/info/1054/5985.htm)。
 
 [校园环境图集](https://mschool.zhongkao.com/school/sxgl/85734/xxhj/)里能看到地理教室的两幅地图、化学实验台、通用技术教室、图书馆书架、餐厅的挂式电视和健身房器械。宿舍三种房型与桌柜分配参考了[申请方的住宿介绍](https://www.applysquare.com/m_i-cn/S3414000640/)。
+
+图集里可以看到屋顶的大小穹顶。[学校设施介绍](https://bkso.baidu.com/item/%E6%B8%85%E5%BE%90%E5%8E%BF%E5%BE%90%E6%B2%9F%E4%B8%AD%E5%AD%A6/7533138?fromModule=lemma_inlink)提到天文天象馆。暂未找到馆内平面图或设备实拍。游戏按既有楼体比例在大穹顶放置球幕厅、小穹顶放置观测室，楼梯、连廊、20 个座位和仪器外形均为推定。星图参照 NASA 的[北斗七星](https://science.nasa.gov/image-article/apod-2011-june-24-the-big-dipper/)与[夏季大三角](https://science.nasa.gov/solar-system/skywatching/night-sky-network/summer-triangle-corner-altair/)资料绘制。
 
 艺术馆主入口朝向由玩家指正。建筑高低关系参考了[校园航拍约 1 分 41 秒处](https://www.bilibili.com/video/BV1tT4y1M73B/?t=101)。影剧院的幕布、台口、灯具、白色编号椅套和后墙参考了[徐沟中学、金河中学 2018 年表彰大会现场照片](https://www.sohu.com/a/257705076_689456)。[学校设施介绍](https://mschool.zhongkao.com/school/sxgl/85734/xxhj/)列出了影剧院和四类专业教室。
 
@@ -122,7 +136,7 @@ node make.cjs candidate.html
 node test.cjs candidate.html
 ```
 
-场景检查覆盖 548 条室内路线和 288 条室外路线，核对两翼 24 个班号、折返楼梯的踏步高度、讲台和艺术馆舞台的实际网格，也检查入口净空、道路、主席台和泳池边界。浏览器脚本在断网环境测试三天剧情、13 处室内、进出楼、旧存档恢复、试奏、截图、书法交互、横竖屏和模拟触控。可用环境变量 CHROME 指定浏览器路径。
+场景检查覆盖 609 条室内路线和 288 条室外路线，核对双穹顶位置、北楼梯和连廊净空、两翼 24 个班号、折返楼梯的踏步高度、讲台和艺术馆舞台的实际网格，也检查道路、主席台和泳池边界。浏览器脚本在断网环境测试三天剧情、13 处室内、进出楼、旧存档恢复、球幕星图、试奏、截图、书法交互、横竖屏和模拟触控。可用环境变量 CHROME 指定浏览器路径。
 
 </details>
 
@@ -133,6 +147,7 @@ node test.cjs candidate.html
 - [红楼模型](modeling/jinhe.blend)含主体结构、楼板、窗洞、门厅、楼梯、栏杆和拱形顶。游戏加载[导出的 GLB](modeling/jinhe.glb)，在 [jinhe.js](jinhe.js) 中应用材质与校名，在 [jinhe-interior.js](jinhe-interior.js) 中布置室内家具和碰撞范围。
 - [艺术馆模型](modeling/arts.blend)包含门柱、立体馆名、剧院座椅、幕布、舞台灯、钢琴、大提琴、画架等 18 个部件。[GLB](modeling/arts.glb) 导入后分别由 [arts.js](arts.js)、[auditorium.js](auditorium.js) 和 [art-interior.js](art-interior.js) 组装外立面、剧场和教学空间。座椅与扶手共用网格，编号共用一张贴图。
 - [室内设施模型](modeling/fixtures.blend)包含实验台、制图桌、吊灯、风扇、挂钟、健身单车、转椅和叠被等 15 个部件。[导出的 GLB](modeling/fixtures.glb) 共 10,548 个三角面。教室与实验楼共用门窗构件，室内设施随首次进入各楼加载。
+- [天文天象馆模型](modeling/astronomy.blend)包含天象仪、折射望远镜和后倾座椅。[导出的 GLB](modeling/astronomy.glb) 共 14,396 个三角面。座椅复用同一套网格，球幕、穹顶和通道由 [astronomy.js](astronomy.js) 组装。
 - 项目内的 [blender-skills](https://github.com/EL4CTEO/blender-skills/tree/164b01d081a3a45920402b527c0dddb4b02a3b14) 采用 MIT 许可，位置为 `.agents/skills`。本次选用 blender-core、blender-environment-kits 和 blender-asset-qa。许可见[项目副本](.agents/blender-skills-LICENSE.txt)。
 - 只构建游戏无需安装 Blender。重建模型使用 Python 3.13 和 `bpy==5.3.1`，立体字使用 [Ma Shan Zheng](https://github.com/google/fonts/tree/main/ofl/mashanzheng)（[SIL OFL 1.1](https://github.com/google/fonts/blob/main/ofl/mashanzheng/OFL.txt)）。把字体下载到下列命令指定的位置。每次生成请使用新目录。
 
@@ -141,10 +156,11 @@ python modeling/campus.py MaShanZheng-Regular.ttf candidate-model/campus
 python modeling/jinhe.py candidate-model/jinhe
 python modeling/arts.py MaShanZheng-Regular.ttf candidate-model/arts
 python modeling/fixtures.py candidate-model/fixtures
-python modeling/check.py candidate-model/campus/campus.blend candidate-model/jinhe/jinhe.blend candidate-model/arts/arts.blend candidate-model/fixtures/fixtures.blend
+python modeling/astronomy.py candidate-model/astronomy
+python modeling/check.py candidate-model/campus/campus.blend candidate-model/jinhe/jinhe.blend candidate-model/arts/arts.blend candidate-model/fixtures/fixtures.blend candidate-model/astronomy/astronomy.blend
 ```
 
-运行 `python modeling/check.py` 可直接检查仓库内的四套源模型，再将对应的 GLB 导回空场景核对。纹理坐标按材质的实际铺贴尺寸重复使用，相接构件保留独立顶点和隐蔽面。另做光照贴图烘焙时需展开独立的 UV。
+运行 `python modeling/check.py` 可直接检查仓库内的五套源模型，再将对应的 GLB 导回空场景核对。纹理坐标按材质的实际铺贴尺寸重复使用，相接构件保留独立顶点和隐蔽面。另做光照贴图烘焙时需展开独立的 UV。
 
 </details>
 

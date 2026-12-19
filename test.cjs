@@ -278,6 +278,7 @@ async function test() {
             if(['gym','pool','labs','senior','clinic'].includes(room)||room==='east'&&['class2424','class2407','floor3'].includes(view))await shot(room+'-'+view)
             if(room==='jinhe')await shot('jinhe-'+view)
             if(room==='school'&&['floor1','class2414','class2402'].includes(view))await shot('west-'+view)
+            if(room==='books'&&level)await shot('books-'+view)
             if(view==='corridor'||view==='shelves'||view==='counter')await shot(room+'-'+view)
         }
         if(room==='school'){
@@ -405,6 +406,28 @@ async function test() {
             await page.locator('#promenade.leading').waitFor()
             await page.locator('#promenade.leading').waitFor({state:'detached',timeout:29000})
             await press('e');await expectTitle('登鹳雀楼');await close()
+            async function walkTo(label,level){
+              await choose(label)
+              await page.locator('#promenade.leading').waitFor()
+              await page.locator('#promenade.leading').waitFor({state:'detached',timeout:110000})
+              assert.equal((await state()).level,level,label)
+              await press('e')
+            }
+            await nearby('电子检索台')
+            await walkTo('步行去球幕厅',2);await expectTitle('穹顶下的星空')
+            for(const [label,view] of [['看北斗七星','dipper'],['看夏季大三角','triangle']]){
+              await choose(label)
+              const {x,z,yaw,pitch}=await state()
+              assert.deepEqual([x,z,yaw,pitch],rooms.books.views[view].slice(1,5))
+              await press('e');await expectTitle('穹顶下的星空')
+            }
+            await walkTo('步行去观测室',3);await expectTitle('折射望远镜')
+            await page.reload();await ready()
+            assert.equal(await page.locator('#place span').innerText(),'天文天象馆 · 观测室')
+            await press('e');await expectTitle('折射望远镜')
+            await walkTo('下楼去借阅处',0)
+            await page.locator('dialog').waitFor()
+            await close()
           }
           if(room==='office'){
             await nearby('荣誉陈列柜')

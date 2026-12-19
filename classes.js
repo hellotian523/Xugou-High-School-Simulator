@@ -133,11 +133,11 @@ export function schoolBooks(b){
   }
 }
 
-export function schoolFlights(b,{start,run,count,landing},floor){
-  const {box,rod,sign,m}=b,end=start+run*count,half=jinheHeight/2
+export function schoolFlights(b,{start,run,count,landing},floor,height=jinheHeight){
+  const {box,rod,sign,m}=b,end=start+run*count,half=height/2
   box(end+landing/2,half-.113,0,landing,.226,3.652,m.tile)
   for(const d of [-1,1]){
-    const y=d>0?0:jinheHeight,z=.951*d
+    const y=d>0?0:height,z=.951*d
     for(let i=0;i<count;i++){
       const x=start+(i+.5)*run,top=y+(i+(d>0?1:0))*d*half/count
       box(x,top-.099,z,run,.198,1.762,m.tile)

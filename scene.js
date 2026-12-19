@@ -5,7 +5,7 @@ import {landscape} from './landscape.js'
 import {population,walker} from './people.js'
 import {cameraReach} from './navigation.js'
 import {constructRoom} from './interiors.js'
-import {rooms,spots,studios,groundHeight,wing,schoolHeight,floorAt,inRoom,jinheHeight} from './campus.js'
+import {rooms,spots,studios,groundHeight,wing,schoolHeight,floorAt,inRoom,jinheHeight,libraryFloors} from './campus.js'
 import {optics} from './optics.js'
 
 const {PI}=Math
@@ -127,7 +127,7 @@ export async function createCampus(canvas,progress,quality=true){
     accent.push([light,strength,light.position.clone(),reach])
   }
   const ray=new T.Raycaster()
-  let phase=-1,anchorX=Infinity,anchorZ=Infinity,flying=false
+  let phase=-1,anchorX=Infinity,anchorZ=Infinity,flying=false,daySun,daySky
   const direction=vec()
   function weather(next){
     phase=next
@@ -135,7 +135,7 @@ export async function createCampus(canvas,progress,quality=true){
     const sky=phase<2?tex.day:tex.sunset
     scene.background=sky;scene.environment=sky
     scene.backgroundRotation.y=scene.environmentRotation.y=evening?-.9:2.4
-    scene.environmentIntensity=[.47,.52,.33,.18,.11][phase]
+    scene.environmentIntensity=daySky=[.47,.52,.33,.18,.11][phase]
     scene.backgroundIntensity=[.69,.82,.19,.068,.011][phase]
     lights.visible=night
     for(const [i,[light,power,pos,reach]] of accent.entries()){
@@ -150,6 +150,13 @@ export async function createCampus(canvas,progress,quality=true){
         light.color.setHex(0xfff1da)
         light.distance=i?10.3:18
         light.intensity=(i?15:31)*(night?1.47:1)
+      }else if(room==='books'&&level){
+        const [x,y,z]=rooms.books.site
+        const [dx,dz,tint,power]=(level===2?
+          [[-14,1.47,0xa1caff,14],[-15.73,-.61,0xffbf82,9],[-14,-10.02,0xfff4de,17]]:
+          [[-17.18,-12.15,0xffedcb,8],[-19.8,-14.93,0xc1dcff,10],[-12.55,-13.2,0xfff1dd,16]])[i]
+        light.position.set(x+dx,y+libraryFloors[level]+2.75,z+dz)
+        light.color.setHex(tint);light.distance=8.1;light.intensity=power
       }else if(room==='office'){
         const [x,y,z]=rooms.office.site
         light.position.set(x+(i?11:2.16),i?y+2.72:3.21,z+[0,-3.58,3.58][i])
@@ -204,7 +211,7 @@ export async function createCampus(canvas,progress,quality=true){
       pane.emissiveIntensity=pane.userData.brightness
     }
     materials.wallGlass.envMapIntensity*=.34
-    sun.intensity=[3.38,3.15,2.19,.48,.22][phase]
+    sun.intensity=daySun=[3.38,3.15,2.19,.48,.22][phase]
     sun.color.set([0xffe7c4,0xfff1d7,0xff995e,0xa4bfff,0x91adff][phase])
     hemi.color.set(night?0x9db9ef:0xc9deff)
     hemi.groundColor.set(night?0xbc978a:0xf2d2bf)
@@ -260,6 +267,12 @@ export async function createCampus(canvas,progress,quality=true){
         if(!school&&phase>=2)hemi.color.set(0xe4edff)
         renderer.toneMappingExposure*=school?1.08:1.17
       }
+    }
+    if(room==='books'&&level===2){
+      const mix=T.MathUtils.smoothstep(z,-4.31,-2.11)
+      hemi.intensity=1.48-.91*mix
+      scene.environmentIntensity=daySky*(.69-.47*mix)
+      sun.intensity=daySun*(1-mix)
     }
     const atDoor=!room&&!aerial&&Math.abs(x-spots.jinhe.x)<31&&Math.abs(z-spots.jinhe.z)<29
     if(atDoor||interiors.jinhe){

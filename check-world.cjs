@@ -16,7 +16,7 @@ new Function('require','module','document',output.outputFiles[0].text)(require,e
 const {makeWorld,surfaces,places,spots,zone,groundHeight,anchors,lane,approach,plaza}=exportsForTest.exports
 const T=require('three')
 const {navigatorFor,cameraReach,insidePath,nextLevel,jinheHeight,roomName}=exportsForTest.exports
-const {schoolHeight,wing,field,constructRoom,rooms,artsRise}=exportsForTest.exports
+const {schoolHeight,wing,field,constructRoom,rooms,artsRise,libraryFloors}=exportsForTest.exports
 
 async function check(){
   const group=new T.Group()
@@ -118,8 +118,10 @@ async function check(){
         }
       }
       assert.deepEqual(actual.map(row=>row.sort(([a],[b])=>a-b).map(([,n])=>n)),plan)
+    }
+    if(key==='east'||school||key==='books'){
       const {start,run,count,turn,dir=1,mid=0}=room.stairs
-      const last=school?2:3,base=school?wing.floor:.13
+      const last=school?2:3,base=school?wing.floor:room.site[1]
       assert(!free(start+dir,mid-dir,0)&&!free(start+dir,mid+dir,last),'closed top and bottom flights')
       assert(!free(start+2*dir,mid,1)&&!free(start+2*dir,mid+1.87,1),'stair rails')
       root.updateMatrixWorld(true)
@@ -141,11 +143,37 @@ async function check(){
         for(const [name,[,,z,,,level]] of Object.entries(room.views))if(name.startsWith('class'))
           for(const d of [-1,1])checkHeight(4.54,z-4.47+3.694*d,level)
       }
+      if(key==='books'){
+        assert.equal(root.getObjectByName('DomeSeat').count,20)
+        for(const name of ['StarProjector','Refractor'])assert(materials.parts.has(name))
+        const {stars,scope}=room.spots
+        assert.deepEqual([stars,scope].map(o=>[room.site[0]+o.x,floorAt(key,o.x,o.z,o.level),room.site[2]+o.z].map(n=>Number(n.toFixed(3)))),
+          [[89.493,13.629,29.291],[84.989,16.883,14.638]])
+        for(const o of [stars,scope]){
+          assert(!free(o.x,o.z,o.level))
+          checkHeight(...o.stand,o.level)
+        }
+        for(let z=mid;z< -6.9;z+=.18)checkHeight(-14.205,z,0)
+        for(let z=mid;z<0;z+=.18)checkHeight(stars.x,z,2)
+        for(let x=-14;x> -17.1;x-=.15)checkHeight(x,mid,3)
+        for(const d of [-1,1]){
+          assert(!free(stars.x+d*1.71,stars.z+.556,2),'seat')
+          for(let z=-1.15;z<1.15;z+=.06)assert(free(stars.x+d*.93,stars.z+z,2),'aisle around projector')
+        }
+        const ray=new T.Raycaster(new T.Vector3(stars.x,libraryFloors[2]+2.438,stars.z))
+        for(const u of [-.19,0,.19])for(const v of [.057,.126,.23,.97]){
+          ray.ray.direction.set(u,v,-1).normalize()
+          const hit=ray.intersectObjects(slabs,false)[0]
+          assert(hit&&Math.abs(hit.distance-3.945)<.01,'obstruction above dome doorway '+[u,v,hit?.distance])
+        }
+        assert(!free(-14,-8,1)&&!free(-14,-8,3)&&!free(-16,mid,2),'closed exits')
+      }
       for(let i=0;i<last;i++){
         for(const d of [-.096,0,.094]){
           const z=mid+dir*d,level=i+(d<0?1:0),stop={x:turn+.433*dir,z,level,room:key}
           assert(free(stop.x,z,level)&&insidePath(room,stop,[ex,ez],free,0),'resume from '+key+' landing '+[level,z])
-          assert(Math.abs(floorAt(key,stop.x,z,level)-base-(i+.5)*jinheHeight)<1e-6)
+          const half=key==='books'?(libraryFloors[i]+libraryFloors[i+1])/2:(i+.5)*jinheHeight
+          assert(Math.abs(floorAt(key,stop.x,z,level)-base-half)<1e-6)
         }
         for(const d of [-1,1])for(let j=0;j<=count;j++)
           checkHeight(start+dir*run*(j+.5),mid+dir*d,i+(d<0?1:0))
@@ -262,7 +290,8 @@ async function check(){
         const height=school?(target===room.spots.westGuide?0:wing.floor):key==='arts'?.13+artsRise(px,pz):target===room.spots.history ? .13 : room.site[1]
         assert.equal(level,goal,msg+' storey')
         assert.equal(roomName(key,px,pz,level),roomName(key,target.x,target.z,goal),msg+' interaction')
-        assert(Math.abs(floorAt(key,px,pz,level)-height-goal*jinheHeight)<1e-5,msg+' floor')
+        const rise=key==='books'?libraryFloors[goal]:goal*jinheHeight
+        assert(Math.abs(floorAt(key,px,pz,level)-height-rise)<1e-5,msg+' floor')
         assert(insidePath(room,{x:px,z:pz,level},[ex,ez],free),'no return '+msg)
         indoorRoutes++
       }

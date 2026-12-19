@@ -5,7 +5,7 @@ export const places=[
   ['田径场','400 米跑道 · 西侧主席台',-135,-117,-.584,.032],
   ['下沉广场','南侧升旗台 · 北侧雕塑',5,-1,-3.013,.203],
   ['学生餐厅','就餐大厅 · 打饭窗口',98,-71,.685,.154],
-  ['图书馆','双穹顶 · 开架借阅室',119,53.5,-.423,.366],
+  ['图书馆','开架借阅室 · 天文天象馆',119,53.5,-.423,.366],
   ['南校门','西大街 · 弧形门架',0,231,0,.182],
   ['教师办公楼','双钟塔 · 中央通廊东门',0,163.1,0,.323],
   ['中楼','六班 · 两翼 24 间教室',-9,124,-.61,.235],
@@ -138,6 +138,8 @@ export function inWing(x,z,level=0){
   return stairs||z<=5.165||z>=10.8||x>=4.22
 }
 export const jinheHeight=3.72
+// Heights relative to the open stacks. The two top landings meet the existing roof drums.
+export const libraryFloors=[0,4.6745,9.349,12.603]
 export const westRooms=['阅览室','书法教室','生物教室','计算机教室']
 // The music room's staff and the playable keys use the same three phrases.
 export const songs=[[0,1,2,3],[2,3,4,3,2],[3,2,1,2,0]]
@@ -323,21 +325,31 @@ export const rooms={
     westGraph:{x:0,z:.83,y:1.86,name:'四层 · 2401 班黑板',stand:[0,3.32],level:2},
     westPoem:{x:0,z:11.17,y:1.86,name:'四层 · 2402 班黑板',stand:[0,13.66],level:2}
   }},
-  books:{name:'图书馆 · 开架借阅室',site:[103.5,4.28,27.86],bounds:[-20.01,-7.12,14.7,7.12],
-    stairs:{start:-1.22,flights:2,count:12,run:.252,landing:1.192},
+  books:{name:'图书馆 · 开架借阅室',site:[103.5,4.28,27.86],bounds:[-21,-15.76,14.7,7.12],
+    entryStairs:{start:-1.22,flights:2,count:12,run:.252,landing:1.192},
+    stairs:{start:-13.1,mid:-13.222,turn:-9.19,count:13,run:.274,landing:1.66},
     views:{
       entry:['图书馆西门厅',-19.21,-2.76,2.029,.031],
       foyer:['开架书库',.78,6.96,-.54,-.111],
       shelves:['书架之间',-1.187,2.582,-1.624,-.057],
       reading:['临窗阅览区',2.84,5.788,.728,-.136],
       digital:['电子阅览区',3.12,-2.675,.891,-.165],
+      north:['图书馆北楼梯',-14.217,-4.31,0,.042],
+      bridge:['天文连廊',-14.05,-10.49,Math.PI,.016,2],
+      dome:['球幕厅',-14.007,-2.073,Math.PI,.091,2],
+      dipper:['北斗七星',-14.007,.225,Math.PI,.623,2],
+      triangle:['夏季大三角',-14.007,2.686,0,.561,2],
+      observatory:['天文观测室',-17.53,-11.081,-.427,-.035,3],
+      finder:['寻星镜',-17.33,-12.51,-1.174,-.199,3],
       desk:['借阅台',.372,-1.718,-.052,-.082]
     },spots:{
     books:{x:0,z:-5.98,y:1.43,name:'借阅处',stand:[0,-4.265]},
     archive:{x:-1.96,z:3.46,y:1.65,name:'校史书架',stand:[-.69,3.46],radius:1.65},
     poem:{x:-1.96,z:-3.42,y:1.58,name:'诗集',stand:[-.69,-3.42],radius:1.65},
     catalog:{x:4.54,z:-4.925,y:1.13,name:'电子检索台',stand:[4.55,-3.16],radius:2.16},
-    listening:{x:8.408,z:-4.96,y:1.16,name:'视听座位',stand:[8.41,-3.16],radius:2.16}
+    listening:{x:8.408,z:-4.96,y:1.16,name:'视听座位',stand:[8.41,-3.16],radius:2.16},
+    stars:{x:-14.007,z:1.431,y:1.391,name:'天象仪',stand:[-14.007,-.406],radius:2.2,level:2},
+    scope:{x:-18.511,z:-13.222,y:1.595,name:'折射望远镜',stand:[-17.361,-11.931],radius:2.1,level:3}
   }},
   hall:{name:'学生餐厅 · 就餐大厅',site:[122,.13,-115.31],bounds:[-14.6,-18.7,14.6,22.97],
     views:{
@@ -408,6 +420,11 @@ export function roomName(key,x,z,level=0){
     return x<11.41?'办公楼 · 楼梯间':'办公楼二层 · 荣誉廊'
   }
   if(key==='dorm'&&x< -6.9)return x< -22.43?'学生公寓 · 一层门厅':x< -15?'学生公寓 · 一至二层':'学生公寓 · 二至三层'
+  if(key==='books'&&(level||z< -7.12)){
+    if(level===3&&x< -15.6)return '天文天象馆 · 观测室'
+    if(level===2&&z> -11.392)return z< -2.45?'天文天象馆 · 连廊':'天文天象馆 · 球幕厅'
+    return '图书馆 · 北楼梯'
+  }
   if(key==='books'&&x< -15.1)return z< -1.22?'图书馆 · 西门厅':'图书馆 · 阅览室楼梯'
   if(key==='hall'&&z>19)return '学生餐厅 · 南门厅'
   if(key==='dorm')return '学生公寓 · '+(z>3.23?'走廊':x< -2.3?'四人间':x>2.3?'六人间':'八人间')
@@ -449,6 +466,20 @@ export function inRoom(key,x,z,level=0){
   if(key==='office')return x<=3.86||x>=11.82||Math.abs(z)<=1.053||x>=4.69&&Math.abs(z)>1.94
   if(key==='hall')return z<=18.62||Math.abs(x)<3.25
   if(key==='books'){
+    if(level||z< -7.12){
+      const {start,mid,turn,run,count,landing}=rooms.books.stairs,d=z-mid
+      if(level===2&&z> -11.392)return Math.hypot(x+14.007,z-1.431)<=3.6||
+        (z<=-1.9&&Math.abs(x+14.007)<.54)
+      if(x>=start){
+        if(x>start+count*run+landing-.35||Math.abs(d)>1.465||Math.abs(d)<.44&&x<turn)return false
+        return d>=0?level<3:level>0
+      }
+      if(x>=-15.1&&Math.abs(d)<=1.465)return true
+      if(level===3)return Math.hypot(x+18.511,d)<=2.38||x>=-16.3&&Math.abs(d)<.48
+      if(level===2)return d>1.46&&Math.abs(x+14.007)<.54
+      return !level&&d>1.46&&Math.abs(x+14.205)<.51
+    }
+    if(x< -20.01)return false
     if(x>=-14.7)return true
     if(z>=6.356)return x>=-17.81
     if(z< -4.268||x> -15.53)return false
@@ -488,7 +519,13 @@ export function floorAt(key,x,z,level=0){
       return room.site[1]+rostrum.rise*Math.max(0,Math.min(1,.5+edge/.28))
     }
   }
-  const stairs=room.stairs
+  if(key==='books'&&(level||z< -7.12)){
+    const {stairs}=room,base=libraryFloors[level]
+    if(x<stairs.start||Math.abs(z-stairs.mid)>1.85)return room.site[1]+base
+    const rise=flightRise(stairs,x,z)
+    return room.site[1]+base+Math.abs(rise)*(libraryFloors[level+Math.sign(rise)]-base)
+  }
+  const stairs=room.entryStairs??room.stairs
   if(stairs?.turn){
     const rise=key==='east'&&(x> -8.11||Math.abs(z)>1.867)?0:flightRise(stairs,x,z)
     return room.site[1]+jinheHeight*(level+rise)
