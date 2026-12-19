@@ -114,11 +114,11 @@ p{font-weight:400;line-height:1.83;margin:.84rem 0;color:#37454f;font-size:1.03r
 .links button:hover,.links button[aria-pressed=true]{background:#e4dbba}
 .buildings{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(7.6rem,100%),1fr))}
 .buildings button{padding:.5rem .15rem;background:#eef4f2;color:#19444b}
-.floor-row{display:grid;grid-template-columns:1.5fr repeat(5,1fr);width:100%;gap:.35rem}
+.floor-row{display:grid;grid-template-columns:1.5fr;grid-auto-columns:1fr;grid-auto-flow:column;width:100%;gap:.35rem}
 .floor-row button{padding:.45rem .12rem;font-variant-numeric:tabular-nums}
 .floor-row button:first-child{color:#235557;background:#e5eeeb;font-weight:600}
 .floor-row.current-floor button:first-child{color:#fff;background:#254852}
-@media(max-width:680px){.floor-row{grid-template-columns:repeat(3,1fr)}.floor-row button{font-size:.8rem}}
+@media(max-width:680px){.floor-row{grid-auto-flow:row;grid-template-columns:repeat(3,1fr)}.floor-row button{font-size:.8rem}}
 .chalk{margin-top:.6rem;padding:1.19rem 1.29rem;background:#254d46;border-radius:.65rem;color:#fffef4}
 .chalk small,.chalk #title{color:#a9dbce;letter-spacing:.1em;font-size:.88rem}
 .chalk h2{font-size:1.24rem;line-height:1.64;margin:.44rem 0}
@@ -164,7 +164,7 @@ main:has(.racing[open]) #hud{visibility:hidden}
   #contents{padding:.7rem 1.24rem 1.37rem}header{padding:1rem 1.24rem 0}#close{width:2.4rem;height:2.4rem}
   p,.choice,.primary{font-size:14px}.destinations{grid-template-columns:repeat(2,1fr)}.destination{padding:.74rem .9rem}
 }
-@media(max-width:640px),(pointer:coarse){.links button{min-height:40px}}
+@media(max-width:640px),(pointer:coarse){.links button,.wide .primary{min-height:44px}}
 @media(max-width:370px){nav button{width:2.44rem;height:2.44rem}nav{gap:3px}#profile{padding:.54rem}#quest{padding:.8rem}#quest .icon{display:none}}
 @media(max-height:510px){
   :root{--edge:10px}

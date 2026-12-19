@@ -58,25 +58,25 @@ async function check(){
   const {inRoom,outside,floorAt}=exportsForTest.exports
   let indoorRoutes=0
   for(const key of Object.keys(rooms)){
-    const room=rooms[key],{solids,seated,root,floors}=constructRoom(new T.Group(),key,materials)
+    const room=rooms[key],{solids,seated,root,floors,desks}=constructRoom(new T.Group(),key,materials)
     assert(env.shells[key].parent===group)
     const targets=Object.values(room.spots)
     const [,ex,ez]=room.views.entry
     const school=key==='school'
     if(school)assert.equal(seated.length,13)
     if(school||key==='jinhe'){
-      for(let level=0;level<(school?1:4);level++){
-        const set=school?root:root.getObjectByName('Homeroom'+level)
+      for(let level=0;level<(school?2:4);level++){
+        const set=school?(level?desks:root):root.getObjectByName('Homeroom'+level)
         for(const name of ['Chair','Desk']){
-          const parts=set.getObjectsByProperty('name',name)
+          const parts=set.children.filter(o=>o.name===name)
           assert.equal(parts.length,materials.parts.get(name).length)
           const bounds=new T.Box3()
           for(const part of parts){
-            assert.equal(part.count,school?48:36,name+' count on floor '+level)
+            assert.equal(part.count,school?(level?96:48):36,name+' count on floor '+level)
             part.computeBoundingBox()
             bounds.union(part.boundingBox)
           }
-          const floor=school?wing.floor:0
+          const floor=school&&!level?wing.floor:0
           assert(Math.abs(bounds.min.y-floor)<.005,name+' feet')
           assert(Math.abs(bounds.max.y-floor-(name==='Desk'?.792:.887))<.005,name+' height')
           if(!school)assert.equal(set.position.y,level*jinheHeight)
@@ -95,31 +95,60 @@ async function check(){
     const free=(x,z,level=0)=>{
       if(!inRoom(key,x,z,level))return false
       for(const rect of floors?.[level]||solids)if(x>rect[0]-.3&&x<rect[2]+.3&&z>rect[1]-.3&&z<rect[3]+.3)return false
-      return !targets.some(o=>o.id&&Math.hypot(x-o.x,z-o.z)<.62)
+      return !targets.some(o=>o.id&&(o.level||0)===level&&Math.hypot(x-o.x,z-o.z)<.62)
     }
-    if(key==='east'){
-      assert.equal(root.getObjectByName('EastDesks').getObjectByName('Desk').count,264)
-      for(const [view,[name,x,z,,,level]] of Object.entries(room.views))
-        if(view.startsWith('class'))assert(roomName(key,x,z,level).endsWith(name),'wrong class '+name)
-      const {start,run,count,turn}=room.stairs
-      assert(!free(start+1,-1,0)&&!free(start+1,1,3),'closed top and bottom flights')
-      assert(!free(start+2,0,1)&&!free(start+2,1.87,1),'stair rails')
+    if(key==='east'||school){
+      if(!school)assert.equal(root.getObjectByName('EastDesks').getObjectByName('Desk').count,264)
+      // West to east, as printed on the 2024 registration map.
+      const plan=school?[[],[2414,2413],[2401,2402]]:
+        [[2424,2423,2422,2421,2420],[2415,2416,2417,2418,2419],[2412,2411,2410,2409,2408],[2403,2404,2405,2406,2407]]
+      const actual=plan.map(()=>[])
+      for(const [view,[name,x,z,,,level]] of Object.entries(room.views))if(view.startsWith('class')){
+        assert(roomName(key,x,z,level).endsWith(name),'wrong class '+name)
+        actual[level].push([school?z:x,Number(name.split(' ')[0])])
+        if(school){
+          const center=z-4.47
+          for(const d of [-1,1])for(let i=0;i<=30;i++)
+            assert(free(3.6+i*.08,center+3.694*d,level),'blocked classroom door '+[name,d,i])
+          for(let i=0;i<=80;i++){
+            assert(free(3.83,center-3.75+i*.1,level),'blocked side aisle '+name)
+            assert(free(-3.6+i*.09,center+4.47,level),'blocked back aisle '+name)
+          }
+          assert(!free(4.54,center,level)&&!free(.852,center-1.273,level),'classroom wall and desk '+name)
+        }
+      }
+      assert.deepEqual(actual.map(row=>row.sort(([a],[b])=>a-b).map(([,n])=>n)),plan)
+      const {start,run,count,turn,dir=1,mid=0}=room.stairs
+      const last=school?2:3,base=school?wing.floor:.13
+      assert(!free(start+dir,mid-dir,0)&&!free(start+dir,mid+dir,last),'closed top and bottom flights')
+      assert(!free(start+2*dir,mid,1)&&!free(start+2*dir,mid+1.87,1),'stair rails')
       root.updateMatrixWorld(true)
-      const slabs=root.getObjectsByProperty('isMesh',true).filter(o=>!o.isInstancedMesh&&!o.material.transparent)
+      const shared=new Set(school?desks.getObjectsByProperty('isMesh',true):[])
+      const slabs=root.getObjectsByProperty('isMesh',true).filter(o=>!shared.has(o)&&!o.isInstancedMesh&&!o.material.transparent)
       const down=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0),0,.68)
-      for(let i=0;i<3;i++){
-        for(const z of [-.096,0,.094]){
-          const level=i+(z<0?1:0),stop={x:turn+.433,z,level,room:key}
-          assert(free(stop.x,z,level)&&insidePath(room,stop,[ex,ez],free,0),'resume from east landing '+[level,z])
-          assert(Math.abs(floorAt(key,stop.x,z,level)-.13-(i+.5)*jinheHeight)<1e-6)
+      const up=new T.Raycaster(new T.Vector3(),new T.Vector3(0,1,0),0,1.7)
+      function checkHeight(x,z,level){
+        const y=floorAt(key,x,z,level)-(school?0:room.site[1])
+        assert(free(x,z,level))
+        down.ray.origin.set(x,y+.34,z)
+        up.ray.origin.copy(down.ray.origin)
+        const top=down.intersectObjects(slabs,false)[0]?.point.y
+        assert(Math.abs(top-y)<.11,key+' floor '+[level,x,z,top,y])
+        assert(!up.intersectObjects(slabs,false).length,key+' headroom '+[level,x,z])
+      }
+      if(school){
+        for(let i=0;i<22;i++)checkHeight(wing.foot+(i+.5)*(wing.top-wing.foot)/22,wing.stairZ,0)
+        for(const [name,[,,z,,,level]] of Object.entries(room.views))if(name.startsWith('class'))
+          for(const d of [-1,1])checkHeight(4.54,z-4.47+3.694*d,level)
+      }
+      for(let i=0;i<last;i++){
+        for(const d of [-.096,0,.094]){
+          const z=mid+dir*d,level=i+(d<0?1:0),stop={x:turn+.433*dir,z,level,room:key}
+          assert(free(stop.x,z,level)&&insidePath(room,stop,[ex,ez],free,0),'resume from '+key+' landing '+[level,z])
+          assert(Math.abs(floorAt(key,stop.x,z,level)-base-(i+.5)*jinheHeight)<1e-6)
         }
-        for(const z of [-1,1])for(let j=0;j<=count;j++){
-          const level=i+(z<0?1:0),x=start+run*(j+.5),y=floorAt(key,x,z,level)-room.site[1]
-          assert(free(x,z,level))
-          down.ray.origin.set(x,y+.34,z)
-          const top=down.intersectObjects(slabs,false)[0]?.point.y
-          assert(Math.abs(top-y)<.11,'east steps '+[i,x,z,top,y])
-        }
+        for(const d of [-1,1])for(let j=0;j<=count;j++)
+          checkHeight(start+dir*run*(j+.5),mid+dir*d,i+(d<0?1:0))
       }
     }
     if(key==='clinic'){
@@ -230,7 +259,7 @@ async function check(){
           px=u;pz=v
         }
         assert(Math.hypot(px-target.x,pz-target.z)<(target.radius||2.8),msg)
-        const height=school?wing.floor:key==='arts'?.13+artsRise(px,pz):target===room.spots.history ? .13 : room.site[1]
+        const height=school?(target===room.spots.westGuide?0:wing.floor):key==='arts'?.13+artsRise(px,pz):target===room.spots.history ? .13 : room.site[1]
         assert.equal(level,goal,msg+' storey')
         assert.equal(roomName(key,px,pz,level),roomName(key,target.x,target.z,goal),msg+' interaction')
         assert(Math.abs(floorAt(key,px,pz,level)-height-goal*jinheHeight)<1e-5,msg+' floor')
@@ -240,7 +269,7 @@ async function check(){
     }
     console.log(key,{solids:floors?floors.flat().length:solids.length,seated:seated.length,indoorRoutes})
   }
-  assert.equal(schoolHeight(...rooms.school.views.hall.slice(1)),wing.floor)
+  assert.equal(schoolHeight(...rooms.school.views.hall.slice(1,3)),wing.floor)
   group.updateMatrixWorld(true)
   const asphalt=[],stands=[]
   group.traverse(o=>{

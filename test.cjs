@@ -238,7 +238,7 @@ async function test() {
         ['中楼','走进中楼东翼','east'],['北楼','走进高三教学区','senior'],['学生公寓','走进医务室','clinic'],
         ['北楼','走进实验楼','labs'],['体育中心','走进体育馆','gym'],['体育中心','走进游泳馆','pool'],
         ['艺术馆','走进艺术馆','arts'],
-        ['金河中学','走进红楼','jinhe'],['中楼','走进教学楼','school'],['办公楼','走进办公楼','office'],['学生餐厅','走进学生餐厅','hall'],
+        ['金河中学','走进红楼','jinhe'],['中楼','走进中楼西翼','school'],['办公楼','走进办公楼','office'],['学生餐厅','走进学生餐厅','hall'],
         ['图书馆','走进图书馆','books'],['学生公寓','走进学生公寓','dorm']
       ]){
         await mapTo(name)
@@ -277,9 +277,24 @@ async function test() {
             assert.equal(await page.locator('#place span').innerText(),roomName(room,x,z,level))
             if(['gym','pool','labs','senior','clinic'].includes(room)||room==='east'&&['class2424','class2407','floor3'].includes(view))await shot(room+'-'+view)
             if(room==='jinhe')await shot('jinhe-'+view)
+            if(room==='school'&&['floor1','class2414','class2402'].includes(view))await shot('west-'+view)
             if(view==='corridor'||view==='shelves'||view==='counter')await shot(room+'-'+view)
         }
         if(room==='school'){
+          await press('m');await choose('一楼门厅')
+          await press('e');await expectTitle('西翼楼层索引')
+          await choose('步行去四层 · 2402 班黑板')
+          await page.locator('#promenade.leading').waitFor()
+          await page.locator('#promenade.leading').waitFor({state:'detached',timeout:110000})
+          assert.equal(await page.locator('#place span').innerText(),'西翼四层 · 2402 班')
+          await page.reload();await ready()
+          assert.equal((await state()).level,2)
+          await press('e');await expectTitle('2402 班黑板')
+          await close();await press('g')
+          await page.locator('#promenade.leading').waitFor()
+          await page.locator('#promenade.leading').waitFor({state:'detached',timeout:110000})
+          assert.equal(await page.locator('#place span').innerText(),'高一（6）班')
+          assert.equal((await state()).level,0)
           await nearby('单摆演示台')
           await choose('左边');await expectTitle('观察正确');await close()
           await nearby('静物写生台');await choose('换个主题')
@@ -499,18 +514,21 @@ async function test() {
       await mobile.locator('#leave').tap()
       assert.equal(await mobile.locator('#place span').innerText(),'艺术馆')
       for(const [title,place] of [['走进中楼东翼','东翼一层 · 南门厅'],['2407 班','东翼四层 · 2407 班'],
+        ['走进中楼西翼','中楼一层 · 门厅'],['2402 班','西翼四层 · 2402 班'],
         ['走进实验楼','实验楼 · 南门厅'],['化学实验室','化学实验室'],['走进游泳馆','游泳馆 · 东门厅'],
         ['走进体育馆','体育馆 · 东门厅'],['走进高三教学区','高三教学区 · 南门厅'],['走进医务室','医务室 · 南门厅']]){
         await mobile.locator('#map').tap()
-        if(title==='2407 班'){
+        if(title==='2407 班'||title==='2402 班'){
+          await mobile.locator('dialog[open]').evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)))
           for(const [width,height] of [[320,640],[812,375],[390,844]]){
             await mobile.setViewportSize({width,height})
-            assert(await mobile.evaluate(()=>{
+            await mobile.waitForFunction(w=>innerWidth===w,width)
+            assert(await mobile.evaluate(expected=>{
               const map=document.querySelector('dialog[open]')
               const buttons=map.querySelectorAll('.floor-row button,.buildings button')
-              return buttons.length===36&&map.scrollWidth<=map.clientWidth+1&&[...buttons].every(b=>
-                b.getBoundingClientRect().height>=40&&b.scrollWidth<=b.clientWidth+1)
-            }),'touch map at '+width)
+              return buttons.length===expected&&map.scrollWidth<=map.clientWidth+1&&[...buttons].every(b=>
+                b.offsetHeight>=44&&b.scrollWidth<=b.clientWidth+1)
+            },title==='2407 班'?36:18),'touch map '+title+' at '+width)
           }
         }
         await mobile.locator('#contents').getByRole('button',{name:title,exact:true}).tap()

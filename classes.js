@@ -55,7 +55,7 @@ export function schoolFitout(b,block,glass,skirt=paint){
   return {partition,entrance,doors}
 }
 
-function chalkboard(kind){
+export function chalkboard(kind){
   const map=drawn(1536,416,(c,w,h)=>{
     const rnd=seeded(821)
     c.fillStyle='#244942';c.fillRect(0,0,w,h)
@@ -75,7 +75,7 @@ function chalkboard(kind){
       c.stroke();c.font='29px serif'
       c.fillText('O',578,242);c.fillText('π',891,245);c.fillText('2π',1159,245);c.fillText('x',1429,230);c.fillText('y',636,54)
     }else{
-      const lines=kind===1?['登 高　　杜 甫','无边落木萧萧下','不尽长江滚滚来','意象　　节奏　　情景交融']:
+      const lines=Array.isArray(kind)?kind:kind===1?['登 高　　杜 甫','无边落木萧萧下','不尽长江滚滚来','意象　　节奏　　情景交融']:
         ['高三第一轮复习','梳理知识框架','整理典型例题','归纳方法　　回看错题']
       c.fillStyle='#f4dc9b';c.fillText(lines[0],111,85)
       c.fillStyle='#f4f1df';c.fillText(lines[1],135,192);c.fillText(lines[2],135,283)
@@ -88,7 +88,7 @@ function chalkboard(kind){
 }
 
 // Six covers and two open spreads share one material across the desks.
-function schoolBooks(b){
+export function schoolBooks(b){
   const map=drawn(768,512,c=>{
     const rnd=seeded(561)
     for(const [i,subject] of ['数学','语文','地理','生物','英语','物理'].entries()){
@@ -131,6 +131,38 @@ function schoolBooks(b){
     if(open)g.computeVertexNormals()
     b.put(g,pages,x,y,z,[-PI/2,0,yaw+PI/2],false)
   }
+}
+
+export function schoolFlights(b,{start,run,count,landing},floor){
+  const {box,rod,sign,m}=b,end=start+run*count,half=jinheHeight/2
+  box(end+landing/2,half-.113,0,landing,.226,3.652,m.tile)
+  for(const d of [-1,1]){
+    const y=d>0?0:jinheHeight,z=.951*d
+    for(let i=0;i<count;i++){
+      const x=start+(i+.5)*run,top=y+(i+(d>0?1:0))*d*half/count
+      box(x,top-.099,z,run,.198,1.762,m.tile)
+      box(x-d*(run/2-.026),top+.003,z,.053,.009,1.76,m.granite)
+      rod([x,top,.089*d],[x,y+d*(i+.5)*half/count+.968,.089*d],.018,m.steel)
+    }
+    const slope=box((start+end)/2,(y+half)/2-.158,z,Math.hypot(run*count,half),.19,1.754,m.plaster)
+    slope.rotation.z=Math.atan2(d*half,run*count)
+    rod([start,y+.976,.089*d],[end,half+.976,.089*d],.044,m.wood)
+    rod([start,y+1.014,d*1.739],[end,half+1.014,d*1.739],.035,m.steel)
+    for(const t of [.06,.34,.62,.94]){
+      const x=start+run*count*t,h=y+d*half*t+.908
+      rod([x,h,d*1.852],[x,h,d*1.739],.017,m.steel)
+      rod([x,h,d*1.739],[x,h+.11,d*1.739],.017,m.steel)
+    }
+    const nosing=box((start+end)/2,(y+half)/2+.087,d*1.798,Math.hypot(run*count,half),.183,.076,m.granite)
+    nosing.rotation.z=slope.rotation.z
+  }
+  rod([end,half+.976,-.09],[end,half+.976,.09],.044,m.wood)
+  const back=end+landing
+  box(back-.015,half+.475,0,.034,.949,3.616,paint)
+  box(back-.034,half+.945,0,.022,.038,3.616,trim)
+  box(back-.034,half+.072,0,.025,.144,3.616,m.granite)
+  sign('↓ '+floor+'F　　 ↑ '+(floor+1)+'F',back-.022,half+1.541,0,1.852,.418,'#faffff','#275d63').rotation.y=-PI/2
+  box(back-.108,half+2.684,0,.198,.125,1.268,m.light)
 }
 
 export function lessons(b,block,key,{windows,desk,book,lamp,glass},seated){
@@ -182,7 +214,7 @@ export function lessons(b,block,key,{windows,desk,book,lamp,glass},seated){
       }
       for(const d of [-1,1])partition((start-8.17)/2,d*1.863,-8.17-start,.13)
       partition(-8.173,0,.164,3.82)
-      if(level<3)flights()
+      if(level<3)schoolFlights(b,rooms.east.stairs,level+1)
       const row=eastClasses[level]
       box(-10.81,1.769,1.955,4.498,1.417,.071,m.steel)
       box(-10.81,1.769,1.987,4.37,1.301,.05,trim)
@@ -298,25 +330,6 @@ export function lessons(b,block,key,{windows,desk,book,lamp,glass},seated){
       box(0,0,0,1.237,.087,.193,m.trim)
       for(const d of [-1,1])box(0,-.053,d*.047,1.163,.036,.036,lamp)
     })
-  }
-  function flights(){
-    const half=jinheHeight/2
-    box(end+landing/2,half-.113,0,landing,.226,3.652,m.tile)
-    for(const d of [-1,1]){
-      const y=d>0?0:jinheHeight,z=.951*d
-      for(let i=0;i<count;i++){
-        const x=start+(i+.5)*run,top=y+(i+(d>0?1:0))*d*half/count
-        box(x,top-.099,z,run,.198,1.762,m.tile)
-        box(x-d*(run/2-.026),top+.003,z,.053,.009,1.76,m.granite)
-        rod([x,top,.089*d],[x,y+d*(i+.5)*half/count+.968,.089*d],.018,m.steel)
-      }
-      const slope=box((start+end)/2,(y+half)/2-.158,z,Math.hypot(run*count,half),.19,1.754,m.plaster)
-      slope.rotation.z=Math.atan2(d*half,run*count)
-      rod([start,y+.976,.089*d],[end,half+.976,.089*d],.044,m.wood)
-      rod([start,y+1.014,d*1.739],[end,half+1.014,d*1.739],.035,m.steel)
-    }
-    rod([end,half+.976,-.09],[end,half+.976,.09],.044,m.wood)
-    sign('向上　↶',-8.269,3.09,0,1.411,.366,'#faffff','#275d63').rotation.y=-PI/2
   }
   function seniorWall(j){
     // Side boards, recessed display, clock and pennant as seen in the SDU visit.

@@ -140,7 +140,7 @@ export async function createCampus(canvas,progress,quality=true){
     lights.visible=night
     for(const [i,[light,power,pos,reach]] of accent.entries()){
       if(room==='school'){
-        light.position.set(wing.x+[0,-16,13][i],wing.floor+2.47,wing.z-.22)
+        light.position.set(wing.x+(level?[5.66,16,23.55]:[0,-16,13])[i],wing.floor*(1+level)+2.47,wing.z-.22)
         light.color.setHex(0xfff5e9)
         light.distance=14.7
         light.intensity=night?34:19
@@ -251,6 +251,10 @@ export async function createCampus(canvas,progress,quality=true){
       if(room){
         roomFor(room).root.visible=true
         if(room==='east')interiors.east.desks.position.y=level*jinheHeight
+        if(school){
+          interiors.school.desks.visible=level>0
+          interiors.school.desks.position.y=(1+level)*wing.floor
+        }
         scene.environmentIntensity*=school?.71:.69
         hemi.intensity=school?hemi.intensity*1.11:phase<2?1.48:1.52
         if(!school&&phase>=2)hemi.color.set(0xe4edff)
@@ -343,7 +347,7 @@ export async function createCampus(canvas,progress,quality=true){
   }
   function project(x,y,z){
     const site=rooms[room]?.site
-    const point=(room==='school'?vec(wing.x+z,y+schoolHeight(x,z),wing.z-x):
+    const point=(room==='school'?vec(wing.x+z,y+schoolHeight(x,z,level),wing.z-x):
       site?vec(x+site[0],y+floorAt(room,x,z,level),z+site[2]):vec(x,y+groundHeight(x,z),z)).project(camera)
     if(point.z<0||point.z>1||Math.abs(point.x)>1||Math.abs(point.y)>1)return null
     return {x:(1+point.x)*canvas.clientWidth/2,y:(1-point.y)*canvas.clientHeight/2}
@@ -379,5 +383,10 @@ export async function createCampus(canvas,progress,quality=true){
   if(finish&&quality)await finish.prepare(scene)
   else await renderer.compileAsync(scene,camera)
   await progress('迎接新同学',.93)
-  return {render,resize,setClock,project,ground,solids:(key,level=0)=>key==='jinhe'?roomFor(key).floors[level]:key?roomFor(key).solids:env.solids,software,enhanced:!!finish}
+  function solids(key,level=0){
+    if(!key)return env.solids
+    const interior=roomFor(key)
+    return interior.floors?.[level]??interior.solids
+  }
+  return {render,resize,setClock,project,ground,solids,software,enhanced:!!finish}
 }

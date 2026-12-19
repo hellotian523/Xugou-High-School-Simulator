@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {seeded,workshop,drawn} from './model.js'
 import {teachingInterior} from './classroom.js'
+import {schoolBooks} from './classes.js'
 import {livingInterior} from './rooms.js'
 import {flagMap} from './plaza.js'
 import {artsInterior} from './art-interior.js'
@@ -10,19 +11,34 @@ export function constructRoom(scene,key,m,compact=false){
   const root=new T.Group()
   scene.add(root)
   const b=workshop(root,m),solids=[],seated=[]
-  const {box,cylinder,rod,ball,group,shade,sign,put}=b
-  const rand=seeded(1846),pi=Math.PI,metal=0x69777a
   function block(x,z,w,d){solids.push([x-w*.5,z-d*.5,x+w*.5,z+d*.5])}
   if(key==='arts')return {root,solids,seated,...artsInterior(b,block,compact)}
   if(key==='gym'||key==='pool')return {root,solids,seated,...sportsInterior(b,block,key,compact)}
   if(key==='school'){
-    const animate=teachingInterior(b,block,board)
+    const upper=[],desks=workshop(new T.Group(),m)
+    const board=classroomBoard(b,block,seated)
+    function stop(x,z,w,d){upper.push([x-w*.5,z-d*.5,x+w*.5,z+d*.5])}
+    const animate=teachingInterior(b,block,board,stop,classroomBoard(desks,stop))
     b.bake()
-    return {root,solids,animate,seated}
+    desks.bake()
+    root.add(desks.root)
+    return {root,solids,animate,seated,desks:desks.root,floors:[solids,upper,upper]}
   }
   const floors=livingInterior(b,block,key,seated,solids)
   b.bake()
   return {root,solids,seated,floors}
+}
+
+function classroomBoard(b,stop,seated){
+  const {box,cylinder,rod,ball,group,shade,sign,m}=b
+  const rand=seeded(seated?1846:2414),pi=Math.PI,metal=0x69777a
+  const print=seated?null:schoolBooks(b)
+  let offset=0
+  function block(x,z,w,d){stop(x,z+offset,w,d)}
+  return (origin=0,j=0)=>{
+    offset=origin
+    group(0,0,origin,0,()=>board(j))
+  }
   function desk(x,z,w,d,h=.78){
     box(x,h,z,w,.061,d,m.desk,.019)
     box(x,h-.032,z,w-.022,.018,d-.01,0x805136,.007)
@@ -50,8 +66,8 @@ export function constructRoom(scene,key,m,compact=false){
       cylinder(x+.49,y+.23,z-.12,.038,.036,m.steel)
     }
   }
-  function board(){
-    const chalk=drawn(1024,320,(c,w,h)=>{
+  function board(j){
+    const chalk=seated?drawn(1024,320,(c,w,h)=>{
       c.fillStyle='#1f473f';c.fillRect(0,0,w,h)
       for(let i=0;i<1150;i++){
         const x=rand()*w,y=rand()*h
@@ -59,9 +75,9 @@ export function constructRoom(scene,key,m,compact=false){
         c.lineWidth=rand()*8
         c.beginPath();c.moveTo(x,y);c.lineTo(x+rand()*80,y+rand()*20);c.stroke()
       }
-    })
+    }):null
     box(0,1.881,-5,4.96,1.58,.12,m.steel)
-    box(0,1.88,-4.922,4.87,1.49,.02,new T.MeshStandardMaterial({map:chalk}))
+    if(chalk)box(0,1.88,-4.922,4.87,1.49,.02,new T.MeshStandardMaterial({map:chalk}))
     box(0,1.125,-4.88,5,.055,.19,m.steel)
     box(-1.28,1.182,-4.825,.164,.067,.083,0xb77c32)
     for(let i=0;i<6;i++)rod([.31+.127*i,1.162,-4.823],[.384+.127*i,1.162,-4.846],.009,i%3?m.trim:0xf4cb73)
@@ -71,11 +87,13 @@ export function constructRoom(scene,key,m,compact=false){
       box(x,3.034,-5,1.995,.484,.043,m.steel)
       sign(d<0?'厚 德 笃 志':'博 学 敏 思',x,3.035,-4.97,1.95,.445,'#a02316','#f3efe5','STKaiti')
     }
-    sign('高一（6）班',0,2.116,-4.904,2.39,.39,'#fbf4d5','','STKaiti')
-    sign('新学期　新起点',0,1.68,-4.904,2,.26,'#fff6bf','','STKaiti')
-    sign('9 月',1.98,2.4,-4.904,.52,.175,'#fffdf4')
-    sign('a² + b² = c²',-1.818,2.35,-4.904,.93,.16,'#f3f6e8')
-    for(let [v,u] of [[[-2.13,1.56],[-2.13,2.09]],[[-2.13,2.09],[-1.47,1.56]],[[-1.47,1.56],[-2.13,1.56]]])rod([...v,-4.904],[...u,-4.904],.007,m.trim)
+    if(seated){
+      sign('高一（6）班',0,2.116,-4.904,2.39,.39,'#fbf4d5','','STKaiti')
+      sign('新学期　新起点',0,1.68,-4.904,2,.26,'#fff6bf','','STKaiti')
+      sign('9 月',1.98,2.4,-4.904,.52,.175,'#fffdf4')
+      sign('a² + b² = c²',-1.818,2.35,-4.904,.93,.16,'#f3f6e8')
+      for(let [v,u] of [[[-2.13,1.56],[-2.13,2.09]],[[-2.13,2.09],[-1.47,1.56]],[[-1.47,1.56],[-2.13,1.56]]])rod([...v,-4.904],[...u,-4.904],.007,m.trim)
+    }
     box(-3.46,1.87,-5.034,1.06,1.31,.08,m.wood)
     box(-3.46,1.85,-4.98,.96,1.2,.036,m.trim)
     sign('值 日 表',-3.46,2.243,-4.953,.78,.194,'#872015')
@@ -107,8 +125,10 @@ export function constructRoom(scene,key,m,compact=false){
     rod([-.427,1.131,-3.647],[-.753,1.131,-3.494],.012,m.red)
     b.part('Thermos',.874,1.072,-3.621,pi)
     const occupied=[[0,3],[1,2],[0,4],[2],[1],[0,3],[2,4],[1]]
-    for(const [col,x] of [-3.39,-2.692,-1.55,-.852,.852,1.55,2.692,3.39].entries())for(let row=0;row<6;row++){
-      const z=-1.273+row*.947
+    // Keep the saved window seat in six. Upstairs, leave a full aisle beside both doors.
+    const columns=seated?[-3.39,-2.692,-1.55,-.852,.852,1.55,2.692,3.39]:[-2.94,-2.246,-1.55,-.852,.852,1.55,2.246,2.94]
+    for(const [col,x] of columns.entries())for(let row=0;row<6;row++){
+      const z=-1.273+row*(seated?.947:.92)
       b.part('Desk',x,0,z)
       shade(x,z,1.52,1.15)
       block(x,z,.664,.448)
@@ -116,8 +136,14 @@ export function constructRoom(scene,key,m,compact=false){
       b.part('Chair',chairX,0,z+.437)
       shade(chairX,z+.437,.93,.8)
       block(chairX,z+.437,.44,.43)
-      if(occupied[col].includes(row))seated.push([chairX,z+.437])
-      if(rand()<.86)stationery(x-.212,z,.803)
+      if(seated&&occupied[col].includes(row))seated.push([chairX,z+.437])
+      if(print&&rand()<.58){
+        const yaw=(rand()-.5)*.15-pi/2
+        print(x-.093,.795,z,yaw,j,true)
+        box(x+.175,.81,z-.037,.18,.031,.267,m.trim)
+        print(x+.175,.827,z-.037,-pi/2,(row+col)%6)
+        rod([x-.167,.813,z+.14],[x+.015,.813,z+.106],.006,m.denim)
+      }else if(rand()<.86)stationery(x-.212,z,.803)
       if((row*5+col)%4===1){
         box(x+.181,.828,z-.164,.196,.062,.091,(row+col)%3?m.denim:0x83322b,.022)
         box(x+.181,.861,z-.164,.154,.004,.007,m.steel)

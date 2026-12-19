@@ -8,7 +8,7 @@ export const places=[
   ['图书馆','双穹顶 · 开架借阅室',119,53.5,-.423,.366],
   ['南校门','西大街 · 弧形门架',0,231,0,.182],
   ['教师办公楼','双钟塔 · 中央通廊东门',0,163.1,0,.323],
-  ['中楼','西翼六班 · 东翼四层教室',-9,124,-.61,.235],
+  ['中楼','六班 · 两翼 24 间教室',-9,124,-.61,.235],
   ['北楼','高三教学区 · 实验楼',10.8,82,.64,.198],
   ['东花园','假山水池 · 彩绘长廊',90,109,.57,.073],
   ['艺术馆','西门朝向下沉广场 · 影剧院',61.8,-34.38,Math.PI/2,.196],
@@ -104,11 +104,18 @@ export const spots={
 }
 // Classroom X points north, classroom Z east. Both views share the same courtyard.
 export const wing={x:-31,z:101.9,floor:3.72,stairZ:8,foot:-3.6,top:3.0}
-export function schoolHeight(x,z){
+// Level zero keeps the original entrance and second-floor story saves together.
+export const upperWest=[null,[2414,2413],[2401,2402]]
+export const westBays=[5.66,16]
+export function schoolHeight(x,z,level=0){
+  if(z>21.17)return wing.floor*(level+1+flightRise(rooms.school.stairs,x,z))
+  if(level)return wing.floor*(level+1)
   if(z<5.18||z>10.84)return wing.floor
   return wing.floor*Math.max(0,Math.min(1,(x-wing.foot)/(wing.top-wing.foot)))
 }
-export function schoolZone(x,z){
+export function schoolZone(x,z,level=0){
+  if(z>21.17&&x<4.42)return '中楼西翼 · 楼梯间'
+  if(level)return '西翼'+'二三四'[level]+'层 · '+(x>4.48?'外廊':upperWest[level][z<10.83?0:1]+' 班')
   if(x>4.48)return '中楼二层 · 外廊'
   if(z>=10.8)return '美术教室'
   if(z>5.18)return x<wing.foot?'中楼一层 · 门厅':'中楼 · 楼梯间'
@@ -116,9 +123,18 @@ export function schoolZone(x,z){
   if(z< -5.18)return '地理教室'
   return '高一（6）班'
 }
-export function inWing(x,z){
+export function inWing(x,z,level=0){
+  if(x>7.528||z>25.51||level<0||level>=upperWest.length)return false
+  if(z>21.17&&x<4.42){
+    const {start,turn,mid}=rooms.school.stairs,d=mid-z
+    if(x< -1.344||Math.abs(d)>1.46)return false
+    if(x>=start)return x>=start+.33||(level||d>.31)&&(level<2||d<-.31)
+    if(Math.abs(d)<.44&&x>turn)return false
+    return d>=0?level<2:level>0
+  }
+  if(level)return x>=-4.059&&z>=(x>=4.42?-27.91:.49)
   const stairs=z>6.65&&z<9.35
-  if(z< -27.91||z>23.55||x>7.528||x<(stairs?-6.21:-4.059))return false
+  if(z< -27.91||x<(stairs?-6.21:-4.059))return false
   return stairs||z<=5.165||z>=10.8||x>=4.22
 }
 export const jinheHeight=3.72
@@ -149,6 +165,12 @@ for(const [level,row] of eastClasses.entries()){
     const [x,width]=eastBays[j]
     eastViews['class'+name]=[name+' 班',x+width/2-.887,-1.862,-1.994,-.083,level]
   }
+}
+const westViews={}
+for(const level of [1,2]){
+  westViews['floor'+level]=['西翼'+'二三四'[level]+'层外廊',6.78,23.42,-.165,-.028,level]
+  for(const [j,name] of upperWest[level].entries())
+    westViews['class'+name]=[name+' 班',0,westBays[j]+4.47,0,-.107,level]
 }
 export const rooms={
   east:{name:'中楼东翼',site:[34.774,.13,100],bounds:[-29.12,-6.21,29.12,7.52],
@@ -276,7 +298,8 @@ export const rooms={
       planner:{x:10.38,z:4.084,y:.837,name:'备课本',stand:[11.94,4.084],radius:1.91},
       seminar:{x:5.053,z:-4.382,y:1.96,name:'教研投影',stand:[6.875,-4.382],radius:2.112}
     }},
-  school:{name:'中楼',bounds:[-6.21,-27.91,7.528,23.55],
+  school:{name:'中楼',bounds:[-6.21,-27.91,7.528,25.51],
+    stairs:{start:3.35,run:.295,count:11,landing:1.86,turn:-.25,dir:-1,mid:23.55},
     views:{
       entry:['一楼门厅',-5.51,8,Math.PI/2,.24],
       hall:['二层外廊',6.486,7.216,-.099,-.048],
@@ -284,15 +307,21 @@ export const rooms={
       lab:['地理教室',1.185,-13.921,-2.966,-.095],
       dome:['透明天球仪',.187,-11.545,-3.13,-.173],
       physics:['物理教室',3.44,-16.68,-.605,-.104],
-      studio:['美术教室',3.47,19.768,-.628,-.105]
+      studio:['美术教室',3.47,19.768,-.628,-.105],
+      ...westViews
     },spots:{
     school:{x:0,z:-3.17,y:1.62,name:'讲台',stand:[0,-1.207]},
+    westGuide:{x:-4.96,z:6.545,y:1.69,name:'西翼楼层索引',stand:[-4.96,8.44],radius:2.35},
     bulletin:{x:-3.46,z:-4.83,y:1.84,name:'值日表',stand:[-3.429,-3.016],radius:1.94},
     math:{x:2.29,z:-2.14,id:2,name:'陈默',angle:-.77,stand:[1.167,-2.546],radius:1.85},
     window:{x:-3.47,z:1.3,y:1.21,name:'窗边座位',stand:[-4.037,1.289],radius:1.27},
     globe:{x:-1.467,z:-13.52,y:1.563,name:'地理教室 · 地球仪',stand:[.064,-13.284]},
     pendulum:{x:0,z:-23.64,y:1.43,name:'单摆演示台',stand:[0,-21.87],radius:2.08},
-    easel:{x:0,z:13.52,y:1.18,name:'静物写生台',stand:[0,15.48],radius:2.24}
+    easel:{x:0,z:13.52,y:1.18,name:'静物写生台',stand:[0,15.48],radius:2.24},
+    westMath:{x:0,z:.83,y:1.86,name:'三层 · 2414 班黑板',stand:[0,3.32],level:1},
+    westProse:{x:0,z:11.17,y:1.86,name:'三层 · 2413 班黑板',stand:[0,13.66],level:1},
+    westGraph:{x:0,z:.83,y:1.86,name:'四层 · 2401 班黑板',stand:[0,3.32],level:2},
+    westPoem:{x:0,z:11.17,y:1.86,name:'四层 · 2402 班黑板',stand:[0,13.66],level:2}
   }},
   books:{name:'图书馆 · 开架借阅室',site:[103.5,4.28,27.86],bounds:[-20.01,-7.12,14.7,7.12],
     stairs:{start:-1.22,flights:2,count:12,run:.252,landing:1.192},
@@ -344,7 +373,7 @@ export function outside(o,offset=o===spots.arts?2.94:4){
   return o.west?[o.x-offset,o.z]:o.east?[o.x+offset,o.z]:[o.x,o.z+offset]
 }
 export function roomName(key,x,z,level=0){
-  if(key==='school')return schoolZone(x,z)
+  if(key==='school')return schoolZone(x,z,level)
   if(key==='clinic')return '医务室 · '+(x< -2.19?'校医办公室':x>8.72?'观察室':x>3.27?'候诊区':z>2?'南门厅':'登记处')
   if(key==='east'){
     const floor='东翼'+'一二三四'[level]+'层 · '
@@ -388,7 +417,7 @@ export function roomName(key,x,z,level=0){
   return rooms[key].name
 }
 export function inRoom(key,x,z,level=0){
-  if(key==='school')return inWing(x,z)
+  if(key==='school')return inWing(x,z,level)
   const [x1,z1,x2,z2]=rooms[key].bounds
   if(x<x1||x>x2||z<z1||z>z2)return false
   if(key==='labs'||key==='senior')return z<=6.16||Math.abs(x)<=3.41
@@ -432,15 +461,22 @@ export function inRoom(key,x,z,level=0){
 // Crossing the middle of the return landing changes which gallery the flight serves.
 export function isLanding(room,x,z){
   const stairs=room?.stairs
-  return !!stairs?.turn&&x>=stairs.turn&&x<stairs.start+stairs.count*stairs.run+stairs.landing&&Math.abs(z)<1.6
+  if(!stairs?.turn)return false
+  const {dir=1,mid=0,start,turn,count,run,landing}=stairs
+  return (x-turn)*dir>=0&&(x-start)*dir<count*run+landing&&Math.abs(z-mid)<1.6
 }
 export function nextLevel(p,x,z){
   const level=p.level||0
   if(!isLanding(rooms[p.room],x,z))return level
-  return level+(p.z>=0&&z<0?1:p.z<0&&z>=0?-1:0)
+  const {dir=1,mid=0}=rooms[p.room].stairs
+  return level+Number((p.z-mid)*dir>=0)-Number((z-mid)*dir>=0)
+}
+function flightRise({dir=1,mid=0,start,count,run},x,z){
+  const t=Math.max(0,Math.min(1,(x-start)*dir/(count*run)))
+  return ((z-mid)*dir>=0?.5:-.5)*t
 }
 export function floorAt(key,x,z,level=0){
-  if(key==='school')return schoolHeight(x,z)
+  if(key==='school')return schoolHeight(x,z,level)
   const room=rooms[key]
   if(!room)return groundHeight(x,z)
   if(key==='arts')return room.site[1]+artsRise(x,z)
@@ -454,8 +490,8 @@ export function floorAt(key,x,z,level=0){
   }
   const stairs=room.stairs
   if(stairs?.turn){
-    const t=key==='east'&&(x> -8.11||Math.abs(z)>1.867)?0:Math.max(0,Math.min(1,(x-stairs.start)/(stairs.count*stairs.run)))
-    return room.site[1]+jinheHeight*(level+(z>=0?.5:-.5)*t)
+    const rise=key==='east'&&(x> -8.11||Math.abs(z)>1.867)?0:flightRise(stairs,x,z)
+    return room.site[1]+jinheHeight*(level+rise)
   }
   if(!stairs||key==='books'&&x>=-15.1)return room.site[1]
   if(key==='office'&&Math.abs(z)>1.56)return x<4.28?.13:room.site[1]

@@ -1,12 +1,13 @@
 import * as T from 'three'
-import {wing} from './campus.js'
+import {wing,rooms,upperWest,westBays} from './campus.js'
+import {schoolFlights,chalkboard} from './classes.js'
 import land from './land.json'
 import {drawn,seeded} from './model.js'
 
 const {PI,sin,cos}=Math
 const skirt=0x72a399, trim=0x426461, enamel=0x48657b
 
-export function teachingInterior(b,block,board){
+export function teachingInterior(b,block,board,upperBlock,upperBoard){
   const {box,group,m,sign,rod,cylinder,ball}=b
   const {floor:h,foot,top,stairZ:z}=wing
   const fans=[],swings=[]
@@ -33,6 +34,15 @@ export function teachingInterior(b,block,board){
     box(mid,3.494,edge-d*.14,1.178,.097,.17,m.steel)
   }
   box(-6,3.319,z,.345,.571,5.735,m.facade)
+  group(-4.96,1.69,z-1.509,0,()=>{
+    box(0,0,0,1.536,1.264,.054,m.steel)
+    box(0,0,.033,1.466,1.188,.024,0x1f4b55)
+    sign('中楼西翼　楼层索引',0,.416,.052,1.219,.174,'#ffde9b')
+    for(const [i,label] of ['4F　 2401　 2402','3F　 2414　 2413','2F　 六班 · 学科教室'].entries()){
+      box(0,.259-i*.26,.046,1.304,.007,.007,m.trim)
+      sign(label,0,.133-i*.26,.052,1.205,.145)
+    }
+  })
   box(-6,5.485,z,.18,3.735,5.73,m.plaster)
   box(-5.08,7.32,z,2.77,.22,5.76,m.plaster)
   box(-.27,7.317,z,9.763,.24,5.74,m.plaster)
@@ -61,11 +71,12 @@ export function teachingInterior(b,block,board){
     })
     for(const x of [-1.18,1.4])box(x,6.948,z+d*1.014,1.38,.062,.153,m.light)
   }
-  group(0,h,0,0,()=>{
+  for(const [level,row] of upperWest.entries())group(0,h*(level+1),0,0,()=>{
+    const stop=level===0?block:level===1?upperBlock:()=>{}
     // Real window openings in the south wall. The trees outside are the courtyard trees.
-    for(const origin of [0,-10.34,-20.68,16]){
-      box(0,-.122,origin,9.14,.245,10.34,m.tile)
-      box(0,3.604,origin,9.35,.23,10.52,m.plaster)
+    for(const [i,origin] of (row?westBays:[0,-10.34,-20.68,16]).entries()){
+      box(0,-.056,origin,9.14,.116,10.34,m.tile)
+      box(0,3.552,origin,9.35,.125,10.34,m.plaster)
       box(-4.602,.478,origin,.243,.956,10.37,m.facade)
       box(-4.602,3.21,origin,.243,.618,10.37,m.facade)
       box(-4.472,.443,origin,.045,.886,10.33,skirt)
@@ -91,23 +102,34 @@ export function teachingInterior(b,block,board){
         })
         fans.push(rotor)
       }
-      hallWall(b,block,origin)
+      hallWall(b,stop,origin,row&&row[i]+' 班')
+      if(row){
+        const lesson=level===1?(i?['劝 学　　荀 子','不积跬步','无以至千里','比喻论证　　积累的力量']:0):
+          (i?1:['二次函数　　顶点式','y = x² − 4x + 3','  = (x − 2)² − 1','顶点 (2, −1)　　对称轴 x = 2'])
+        b.plane(0,1.88,origin-4.91,4.87,1.49,chalkboard(lesson))
+        group(0,0,origin,0,()=>rearWall(b,row[i]+' 班'))
+        if(level===1)upperBoard(origin,i)
+      }
     }
-    for(const [z,d] of [[-25.85,1],[-15.51,1],[-5.17,1],[5.17,-1],[10.83,1],[21.17,-1]]){
+    const walls=row?[[.49,1],[10.83,1],[21.17,-1]]:[[-25.85,1],[-15.51,1],[-5.17,1],[5.17,-1],[10.83,1],[21.17,-1]]
+    for(const [z,d] of walls){
       box(0,1.74,z,9.15,3.496,.17,m.plaster)
-      block(0,z,9.15,.17)
-      for(const a of z===-5.17||z===-15.51?[-1,1]:[d]){
+      stop(0,z,9.15,.17)
+      for(const a of (row?z===10.83:z===-5.17||z===-15.51)?[-1,1]:[d]){
         box(0,.504,z+.093*a,9.08,1.008,.036,skirt)
         box(0,.074,z+.109*a,9.1,.148,.044,m.granite)
         box(0,1.016,z+.104*a,9.1,.033,.043,trim)
       }
     }
-    board()
-    rearWall(b)
-    geography(b,block)
-    physics(b,block,swings)
-    studio(b,block)
-    gallery(b,block)
+    if(!row){
+      board()
+      rearWall(b)
+      geography(b,block)
+      physics(b,block,swings)
+      studio(b,block)
+    }
+    gallery(b,stop,level)
+    westStairs(b,level)
   })
   return time=>{
     for(const [i,fan] of fans.entries())fan.rotation.y=time*(4.56+i*.13)
@@ -139,7 +161,7 @@ export function windowBay(b,z,i,color){
   for(let j=-12;j<=12;j++)box(-4.217,.487,z+j*.074,.064,.532,.039,m.trim)
 }
 
-function hallWall(b,block,z){
+function hallWall(b,block,z,title){
   const {box,m,group,sign,rod}=b
   for(const [u,l] of [[-4.773,.794],[0,6.017],[4.773,.794]]){
     box(4.546,1.744,z+u,.172,3.494,l,m.plaster)
@@ -164,18 +186,18 @@ function hallWall(b,block,z){
     })
     block(4.742,gate+1.307*d,.088,1.248)
   }
-  const name=z===0?'高一（6）班':z>0?'美术教室':z< -15?'物理教室':'地理教室'
+  const name=title||(z===0?'高一（6）班':z>0?'美术教室':z< -15?'物理教室':'地理教室')
   box(5.085,2.667,z+2.712,1.117,.324,.086,0x174779)
   for(const d of [-1,1])sign(name,5.085,2.667,z+2.712+d*.048,1.036,.255,'#ffffff','#1e506f').rotation.y=d>0?0:PI
 }
 
-function rearWall(b){
+function rearWall(b,title='高一年级  ·  六班'){
   const {group,box,sign,m,ball}=b
   group(0,0,5.048,PI,()=>{
     box(0,1.946,0,4.961,1.69,.056,m.steel)
     box(0,1.944,.036,4.839,1.584,.029,0x1b4340)
     sign('青 春 留 言 板',0,2.394,.055,2.086,.326,'#ffefac','','STKaiti')
-    const rng=seeded(418)
+    const rng=seeded(parseInt(title)||418)
     for(let i=0;i<23;i++){
       const x=(i%8-3.5)*.546+rng()*.11,y=2.084-Math.floor(i/8)*.364
       group(x,y,.073,0,g=>{
@@ -185,7 +207,7 @@ function rearWall(b){
         for(let j=0;j<4;j++)box(0,.048-j*.04,.01,.18+rng()*.074,.005,.003,0x7a6962)
       })
     }
-    sign('高一年级  ·  六班',0,3.075,.019,2.764,.266,'#2c4e62')
+    sign(title,0,3.075,.019,2.764,.266,'#2c4e62')
     for(const d of [-1,1]){
       box(3.436*d,1.952,.039,1.146,1.699,.077,trim)
       box(3.436*d,1.942,.084,1.03,1.581,.019,0xfaf6e5)
@@ -195,10 +217,35 @@ function rearWall(b){
   })
 }
 
-function gallery(b,block){
+function westStairs(b,level){
+  const {box,group,sign,m}=b,{floor:h}=wing
+  const stairs=rooms.school.stairs,{start,run,count,landing,mid}=stairs
+  const end=start-run*count-landing
+  const floor=level+2
+  box((start+4.57)/2,-.132,mid,4.57-start,.266,4.792,m.tile)
+  box(end-.075,h/2,mid,.15,h,3.9,m.plaster)
+  box((-4.61+end)/2,h/2,mid,end+4.61,h,4.83,m.facade)
+  for(const d of [-1,1]){
+    box((end+4.58)/2,h/2,mid+d*1.911,4.58-end,h,.157,m.plaster)
+    box(3.928,1.127,mid+d*1.817,1.246,2.254,.036,skirt)
+    sign(floor+'F',3.928,1.752,mid+d*1.791,.89,.63,'#fffce2','#245270').rotation.y=d>0?PI:0
+    if(d>0?level===0:level===2){
+      box(start,.517,mid+d*.958,.083,1.034,1.84,skirt)
+      box(start,1.049,mid+d*.958,.154,.058,1.887,m.steel)
+    }
+  }
+  if(level<2)group(start,0,mid,PI,()=>schoolFlights(b,{...stairs,start:0},floor))
+  if(!level)box((start+end)/2,-.133,mid,start-end,.265,3.83,m.tile)
+  if(level===2)box((4.53+end)/2,h-.125,mid,4.53-end,.25,4.81,m.plaster)
+  box(4.496,3.083,mid,.23,.85,4.81,m.facade)
+  box(3.912,3.285,mid,.276,.095,1.391,m.light)
+  sign(['上行　3F · 4F','↓ 2F　　 ↑ 4F','下行　3F · 2F'][level],4.626,3.029,mid,2.53,.432,'#fff8da','#22556a').rotation.y=PI/2
+}
+
+function gallery(b,block,level){
   const {m,group,box,sign,rod}=b
-  box(6.306,-.151,-3.69,3.868,.302,59.334,m.tile)
-  box(6.306,3.611,-3.69,3.868,.246,59.334,m.facade)
+  box(6.306,-.08,-3.69,3.868,.16,59.334,m.tile)
+  box(6.306,3.543,-3.69,3.868,.11,59.334,m.facade)
   box(8.105,.358,-3.69,.248,.716,59.34,m.facade)
   box(8.105,.741,-3.69,.33,.075,59.34,m.granite)
   for(let j=0;j<3;j++)rod([8.112,.857+j*.153,-33.3],[8.112,.857+j*.153,25.93],.029,m.steel)
@@ -209,8 +256,9 @@ function gallery(b,block){
     box(6.31,3.165,z,1.183,.081,.238,m.light)
     for(let j=1;j<=3;j++)box(8.109,.966,z+j*.976,.051,.437,.045,m.steel)
   }
-  for(const [z,d] of [[-29.6,7.5],[23.585,4.83]]){
-    box(0,3.72,z,9.13,14.81,d,m.facade)
+  const row=upperWest[level]
+  for(const [z,d] of row?[[-16.47,33.76]]:[[-29.6,7.5]]){
+    box(0,1.86,z,9.13,3.72,d,m.facade)
     block(0,z,9.12,d)
     for(let u=z-d*.5+2.36;u<z+d*.5-1;u+=4.58){
       box(4.626,1.207,u,.142,2.418,1.35,enamel)
@@ -220,11 +268,11 @@ function gallery(b,block){
       box(4.74,1.876,u+1.817,.033,.965,1.693,m.window)
     }
   }
-  for(const z of [-1.002,-11.32,-21.663,15]){
+  for(const z of row?[4.66,15]:[-1.002,-11.32,-21.663,15]){
     group(4.683,1.901,z,PI/2,()=>{
       box(0,0,0,2.767,1.293,.064,m.steel)
       box(0,0,.042,2.67,1.217,.038,0x27666e)
-      sign(z>5?'习作展览':z< -15?'实验守则':z< -5?'学科天地':'年级公告',0,.423,.069,1.041,.213,'#ffefd1')
+      sign(row?(z>5?'经典诵读':'数学园地'):z>5?'习作展览':z< -15?'实验守则':z< -5?'学科天地':'年级公告',0,.423,.069,1.041,.213,'#ffefd1')
       for(let i=0;i<5;i++){
         const x=(i-2)*.486
         box(x,-.119,.067,.412,.692,.013,0xfdfaf4)
@@ -233,14 +281,15 @@ function gallery(b,block){
       }
     })
   }
-  for(const z of [-28.32,23.97]){
+  for(const z of [-28.32,25.923]){
     box(6.217,1.052,z,3.568,2.114,.156,m.facade)
     box(6.217,2.812,z,3.568,1.425,.164,m.window)
     for(const d of [-1,1]){
       box(6.217+d*.586,1.185,z,1.162,2.372,.211,trim)
       box(6.217+d*.586,1.617,z,.768,.84,.243,m.window)
     }
-    sign('年级办公室',6.217,2.555,z-Math.sign(z)*.156,1.23,.251,'#ffffff','#215268').rotation.y=z<0?0:PI
+    const label=z<0?'年级办公室':'西翼　'+(level+2)+'F'
+    sign(label,6.217,2.555,z-Math.sign(z)*.156,z<0?1.23:2.134,.283,'#ffffff','#215268').rotation.y=z<0?0:PI
   }
 }
 

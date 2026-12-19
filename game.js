@@ -67,7 +67,8 @@ async function main(){
          !Array.isArray(s.art)||![0,2].includes(s.art.length)||!s.art.every(i=>Number.isInteger(i)&&i>=0&&i<3)||
          ![s.x,s.z,s.yaw,s.pitch].every(Number.isFinite)||typeof s.done!=='boolean'||
          (s.room!==null&&!(typeof s.room==='string'&&Object.hasOwn(rooms,s.room))))return fresh()
-      const level=rooms[s.room]?.stairs?.turn&&[0,1,2,3].includes(s.level)?s.level:0
+      const levels=s.room==='school'?3:rooms[s.room]?.stairs?.turn?4:1
+      const level=Number.isInteger(s.level)&&s.level>=0&&s.level<levels?s.level:0
       return {...s,level,third:s.third!==false,pitch:clamp(s.pitch,-1.25,1.25),yaw:s.yaw%(2*Math.PI)}
     } catch {return fresh()}
   }
@@ -351,7 +352,7 @@ async function main(){
     if(s.room?!inRoom(s.room,x,z,level):groundHeight(x,z)===null)return false
     for(const r of app.solids(s.room,level))if(x>r[0]-.3&&x<r[2]+.3&&z>r[1]-.3&&z<r[3]+.3)return false
     for(const [,o] of entries()){
-      if(o.id&&Math.hypot(x-o.x,z-o.z)<.62)return false
+      if(o.id&&(o.level||0)===level&&Math.hypot(x-o.x,z-o.z)<.62)return false
     }
     return true
   }
@@ -434,7 +435,7 @@ async function main(){
     const indoors=!!s.room
     const nearby=venue()
     walk.hidden=!guide&&!indoors&&!nearby&&district()!==5
-    const label=guide?'停止导览':indoors?'去'+rooms[s.room].spots[s.room].name:nearby?'走进'+(nearby==='school'?'教学楼':nearby==='jinhe'?'红楼':spots[nearby].name):'步行入校'
+    const label=guide?'停止导览':indoors?'去'+rooms[s.room].spots[s.room].name:nearby?'走进'+(nearby==='school'?'中楼西翼':nearby==='jinhe'?'红楼':spots[nearby].name):'步行入校'
     if(walk.dataset.label!==label){
       walk.dataset.label=label
       walk.title=guide?'停止导览 (Esc)':indoors||nearby?label+' (G)':'从南门步行前往分班榜 (G)'
@@ -559,7 +560,7 @@ async function main(){
       $('#fly').after(button('沿过道步行出楼',()=>indoorWalk('exit'),'primary stroll'))
       let row=local
       for(const [view,[title,,,,,level]] of Object.entries(rooms[s.room].views)){
-        if(s.room==='east'&&view.startsWith('floor')){
+        if((s.room==='east'||s.room==='school')&&view.startsWith('floor')){
           row=document.createElement('div')
           row.className='floor-row'
           row.setAttribute('role','group')
@@ -572,7 +573,7 @@ async function main(){
     }
     const buildings=$('.buildings')
     for(const key of ['school','east','senior','labs','jinhe','office','arts','books','gym','pool','hall','dorm','clinic'])if(s.room!==key){
-      const title=key==='school'?'教学楼':key==='jinhe'?'红楼':spots[key].name
+      const title=key==='school'?'中楼西翼':key==='jinhe'?'红楼':spots[key].name
       buildings.append(button('走进'+title,()=>enterRoom(key),''))
     }
     if(!s.room)for(const key of doorways[z]||[]){
@@ -1043,6 +1044,11 @@ async function main(){
     reward(spots[key].name+'的谢礼',message,[0,2,8],gift)
   }
   const exhibits={
+    westGuide:'从门厅上二楼，到外廊右转，经过美术教室就能看到通往三、四层的折返楼梯。选一间教室，沿路走过去。',
+    westMath:'顺着黑板上的曲线，从原点往右看。横坐标每增加 2π，正弦函数的图象就重复一次。出后门右转，隔壁是 2413 班。',
+    westProse:'黑板上摘的是《劝学》中的两句。把脚下的一小步和眼前的千里路放在一起，荀子想说明什么？',
+    westGraph:'把函数式写成顶点式，就能读出抛物线的顶点和对称轴。出后门右转是 2402 班。',
+    westPoem:'黑板上的两句诗出自杜甫的《登高》。从四层向南看，窗外是菊园和办公楼。沿外廊向西走能到 2401 班。',
     east:'一层最西边是 2424 班。站在讲台边往回看，前后两扇门都通向北廊，南窗下方是一排暖气片。',
     eastStudy:'2417 班在二层中段。讲台上还放着教案。从前门出去，沿北廊向西就能找到楼梯间。',
     eastWall:'三层的教室从西向东依次是 2412 到 2408 班。走廊转角的楼层牌和门上的班牌可以帮你辨认方向。',
@@ -1072,7 +1078,8 @@ async function main(){
     const o=spot(key)
     if(s.room&&Object.hasOwn(exhibits,key)){
       panel(place(),o.name,'<p>'+exhibits[key]+'</p>')
-      choices(...entries().filter(([id])=>id!==key).map(([id,target])=>['步行去'+target.name,()=>indoorWalk(id)]),
+      const nearby=entries().filter(([id,o])=>id!==key&&(key!=='westGuide'||o.level||id==='school'))
+      choices(...nearby.map(([id,target])=>['步行去'+target.name,()=>indoorWalk(id)]),
         ['拍张照片',postcard],['继续参观',close])
       return
     }
@@ -1270,7 +1277,7 @@ async function main(){
   function settings(){
     panel('徐中时光　/　游戏设置','校园生活指南',
       '<p>拖动转头，点地面行走，走近后点击人物或入口互动。左下角任务可以直接前往。手机上可在左下区域拖动行走，右侧拖动转头。</p>'+
-      '<div class="box"><p>WASD 移动　·　← → 转头　·　Shift 加速<br>C 室外切换人称　·　G 自动带路　·　X 步行出楼<br>R 步行去任务点　·　Q 直达任务　·　E 互动<br>M 地图　·　F 鸟瞰　·　T 切换光照<br>B 书包　·　P 拍照　·　V 声音　·　Esc 返回</p><p>中楼两翼从南门进入，西翼是六班和学科教室，东翼四层按 2024 级班号排列。红楼是金河中学教学楼，东楼梯连通四层。北楼西翼是高三教学区，医务室在库房东侧。按 M 选择建筑和房间。</p><p>按 T 可预览五种光照。鸟瞰时拖动旋转，滚轮或双指缩放。点地面聚焦，点地名到达。H 隐藏地名，P 保存全景。</p></div>'+
+      '<div class="box"><p>WASD 移动　·　← → 转头　·　Shift 加速<br>C 室外切换人称　·　G 自动带路　·　X 步行出楼<br>R 步行去任务点　·　Q 直达任务　·　E 互动<br>M 地图　·　F 鸟瞰　·　T 切换光照<br>B 书包　·　P 拍照　·　V 声音　·　Esc 返回</p><p>中楼两翼各有南门。进西翼按 E 查看楼层索引，二层是六班和学科教室，三、四层与东翼共 24 间教室按 2024 级报到图编号。红楼是金河中学教学楼，东楼梯连通四层。北楼西翼是高三教学区，医务室在库房东侧。按 M 选择建筑和房间。</p><p>按 T 可预览五种光照。鸟瞰时拖动旋转，滚轮或双指缩放。点地面聚焦，点地名到达。H 隐藏地名，P 保存全景。</p></div>'+
       '<div class="links"></div><p>艺术馆西门朝向下沉广场。进门直走是影剧院，右转去南廊。北楼东翼是实验楼。体育中心北侧为体育馆，南侧为游泳馆，开放池畔步道。按 G 从楼外步行到室内，按 X 走回门口，Esc 可停止带路或直接离开。</p><p class="muted">山西省太原市清徐县徐沟镇<br>参照校园图集、航拍和 2024 级报到图制作。室内布局、展品与陈设为模拟设计，人物与剧情虚构。本作品为非官方模拟。'+(saved?'进度保存在本浏览器。':'当前无法写入浏览器存档。')+'</p>')
     $('.links').append(button(s.sound?'关闭声音':'开启声音',()=>{toggleAudio();settings()},''),
       button(s.still?'恢复场景动画':'减少场景动画',()=>{s.still=!s.still;save();settings()},''),
