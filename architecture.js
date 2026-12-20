@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {seeded,workshop,loadParts} from './model.js'
-import {southGate,enclosure} from './gate.js'
+import {southGate,streetApron,enclosure} from './gate.js'
 import {office,officeSide,monument} from './front.js'
 import {facadeKit} from './details.js'
 import {plaza,rooms} from './campus.js'
@@ -51,45 +51,53 @@ export async function makeWorld(root,m,progress,compact){
       this.block(x,z,h*.04,h*.04)
     }
   }
-  function district(fn){
+  env.buildings={}
+  function district(fn,key,name){
+    const start=env.solids.length
     const group=new T.Group()
     root.add(group)
     const b=workshop(group,m)
     const result=fn(b,env)
     b.bake()
+    if(key){
+      const site=env.buildings[key]??={groups:[],blocks:[],name}
+      site.groups.push(group)
+      site.blocks.push(...env.solids.slice(start))
+    }
     return result??group
   }
   district(campusGround)
-  district(southGate)
+  district(streetApron)
+  district(southGate,'entrance')
   district(monument)
-  env.setClock=district(office)
-  env.shells.office=district(officeSide)
+  env.setClock=district(office,'office')
+  env.shells.office=district(officeSide,'office')
   await progress('铺设西大街与南校门',.49)
   district(enclosure)
   district(teaching)
-  env.shells.school=district(westClassrooms)
-  env.shells.labs=district(northLabs)
-  env.shells.east=district(eastClassrooms)
-  env.shells.senior=district(seniorClassrooms)
+  env.shells.school=district(westClassrooms,'school')
+  env.shells.labs=district(northLabs,'labs')
+  env.shells.east=district(eastClassrooms,'east')
+  env.shells.senior=district(seniorClassrooms,'senior')
   district(square)
   await progress('搭建三排教学楼与四座庭院',.54)
-  district(housing)
-  env.shells.dorm=district(frontApartment)
-  env.shells.hall=district(canteen)
-  env.shells.clinic=district(clinic)
+  district((b,e)=>housing(b,e,district))
+  env.shells.dorm=district(frontApartment,'dorm')
+  env.shells.hall=district(canteen,'hall')
+  env.shells.clinic=district(clinic,'clinic')
   await progress('布置运动场、球场与金河校区',.57)
   district(stadium)
   district(courts)
   district(west)
-  env.shells.gym=district((b,env)=>sportsHall(b,env,rooms.gym.site[2],'体 育 中 心'))
-  env.shells.pool=district((b,env)=>sportsHall(b,env,rooms.pool.site[2],'游 泳 馆'))
+  env.shells.gym=district((b,env)=>sportsHall(b,env,rooms.gym.site[2],'体 育 中 心'),'gym')
+  env.shells.pool=district((b,env)=>sportsHall(b,env,rooms.pool.site[2],'游 泳 馆'),'pool')
   await jinheSchool(root,env,m)
   district(forecourt)
   await progress('搭建穹顶、石桥与彩绘长廊',.63)
-  env.shells.books=district(library)
-  district(artsBuilding)
-  env.shells.arts=district(artsDistant)
-  district(eastGrounds)
+  env.shells.books=district(library,'books')
+  district(artsBuilding,'arts')
+  env.shells.arts=district(artsDistant,'arts')
+  district((b,e)=>eastGrounds(b,e,district))
   district(eastGarden)
   await progress('栽植桃李园与林荫道',.66)
   district(streets)

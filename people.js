@@ -372,7 +372,7 @@ export function population(materials){
         const floor=inside?0:groundHeight(model.position.x,model.position.z)
         model.position.y=floor+.015
         foot.position.y=floor+.043
-        model.visible=foot.visible=!pose.aerial&&distance<74
+        model.visible=foot.visible=!pose.sandbox&&!pose.aerial&&distance<74
         if(!model.visible||o.cat)continue
         const [,head,left,leg,right,other]=model.children
         const a=sin(o.lane?pose.race.metres*1.57+o.id:t*5.5+o.z)*abs(stride)

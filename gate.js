@@ -89,6 +89,8 @@ export function southGate(b,env){
     }
     for(const s of [-1,1])box(0,.021,-.42+s*.21,13.35,.012,.042,m.steel)
   }).scale.x=span
+}
+export function streetApron({box,m}){
   // Entrance apron, curb and the marking of the public street beyond.
   box(0,-.054,221,1390,.116,26,m.asphalt)
   for(let x=-234;x<=234;x+=9){

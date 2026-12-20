@@ -7,6 +7,7 @@ import {cameraReach} from './navigation.js'
 import {constructRoom} from './interiors.js'
 import {rooms,spots,studios,groundHeight,wing,schoolHeight,floorAt,inRoom,jinheHeight,libraryFloors} from './campus.js'
 import {optics} from './optics.js'
+import {playground} from './burst.js'
 
 const {PI}=Math
 export async function createCampus(canvas,progress,quality=true){
@@ -88,7 +89,7 @@ export async function createCampus(canvas,progress,quality=true){
     }
     return interiors[key]
   }
-  let room=null,level=0
+  let room=null,level=0,playing=false
   const lights=new T.Group()
   outdoors.add(lights)
   const glow=drawn(128,128,c=>{
@@ -236,17 +237,40 @@ export async function createCampus(canvas,progress,quality=true){
     renderer.setSize(w,h,false)
     renderer.shadowMap.needsUpdate=true
   }
+  function showBall(gym,shot){
+    if(shot&&!gym.ball){
+      const map=drawn(512,256,c=>{
+        c.fillStyle='#e97823';c.fillRect(0,0,512,256)
+        c.strokeStyle='#391e1e';c.lineWidth=6
+        for(let i=0;i<=4;i++)c.strokeRect(i*128,-8,128,272)
+        for(const d of [-1,0,1]){
+          c.beginPath()
+          for(let i=0;i<=512;i++)c.lineTo(i,128+d*(55+Math.cos(i*Math.PI/128)*24))
+          c.stroke()
+        }
+      })
+      gym.ball=new T.Mesh(new T.SphereGeometry(.119,30,22),new T.MeshStandardMaterial({map,roughness:.77}))
+      gym.root.add(gym.ball)
+    }
+    if(!gym.ball)return
+    gym.ball.visible=!!shot
+    if(shot){
+      gym.ball.position.set(shot.x,shot.y,shot.z)
+      gym.ball.rotation.set(.24,0,shot.spin)
+    }
+  }
   function render(pose){
     const {x,z,yaw,pitch,time,aerial}=pose
     const school=pose.room==='school'
     const site=rooms[pose.room]?.site
     const wx=school?wing.x+z:x+(site?.[0]||0),wz=school?wing.z-x:z+(site?.[2]||0)
-    if(phase!==pose.phase||room!==pose.room||level!==(pose.level||0)||flying!==!!aerial){
+    if(phase!==pose.phase||room!==pose.room||level!==(pose.level||0)||flying!==!!aerial||playing!==!!pose.sandbox){
+      playing=!!pose.sandbox
       if(flying!==!!aerial){flying=!!aerial;resize()}
       if(room)interiors[room].root.visible=false
       room=pose.room
       level=pose.level||0
-      for(const [key,group] of Object.entries(env.shells))group.visible=key!==room
+      if(!playing)for(const [key,group] of Object.entries(env.shells))group.visible=key!==room
       weather(pose.phase)
       const radius=school?27:room==='dorm'?22:room==='gym'||room==='pool'?47:room?32:flying?370:76
       Object.assign(sun.shadow.camera,{left:-radius,right:radius,top:radius,bottom:-radius,far:flying?1180:276})
@@ -274,15 +298,15 @@ export async function createCampus(canvas,progress,quality=true){
       scene.environmentIntensity=daySky*(.69-.47*mix)
       sun.intensity=daySun*(1-mix)
     }
-    const atDoor=!room&&!aerial&&Math.abs(x-spots.jinhe.x)<31&&Math.abs(z-spots.jinhe.z)<29
+    const atDoor=!playing&&!room&&!aerial&&Math.abs(x-spots.jinhe.x)<31&&Math.abs(z-spots.jinhe.z)<29
     if(atDoor||interiors.jinhe){
       const redHall=roomFor('jinhe').root,show=atDoor||room==='jinhe'
       if(redHall.visible!==show)renderer.shadowMap.needsUpdate=true
       redHall.visible=show
       if(show)interiors.jinhe.desks.forEach((set,i)=>{set.visible=room!=='jinhe'||i===level})
-      env.shells.jinhe.visible=!show
+      if(!playing)env.shells.jinhe.visible=!show
     }
-    const nearArts=!room&&!aerial&&x>57&&x<130&&z> -51&&z<2
+    const nearArts=!playing&&!room&&!aerial&&x>57&&x<130&&z> -51&&z<2
     if(nearArts||interiors.arts){
       const art=roomFor('arts'),show=room==='arts'||nearArts
       const hall=room==='arts'?z<14.51:x<spots.arts.x
@@ -301,7 +325,7 @@ export async function createCampus(canvas,progress,quality=true){
         const mix=T.MathUtils.smoothstep(x,-16,-11)*(1-T.MathUtils.smoothstep(z,14,16))
         hemi.intensity=T.MathUtils.lerp(1.48,phase>=3?.52:1.15,mix)
       }
-      env.shells.arts.visible=!show
+      if(!playing)env.shells.arts.visible=!show
     }
     if(Math.abs(x-anchorX)>13||Math.abs(z-anchorZ)>16){
       anchorX=x;anchorZ=z
@@ -340,11 +364,12 @@ export async function createCampus(canvas,progress,quality=true){
       camera.rotation.set(pitch,(school?PI/2:0)-yaw,0,'YXZ')
     }
     lastTime=time
-    avatar(pose,follow&&reach>.31)
+    avatar(pose.photoPose||pose,!!pose.photoPose||follow&&reach>.31)
     if(room){
       interiors[room].crowd(pose)
       if(room==='gym'){
         const {mirror,finish}=interiors.gym
+        showBall(interiors.gym,pose.ball)
         mirror.visible=x< -26.72
         if(finish)finish.visible=!mirror.visible&&x<27&&pose.quality!==false
       }
@@ -353,7 +378,7 @@ export async function createCampus(canvas,progress,quality=true){
     foliage(wx,wz,flying)
     env.flutter(time);crowd(room?{...pose,x:wx,z:wz}:pose)
     for(const [key,obj] of Object.entries(objects)){
-      obj.visible=!pose.items?.includes(key)&&!pose.flags?.includes(key+'-given')
+      obj.visible=!playing&&!pose.items?.includes(key)&&!pose.flags?.includes(key+'-given')
     }
     if(finish&&pose.quality!==false)finish.draw(scene,flying,phase,!flying&&!room&&phase<3?direction:null)
     else renderer.render(scene,camera)
@@ -362,7 +387,8 @@ export async function createCampus(canvas,progress,quality=true){
     const site=rooms[room]?.site
     const point=(room==='school'?vec(wing.x+z,y+schoolHeight(x,z,level),wing.z-x):
       site?vec(x+site[0],y+floorAt(room,x,z,level),z+site[2]):vec(x,y+groundHeight(x,z),z)).project(camera)
-    if(point.z<0||point.z>1||Math.abs(point.x)>1||Math.abs(point.y)>1)return null
+    // WebGL's near plane is at -1 in normalized device coordinates.
+    if(Math.abs(point.z)>1||Math.abs(point.x)>1||Math.abs(point.y)>1)return null
     return {x:(1+point.x)*canvas.clientWidth/2,y:(1-point.y)*canvas.clientHeight/2}
   }
   function ground(x,y){
@@ -401,5 +427,6 @@ export async function createCampus(canvas,progress,quality=true){
     const interior=roomFor(key)
     return interior.floors?.[level]??interior.solids
   }
-  return {render,resize,setClock,project,ground,solids,software,enhanced:!!finish}
+  return {render,resize,setClock,project,ground,solids,software,enhanced:!!finish,
+    playground:()=>playground(outdoors,env,camera,renderer,compact)}
 }

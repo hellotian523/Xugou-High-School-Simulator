@@ -82,6 +82,7 @@ export const spots={
   friend:{x:7,z:13,id:1,name:'叶小满',angle:-.58},
   math:{x:-5.3,z:35.8,id:2,name:'陈默',angle:-1.14},
   cat:{x:36.73,z:30.09,cat:true,y:.69,name:'小橘',angle:-1.06},
+  arch:{x:106,z:88,y:.9,name:'桥上的暗记',radius:2.4},
   field:{x:-97,z:-135,y:1.6,name:'田径场'},
   captain:{x:-94,z:-133,id:4,name:'高远',angle:-.4},
   water:{x:-167,z:-150,y:.62,name:'蓝色水壶',item:'water'},

@@ -49,6 +49,7 @@ export async function jinheSchool(root,env,m){
   building.name='金河中学教学楼'
   building.position.set(x,y,z)
   root.add(building)
+  const start=env.solids.length
   env.block(x,z,67.73,40.84)
 
   // The shell stays in place indoors. Only the distant window reflections are exchanged.
@@ -63,6 +64,7 @@ export async function jinheSchool(root,env,m){
   glazing.position.set(x,y,z)
   root.add(glazing)
   env.shells.jinhe=glazing
+  env.buildings.jinhe={groups:[building,glazing],blocks:env.solids.slice(start)}
 }
 
 export function forecourt(b,env){

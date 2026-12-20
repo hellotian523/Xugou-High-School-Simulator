@@ -6,6 +6,7 @@ const lightNames=['晨光','晴昼','夕照','晚自习','夜色']
 export function birdView(stage,app,{freeze,walk,select,toast}){
   const overlay=$('#atlas'),hud=$('#hud')
   const pointers=new Map()
+  let game=null
   const loc=$('#locator')
   let view=null,names=true,location,labelWidth=0,phase=0,span=0,dirty=true
   const pins=places.map(([name,detail],i)=>{
@@ -22,26 +23,29 @@ export function birdView(stage,app,{freeze,walk,select,toast}){
     view={angle:0,tilt:1.061,radius:Math.max(649,505/portrait),cx:10,cz:15}
     dirty=true
   }
-  function open(point,lighting){
+  function open(point,lighting,session=null){
     if(view)return
     freeze()
     phase=lighting
     names=true
-    overlay.hidden=false;hud.hidden=true
+    game=session
+    overlay.hidden=!!game;hud.hidden=true
     location=point
-    home()
+    if(game)view=game.view
+    else home()
     update()
     stage.focus({preventScroll:true})
   }
   function end(back=true){
     pointers.clear();view=null
-    overlay.hidden=true;hud.hidden=false
+    overlay.hidden=true;hud.hidden=!!game;game=null
     stage.style.cursor='grab'
     if(back)walk()
     stage.focus({preventScroll:true})
   }
   function update(){
     dirty=true
+    if(game)return
     $('#labels').textContent=names?'隐藏地名':'显示地名'
     $('#labels').setAttribute('aria-pressed',String(names))
     $('#hour').textContent=lightNames[phase]
@@ -61,6 +65,7 @@ export function birdView(stage,app,{freeze,walk,select,toast}){
   function draw(state,time){
     const pose={...state,x:0,z:0,room:null,time,aerial:view,phase}
     app.render(pose)
+    if(game)return
     if(!dirty&&labelWidth===innerWidth)return
     dirty=false;labelWidth=innerWidth
     $('#orient i').style.transform='rotate('+view.angle+'rad)'
@@ -130,6 +135,7 @@ export function birdView(stage,app,{freeze,walk,select,toast}){
     if(e.type==='pointerup'||e.type==='pointercancel'){
       pointers.delete(id)
       if(!prev.moved&&e.type==='pointerup'){
+        if(game?.tap(x,y))return true
         const pt=app.ground(x,y)
         if(pt)center(pt.x,pt.z)
       }
@@ -150,7 +156,7 @@ export function birdView(stage,app,{freeze,walk,select,toast}){
     return true
   }
   stage.addEventListener('wheel',e=>{
-    if(!view)return
+    if(!view||game&&document.querySelector('dialog').open)return
     e.preventDefault()
     zoom(Math.exp(clamp(e.deltaY*.0013,-.201,.201)))
   },{passive:false})
@@ -173,5 +179,5 @@ export function birdView(stage,app,{freeze,walk,select,toast}){
     else if(!move)return false
     return true
   }
-  return {open,draw,pointer,key,get active(){return !!view},resize(){dirty=true}}
+  return {open,end,draw,pointer,key,zoom,clear:()=>pointers.clear(),get active(){return !!view},resize(){dirty=true}}
 }

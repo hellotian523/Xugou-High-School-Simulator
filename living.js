@@ -91,16 +91,17 @@ export function flatBlock(b,env,x,z,w,d,n,base,roof){
 export function frontApartment(b,env){
   apartment(b,env,1,49,-105,69.43)
 }
-export function housing(b,env){
+export function housing(b,env,district){
   const {m,box}=b
+  const dorm=(id,x,z,w)=>district(kit=>apartment(kit,env,id,x,z,w),'house'+id,id+' 号公寓')
   const rows=[-105,-139,-173,-207,-241]
   for(const [i,z] of rows.entries()){
-    if(i>0&&i<4)apartment(b,env,[1,2,3,5][i],49,z,69.43)
+    if(i>0&&i<4)dorm([1,2,3,5][i],49,z,69.43)
     if(i===4){
-      apartment(b,env,7,32.786,z,36.83)
-      apartment(b,env,8,68.016,z,30.92)
+      dorm(7,32.786,z,36.83)
+      dorm(8,68.016,z,30.92)
     }
-    if(i>=2)apartment(b,env,[4,6,9][i-2],122,z,50.386)
+    if(i>=2)dorm([4,6,9][i-2],122,z,50.386)
     for(const [x,w] of i<2?[[49,69]]:[[49,69],[122,51]]){
       for(const d of [-1,1]){
         const X=x+d*w*.294
@@ -115,8 +116,8 @@ export function housing(b,env){
   const {x,z}=spots.rest
   bench(b,x,z)
   env.block(x,z,2.061,.611)
-  for(const Z of [-112,-176,-210,-244])
-    flatBlock(b,env,170,Z,24.445,Z===-112?63.5:22.71,2,m.cream)
+  for(const [i,Z] of [-112,-176,-210,-244].entries())
+    district(kit=>flatBlock(kit,env,170,Z,24.445,i===0?63.5:22.71,2,m.cream),'northWing'+i,'北区附楼 '+(i+1))
 }
 
 export function clinic(b,env){

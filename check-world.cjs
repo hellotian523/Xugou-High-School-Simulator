@@ -5,7 +5,7 @@ const esbuild=require('esbuild')
 // Assemble the actual scene offline, using a no-op drawing surface for materials.
 // Nothing from this test entry point is included in the game.
 const output=esbuild.buildSync({
-  stdin:{contents:"export {makeWorld} from './architecture.js';export {surfaces} from './model.js';export {constructRoom} from './interiors.js';export {walker} from './people.js';export * from './campus.js';export * from './navigation.js'",resolveDir:__dirname},
+  stdin:{contents:"export {makeWorld} from './architecture.js';export {surfaces} from './model.js';export {constructRoom} from './interiors.js';export {walker} from './people.js';export * from './campus.js';export * from './navigation.js';export {sections} from './sections.js'",resolveDir:__dirname},
   platform:'node',nodePaths:(process.env.NODE_PATH||'').split(path.delimiter).filter(Boolean),external:['three'],
   format:'cjs',bundle:true,write:false,loader:{'.jpg':'empty','.hdr':'empty','.png':'empty','.glb':'binary'}
 })
@@ -36,6 +36,34 @@ async function check(){
     assert(g.boundingBox.min.toArray().every(Number.isFinite),'invalid mesh')
   })
   console.log({meshes,triangles,trees:env.trees.length,shrubs:env.hedges.length,solids:env.solids.length})
+  const demo=exportsForTest.exports.sections(env)
+  assert.equal(demo.sites.length,32)
+  assert.equal(demo.parts.length,demo.byId.size)
+  for(const part of demo.parts){
+    const ray=new T.Raycaster(new T.Vector3(part.x,80,part.z),new T.Vector3(0,-1,0))
+    assert.equal(demo.pick(ray)?.id,part.id,'selectable roof '+part.id)
+    assert(demo.viewpoint(part),'visible on foot '+part.id)
+  }
+  const probe=demo.byId.get('school-2')
+  assert(!demo.available(probe.x,probe.z))
+  for(const part of demo.parts){
+    assert(demo.hit(part)&&!demo.hit(part))
+    assert(part.group.children.length,'renderable '+part.id)
+    for(const o of part.group.children){
+      const g=o.geometry
+      for(const i of g.index.array){
+        const x=g.attributes.position.getX(i)
+        assert((part.i===0||x>=part.lo-.001)&&(part.i===part.site.parts.length-1||x<=part.hi+.001))
+      }
+    }
+  }
+  assert(demo.available(probe.x,probe.z))
+  demo.reset([probe.id,'unknown'])
+  assert(demo.available(probe.x,probe.z)&&demo.broken.size===1)
+  demo.reset()
+  assert(!demo.available(probe.x,probe.z))
+  console.log('tested sections',demo.parts.length,'sites',demo.sites.length)
+  demo.dispose()
   const problems=[]
   const wall=[[-.5,1,.5,2]]
   assert.equal(cameraReach(wall,0,0,0,-3),1)
