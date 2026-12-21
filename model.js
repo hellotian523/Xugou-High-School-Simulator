@@ -112,7 +112,7 @@ export function surfaces(t){
   const terracotta=panel(0xb65542,9,23,2.1,'#bcaca2')
   const sandstone=panel(0xeee6d6,3,4,3.2,'#ada79e')
   const metalPanel=panel(0x84989a,3,4,3.9,'#777c7d',.36)
-  const wallGlass=material(0x192f40,{metalness:.47,roughness:.13,envMap:t.day})
+  const wallGlass=material(0x29475c,{metalness:.47,roughness:.13,envMap:t.day})
   const paving=drawn(1024,1024,(c,w,h)=>{
     c.filter='grayscale(82%)'
     c.drawImage(t.stone.image,0,0,w,h)
@@ -156,6 +156,13 @@ export function surfaces(t){
         const v=167+28*Math.sin(j*.32)+12*Math.sin(j*.89)
         c.fillStyle='rgb('+v+','+(v+8)+','+(v+10)+')';c.fillRect(j,9,1,237)
       }
+      const recess=c.createLinearGradient(0,0,0,h)
+      recess.addColorStop(0,'#071b2eda');recess.addColorStop(.19,'#071b2e00')
+      recess.addColorStop(.74,'#bedbef14');recess.addColorStop(1,'#0b23334d')
+      c.fillStyle=recess;c.fillRect(0,0,w,h)
+      c.fillStyle='#11253572'
+      for(const x of [7,134,264])c.fillRect(x,0,8,h)
+      c.fillRect(0,76,w,7)
     })
     const pane=material([0x4b5c69,0x536c79,0x839aa1,0x596976][i],
       {map,emissiveMap:map,roughness:.14,metalness:.32,envMap:t.day})
@@ -231,7 +238,7 @@ export function surfaces(t){
     bronze:material(0x332523,{roughness:.32,metalness:.68}),
     gold:material(0xdbab58,{roughness:.33,metalness:.72}),
     lawn:painted(0x9cad69,t.lawn,8),
-    bark:painted(0x989186,t.bark,1.4),
+    bark:painted(0xb2a590,t.bark,1.4,{bumpMap:t.bark,bumpScale:.035}),
     glass:material(0x607e92,{roughness:.10,metalness:.57,envMap:t.day,envMapIntensity:1.22}),
     window:material(0x678493,{roughness:.14,metalness:.46,envMap:t.day,envMapIntensity:1.03}),
     red:material(0xb8180e,{roughness:.47,metalness:.22}),

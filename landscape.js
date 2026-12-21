@@ -16,9 +16,11 @@ function branch(list,a,b,r,s,n){
 
 // Each cultivar is assembled only once. Its branches and cards can then be
 // drawn together for a whole stand without creating an object per leaflet.
-function treeShape(seed,narrow,far,bush){
+function treeShape(kind,far){
+  const seed=2938+kind*1119,narrow=kind===2,bush=kind===4
   const pos=[],uv=[],norm=[],tints=[],index=[]
-  const rnd=seeded(seed),bark=[]
+  // Keep leaf sampling independent so both detail levels grow on the same branches.
+  const skeleton=seeded(seed+731),rnd=seeded(seed),bark=[]
   const push=(point,size,angle,lum)=>{
     const right=vec(cos(angle),.33*rnd()-.165,sin(angle)).normalize()
     const normal=vec(-right.z,(rnd()-.42)*2.733,right.x).normalize()
@@ -28,48 +30,62 @@ function treeShape(seed,narrow,far,bush){
     const j=pos.length/3
     for(const [u,v] of [[0,0],[1,0],[1,1],[0,1]]){
       const a=point.clone().addScaledVector(right,(u-.5)*size).addScaledVector(top,(v-.5)*size)
-      const t=lum*(v*.117+.874+rnd()*.053)
+      const t=lum*(v*.22+.805+rnd()*.066)
       pos.push(a.x,a.y,a.z);uv.push(u,v)
       norm.push(normal.x,normal.y,normal.z)
-      tints.push(t,t*(.956+rnd()*.083),t*.89)
+      tints.push(t*(.93+point.y*.24),t*(.956+rnd()*.083),t*.89)
     }
     index.push(j,j+1,j+2,j,j+2,j+3)
   }
   if(bush){
     for(let k=0;k<116;k++){
       const a=rnd()*PI*2,b=rnd()*2.279-.58
-      const r=.42+.116*rnd()
-      push(vec(cos(a)*r*cos(b),.293+r*.867*sin(b),sin(a)*r*cos(b)),.31+rnd()*.22,a,1.02+.62*rnd())
+      const r=.42+.105*rnd()+.045*sin(a*5)
+      push(vec(cos(a)*r*cos(b),.293+r*.867*sin(b),sin(a)*r*cos(b)),.31+rnd()*.22,a,1.22+.53*sin(b)+.41*rnd())
     }
   }else{
-    const bottom=vec(0,0,0),base=vec(rnd()*.036-.018,.297,rnd()*.036-.018)
-    const head=base.clone().add(vec(.017,narrow?.606:.511,.014))
-    branch(bark,bottom,base,.025,.016,far?5:10)
-    branch(bark,base,head,.017,.004,far?5:8)
-    const limbs=far?10:14
-    for(let k=0;k<limbs;k++){
-      const frac=k/(limbs-1),angle=k*2.399+rnd()*.443
-      const r=(narrow?.095:.252)*(.82+rnd()*.412)*(1-frac*(narrow?.612:.772))
-      const a=base.clone().lerp(head,frac)
-      const tip=a.clone().add(vec(cos(angle)*r,.086+rnd()*.165,sin(angle)*r))
-      const mid=a.clone().lerp(tip,.51)
-      mid.y-=.028+rnd()*.018
-      const rad=.0085-.005*frac
-      if(!far||k%2===0){
-        branch(bark,a,mid,rad,.58*rad,far?4:6)
-        branch(bark,mid,tip,.59*rad,.0019,far?4:5)
+    const bottom=vec(0,0,0),base=vec(skeleton()*.032-.016,narrow?.235:.292,skeleton()*.032-.016)
+    const head=base.clone().add(vec(.017,narrow?.654:kind===1?.47:.53,.014))
+    if(far)branch(bark,bottom,base,.024,.015,5)
+    else{
+      const collar=base.clone().multiplyScalar(.136)
+      branch(bark,bottom,collar,.031,.021,12)
+      branch(bark,collar,base,.021,.015,12)
+      for(let i=0;i<5;i++){
+        const a=seed+i*1.257,r=.044+.009*cos(i*7.9)
+        branch(bark,collar,vec(r*cos(a),-.006,r*sin(a)),.016,.006,6)
       }
-      for(let l=0;l<(far?2:5);l++){
-        const t=angle+rnd()*3.85-1.93
-        const start=mid.clone().lerp(tip,rnd())
-        const mag=(narrow?.072:.127)*(.469+rnd()*.791)
-        const end=start.clone().add(vec(cos(t)*mag,(rnd()-.29)*.183,sin(t)*mag))
-        if(!far)branch(bark,start,end,.00317,.00086,4)
-        for(let leaf=0;leaf<(far?5:13);leaf++){
-          const v=rnd()*6.28,dist=rnd()*(narrow?.068:.115)
-          const p=end.clone().add(vec(dist*cos(v),(rnd()-.498)*.184,dist*sin(v)))
-          const width=(far?.259:.153)*(narrow?.75:1)*(.756+rnd()*.59)
-          push(p,width,v,.53+.672*p.y+.42*rnd())
+    }
+    branch(bark,base,head,.016,.003,far?5:9)
+    const limbs=14,spread=[.246,.292,.105,.227][kind]
+    for(let k=0;k<limbs;k++){
+      const frac=k/(limbs-1),angle=k*2.399+skeleton()*.443
+      const r=spread*(.82+skeleton()*.36)*(1-frac*(narrow?.59:.78))
+      const a=base.clone().lerp(head,frac)
+      const rise=(narrow?.157:.107)+skeleton()*.115*(1-frac)
+      const tip=a.clone().add(vec(cos(angle)*r,rise,sin(angle)*r))
+      const mid=a.clone().lerp(tip,.49)
+      mid.y-=.015+skeleton()*.026
+      mid.x+=.019*sin(angle);mid.z-=.019*cos(angle)
+      const rad=.0095-.006*frac
+      if(far){
+        if(k<8)branch(bark,a,tip,rad,.0018,4)
+      }else{
+        branch(bark,a,mid,rad,.64*rad,7)
+        branch(bark,mid,tip,.65*rad,.0019,5)
+      }
+      for(let l=0;l<4;l++){
+        const t=angle+(l%2?1:-1)*(.53+skeleton()*1.42)
+        const start=mid.clone().lerp(tip,l<2?.91:.25)
+        const mag=(narrow?.069:.138)*(.56+skeleton()*.61)*(1-frac*.47)
+        const end=start.clone().add(vec(cos(t)*mag,(skeleton()-.26)*.143,sin(t)*mag))
+        if(far&&l>=2)continue
+        if(!far)branch(bark,start,end,.00357,.00086,4)
+        for(let leaf=0;leaf<(far?4:14);leaf++){
+          const v=rnd()*6.28,dist=Math.sqrt(rnd())*(narrow?.077:.125)
+          const p=end.clone().lerp(start,rnd()*.63).add(vec(dist*cos(v),(rnd()-.498)*.19,dist*sin(v)))
+          const width=(far?.246:.145)*(narrow?.78:1)*(.756+rnd()*.59)
+          push(p,width,v,.66+.72*p.y+.45*rnd())
         }
       }
     }
@@ -82,14 +98,14 @@ function treeShape(seed,narrow,far,bush){
   let crown=null
   if(!bush){
     // A lobed, shaded canopy stays visible when individual blades are subpixel.
-    crown=new T.SphereGeometry(1,far?10:14,far?8:12)
+    crown=new T.SphereGeometry(1,far?10:14,far?7:11)
     const {position:p}=crown.attributes,colors=[]
     for(let i=0;i<p.count;i++){
       const x=p.getX(i),y=p.getY(i),z=p.getZ(i)
-      const noise=1+.118*cos(x*12+y*4-z*8)+.128*sin(x*7-z*3+y*17+seed)
-      const size=(narrow?.173:.307)*(far?1:.793)*noise*(1-y*.244)
-      p.setXYZ(i,x*size,(narrow?.744:.696)+y*(narrow?.348:.296)*noise,z*size)
-      const light=.788+.222*y+.11*rnd()
+      const noise=1+.13*cos(x*12+y*4-z*8)+.148*sin(x*7-z*3+y*17+seed)
+      const size=(narrow?.118:kind===1?.247:.218)*(far?1:.86)*noise*(1-y*.31)
+      p.setXYZ(i,x*size,narrow?.723+y*.305*noise:.68+y*(kind===1?.205:.235)*noise,z*size)
+      const light=.88+.27*y+.14*rnd()
       colors.push(light*.96,light,light*.917)
     }
     crown.setAttribute('color',new T.Float32BufferAttribute(colors,3))
@@ -104,9 +120,10 @@ export function landscape(b,env,compact){
   const color=new T.Color()
   const material=(map,tint)=>new T.MeshLambertMaterial({
     map,side:T.DoubleSide,alphaTest:.425,alphaToCoverage:!compact,color:tint,
-    vertexColors:true,emissive:0x131b0e,emissiveIntensity:.53
+    vertexColors:true,emissive:0x30421b,emissiveIntensity:.6
   })
-  const leaf=material(m.leaf,0xd4e4b9),yellow=material(m.twig,0xf5d39d)
+  const leaf=material(m.leaf,0xe3edbc),yellow=material(m.twig,0xffdb93)
+  yellow.emissive.setHex(0x613509)
   const distant=leaf.clone()
   distant.alphaTest=.232
   const crown=drawn(512,512,c=>{
@@ -117,7 +134,7 @@ export function landscape(b,env,compact){
       c.drawImage(m.leaf.image,rnd()*660-142,rnd()*660-142,size,size)
     }
   })
-  const core=new T.MeshLambertMaterial({map:crown,color:0xc6d39c,vertexColors:true})
+  const core=new T.MeshLambertMaterial({map:crown,color:0xd0ddae,vertexColors:true,emissive:0x17230c})
   const golden=new T.MeshLambertMaterial({color:0xbb8a34,vertexColors:true})
   const batches=[]
   function make(shape,n,foliage){
@@ -134,16 +151,13 @@ export function landscape(b,env,compact){
     return {leaves,trunk,interior}
   }
   function prepare(items,kind,far=false){
-    const bush=kind===4
-    const shape=treeShape(2938+kind*1119,kind===2,far,bush)
-    const group=make(shape,items.length,kind===3?yellow:far?distant:leaf)
-    return group
+    return make(treeShape(kind,far),items.length,kind===3?yellow:far?distant:leaf)
   }
   const kinds=[[],[],[],[],[]]
   for(const [x,z,h,narrow] of env.trees){
     const kind=narrow?2:rnd()<.068?3:rnd()<.5?0:1
     const tint=rnd()
-    color.setRGB(.716+.34*tint,.83+.178*rnd(),.62+.256*rnd())
+    color.setRGB((kind===1?.91:.72)+.37*tint,.82+.23*rnd(),(kind===2?.87:.62)+.23*rnd())
     obj.position.set(x,0,z);obj.rotation.y=rnd()*2*PI
     obj.scale.set(h*(.877+rnd()*.26),h,h*(.88+rnd()*.274));obj.updateMatrix()
     kinds[kind].push({x,z,matrix:obj.matrix.clone(),tint:color.clone()})

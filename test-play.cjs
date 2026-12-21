@@ -32,7 +32,10 @@ async function test(){
   const collect=async()=>{
     await choose('收下留言和合照')
     await see('#kicker','♥♥♥')
-    assert(await p.locator('img.snapshot').evaluate(async img=>{await img.decode();return img.naturalWidth===336}))
+    assert(await p.locator('img.snapshot').evaluate(async img=>{
+      await img.decode()
+      return img.naturalWidth===336&&img.naturalHeight===210
+    }))
   }
   const next=async()=>{await key('g');await key('e')}
   const hidden=b=>p.evaluate(value=>{
@@ -55,7 +58,10 @@ async function test(){
       })
       await see('#score',i+' / '+i)
     }
-    await choose('提前结算','去找苏禾');await collect()
+    await choose('提前结算','去找苏禾')
+    await p.setViewportSize({width:390,height:844})
+    await collect()
+    await p.setViewportSize({width:1140,height:680})
     assert.equal((await state()).club.hoops,3)
     await activity('小橘的线索','寻找小橘','蹲下来')
     await activity('小橘的线索','东花园')

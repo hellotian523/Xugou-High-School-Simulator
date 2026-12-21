@@ -89,7 +89,7 @@ export async function createCampus(canvas,progress,quality=true){
     }
     return interiors[key]
   }
-  let room=null,level=0,playing=false
+  let room=null,level=0,playing=false,photo=false
   const lights=new T.Group()
   outdoors.add(lights)
   const glow=drawn(128,128,c=>{
@@ -261,6 +261,11 @@ export async function createCampus(canvas,progress,quality=true){
   }
   function render(pose){
     const {x,z,yaw,pitch,time,aerial}=pose
+    // Stationary pupils cast cached shadows, including their temporary raised hands.
+    if(photo!==!!pose.photoPose){
+      photo=!!pose.photoPose
+      renderer.shadowMap.needsUpdate=true
+    }
     const school=pose.room==='school'
     const site=rooms[pose.room]?.site
     const wx=school?wing.x+z:x+(site?.[0]||0),wz=school?wing.z-x:z+(site?.[2]||0)
@@ -337,6 +342,9 @@ export async function createCampus(canvas,progress,quality=true){
       renderer.shadowMap.needsUpdate=true
     }
     const follow=!!pose.third&&!room&&!pose.race&&!aerial
+    // Keep both raised hands and feet inside the album's 8:5 centre crop on portrait screens.
+    const zoom=photo?Math.tan(camera.fov*PI/360)*Math.min(1,camera.aspect/1.6)/Math.tan(54*PI/360):1
+    if(camera.zoom!==zoom){camera.zoom=zoom;camera.updateProjectionMatrix()}
     if(aerial){
       const {angle,tilt,radius,cx,cz}=aerial
       const span=radius*Math.cos(tilt)
@@ -364,7 +372,7 @@ export async function createCampus(canvas,progress,quality=true){
       camera.rotation.set(pitch,(school?PI/2:0)-yaw,0,'YXZ')
     }
     lastTime=time
-    avatar(pose.photoPose||pose,!!pose.photoPose||follow&&reach>.31)
+    avatar(pose.photoPose||pose,photo||follow&&reach>.31,photo)
     if(room){
       interiors[room].crowd(pose)
       if(room==='gym'){

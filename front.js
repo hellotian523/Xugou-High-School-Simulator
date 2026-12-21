@@ -34,11 +34,15 @@ function badge(){
 }
 
 function tower(b,x,z,hands,env){
-  const {m,box,rod,ball,group}=b
+  const {m,box,rod,ball,group,cylinder}=b
   const side=Math.sign(x)
   group(x,0,z,0,()=>{
     box(0,10.365,-2.53,4.54,20.73,6,m.terracotta)
     box(0,20.85,-2.53,4.82,.24,6.2,0x86392e)
+    box(0,16.363,-2.53,4.706,.152,6.19,m.granite)
+    box(0,16.477,-2.53,4.844,.101,6.29,m.trim)
+    box(0,20.618,-2.53,4.758,.097,6.173,m.granite)
+    box(0,21.035,-2.53,5.02,.143,6.451,m.trim)
     box(0,8.01,.511,3.39,15.77,.14,m.facade)
     for(let i=0;i<4;i++){
       const y=2.36+3.69*i
@@ -51,16 +55,18 @@ function tower(b,x,z,hands,env){
       group(0,18.46,-1.76,angle,()=>{
         box(0,0,2.33,3.69,3.7,.205,m.granite)
         box(0,0,2.461,3.41,3.44,.09,m.trim)
+        cylinder(0,0,2.504,1.658,.057,m.bronze,1.637,64).rotation.x=PI/2
+        cylinder(0,0,2.532,1.566,.015,m.trim,1.566,64).rotation.x=PI/2
         for(let j=0;j<60;j++){
           const a=j*PI/30
-          box(1.46*sin(a),1.46*cos(a),2.521,j%5?.026:.096,j%5?.124:.28,.02,m.black).rotation.z=-a
+          box(1.396*sin(a),1.396*cos(a),2.551,j%5?.026:.096,j%5?.124:.28,.02,m.black).rotation.z=-a
         }
-        for(const [face,length,r] of [[2.559,.87,.097],[2.593,1.31,.058]]){
+        for(const [face,length,r] of [[2.642,.87,.097],[2.692,1.31,.058]]){
           hands.push(group(0,0,face,0,()=>{
             rod([0,-.18,0],[0,length,0],r,m.black,r*.53).userData.mobile=true
           }))
         }
-        ball(0,0,2.65,.11,m.red)
+        ball(0,0,2.74,.11,m.red)
       })
     }
   })
@@ -188,12 +194,15 @@ export function officeSide(b,env,d=1){
         const x=d*(6.238+j*3.16)
         box(x,6.776,1.51,.817,13.552,1.04,m.facade)
         box(x,.242,1.51,.862,.484,1.076,m.granite)
+        box(x,.529,1.51,.894,.091,1.103,m.trim)
+        box(x,13.252,1.51,.906,.136,1.116,m.granite)
         box(x,13.46,1.45,1.049,.214,1.24,m.trim)
         shade(x,1.75,2.47,2)
         env.block(x,Z+1.45,.891,1.14)
       }
       for(let i=0;i<6;i++)glazing(b,d*(7.734+3.123*i),16.14,-.29,2.11,2.288,(i+1)%3)
       box(X,18.86,-.114,19.33,.42,.85,m.facade)
+      box(X,18.628,.052,19.279,.075,.399,m.granite)
       box(X,19.25,-7.424,19.86,.34,15.39,m.facade)
       box(X,19.52,-7.446,20.17,.184,15.67,m.trim)
       box(X,19.63,-7.446,19.36,.066,14.78,m.granite)
@@ -217,9 +226,34 @@ export function office(b,env){
   group(0,0,Z,0,()=>{
     // Central curtain wall, a walk-through ground floor and the tile penthouse.
     box(0,12.37,-7.56,11.78,16.54,14.84,m.facade)
-    box(0,10.428,.104,11.67,12.047,.557,m.wallGlass)
+    // Keep the variation within each bay on one texture, behind the metal mullions.
+    const panes=drawn(1000,700,c=>{
+      const sky=c.createLinearGradient(0,0,0,700)
+      sky.addColorStop(0,'#335470');sky.addColorStop(.48,'#91b1c8')
+      sky.addColorStop(.79,'#60819b');sky.addColorStop(1,'#2d4556')
+      c.fillStyle=sky;c.fillRect(0,0,1000,700)
+      for(let i=0;i<10;i++)for(let j=0;j<7;j++){
+        const x=i*100,y=j*100
+        c.fillStyle=(i+j*3)%4===0?'#bad8ec36':'#091f3442'
+        c.fillRect(x,y,100,100)
+        c.fillStyle='#1226387e';c.fillRect(x,y,100,14)
+        c.fillStyle='#dae4d95d';c.fillRect(x+21,y+18,57,3)
+        if((i+j)%3===1){
+          c.fillStyle='#b9ced026'
+          for(let k=0;k<5;k++)c.fillRect(x+4+6*k,y+19,3,81)
+        }
+      }
+    })
+    const glass=new T.MeshStandardMaterial({map:panes,color:0x93adc0,metalness:.35,roughness:.19,emissiveMap:panes})
+    glass.userData.brightness=.24
+    m.panes.push(glass)
+    box(0,10.428,.104,11.67,12.047,.557,glass)
     for(let i=-5;i<=5;i++)box(i*1.158,10.382,.446,.046,12,.097,0x18232d)
-    for(let i=0;i<=7;i++)box(0,4.45+i*1.702,.437,11.84,.045,.079,0x172029)
+    for(let i=0;i<=7;i++){
+      const y=4.45+i*1.702
+      box(0,y,.437,11.84,.065,.104,0x172029)
+      if(i%2)box(0,y+.047,.493,11.84,.029,.069,m.steel)
+    }
     for(let i=-4;i<=4;i+=4)for(const y of [8.005,11.42,14.82]){
       const light=box(i*1.156,y,.483,1.06,.367,.086,m.glass)
       light.rotation.x=-.21
@@ -228,6 +262,11 @@ export function office(b,env){
     sign('厚 德 笃 志　　 博 学 敏 思',0,6.143,.694,10.61,.786,'#f54538','','Microsoft YaHei',true)
     box(0,4.517,1.58,13.03,.584,4.37,m.facade)
     box(0,4.874,1.558,13.37,.142,4.69,m.trim)
+    box(0,4.717,3.773,13.087,.085,.066,m.granite)
+    for(let i=-4;i<=4;i++){
+      box(i*1.26,4.195,2.07,.064,.102,3.285,m.steel)
+      if(i%2)box(i*1.26+.63,4.193,2.72,.79,.067,.236,m.light)
+    }
     for(const d of [-1,1]){
       if(d<0)box(d*5.69,2.116,-7.392,.28,4.232,14.774,m.granite)
       else for(const side of [-1,1])box(5.69,2.116,-7.33+side*4.44,.28,4.232,5.94,m.granite)
@@ -244,6 +283,7 @@ export function office(b,env){
       env.block(d*4.29,Z+.06,2.83,.24)
       env.block(d*5.54,Z-7.28,.45,14.36)
     }
+    for(const x of [2.787,4.901])rod([x,3.73,1.21],[x,4.234,1.21],.018,m.steel)
     box(3.844,3.49,1.21,2.814,.547,.11,0x7a2821)
     sign('办公楼入口　↗',3.844,3.49,1.271,2.568,.41,'#fff2c9')
     box(0,3.626,.021,5.98,1.082,.174,m.glass)

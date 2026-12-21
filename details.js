@@ -9,12 +9,14 @@ export function glazing(b,x,y,z,w,h,index=0,large=false){
   const frame=large?.078:.055
   box(x,y,z,w,h,.08,m.panes[index%4])
   for(const d of [-1,1]){
-    box(x+d*(w-frame)/2,y,z+.048,frame,h,.085,m.trim)
+    box(x+d*(w-frame)/2,y,z+.067,frame,h,.146,m.trim)
     box(x,y+d*(h-frame)/2,z+.053,w,frame,.094,m.trim)
     box(x+d*w*.166,y,z+.055,frame*.78,h,.065,m.steel)
   }
   box(x,y+h*.213,z+.065,w,.052,.077,m.trim)
-  box(x,y-h*.5-.04,z+.068,w+.135,.098,.26,m.facade)
+  box(x,y-h*.5-.04,z+.092,w+.135,.098,.321,m.facade)
+  box(x,y-h*.5-.098,z+.182,w+.097,.024,.086,m.granite)
+  box(x,y+h*.5+.027,z+.078,w+.104,.079,.225,m.trim)
 }
 
 export function entry(b,x,z,w,title=''){
@@ -38,6 +40,16 @@ export function entry(b,x,z,w,title=''){
     if(title){
       box(0,3.94,.85,w+2,1.08,2.5,m.facade)
       box(0,4.5,.87,w+2.24,.105,2.64,m.steel)
+      box(0,3.452,2.114,w+2.02,.065,.069,m.granite)
+      box(0,3.371,.919,w+1.82,.065,2.168,m.trim)
+      for(let i=-1;i<=1;i++){
+        box(i*w*.319,3.327,1.078,.68,.034,.261,m.steel)
+        box(i*w*.319,3.303,1.078,.6,.02,.19,m.light)
+      }
+      for(const d of [-1,1]){
+        box(d*(w/2+.125),1.685,.033,.194,3.37,.263,m.granite)
+        box(d*(w/2+.125),1.942,.18,.073,2.471,.041,m.trim)
+      }
       sign(title,0,3.93,2.112,w,.99,'#a41a16','','STKaiti')
       for(const d of [-1,1])cylinderPost(b,d*(w/2+.48),1.54,3.43)
     }
@@ -46,6 +58,9 @@ export function entry(b,x,z,w,title=''){
 function cylinderPost({cylinder,m},x,z,h){
   cylinder(x,h/2,z,.208,h,m.facade)
   cylinder(x,.26,z,.236,.52,m.granite)
+  cylinder(x,.552,z,.251,.068,m.trim,.226)
+  cylinder(x,3.244,z,.222,.144,m.facade,.29)
+  cylinder(x,3.321,z,.309,.049,m.steel)
 }
 
 export function calligraphy(b,letter,x,y,z,w,h,frame=false){
@@ -86,6 +101,16 @@ export function facadeKit(m){
             c.fillRect(x,71,1.1,240)
           }
         }
+        // Shallow reveals and panel reflections stay aligned with the close-up sash kit.
+        const reveal=c.createLinearGradient(0,0,256,0)
+        reveal.addColorStop(0,'#0818239e');reveal.addColorStop(.11,'#08182300')
+        reveal.addColorStop(.89,'#08182300');reveal.addColorStop(1,'#0818236e')
+        c.fillStyle=reveal;c.fillRect(0,0,256,h)
+        c.fillStyle=i%2?'#bae8ff27':'#c5e2f21e'
+        c.beginPath();c.moveTo(112,0);c.lineTo(244,0);c.lineTo(95,h);c.lineTo(0,h);c.lineTo(0,247);c.fill()
+        c.fillStyle='#0a21315c'
+        for(const x of [7,90,175])c.fillRect(x,0,5,h)
+        c.fillRect(0,76,256,9)
         c.lineWidth=6;c.strokeStyle=tint;c.strokeRect(3,3,250,h-6)
         c.fillStyle=tint
         for(const x of [84,169])c.fillRect(x,0,5,h)

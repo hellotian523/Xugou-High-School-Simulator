@@ -53,7 +53,7 @@ function relief(){
 }
 
 export function southGate(b,env){
-  const {box,group,m,part,shade,plane}=b
+  const {box,group,m,part,shade,plane,cylinder}=b
   const z=201,span=1.099
   const block=(x,z,w,d)=>env.block(x*span,z,w*span,d)
   const crest=relief()
@@ -66,19 +66,36 @@ export function southGate(b,env){
           calligraphy(b,letter,x,6.21-.006*x*x,1.098,1.13,1.176)
         }
       })
-      for(const [x,r] of [[5.36,.465],[11.23,.429]]){
+      for(const [x,r,height] of [[5.36,.465,7.76],[11.23,.429,7.17]]){
+        cylinder(d*x,.247,.79,r+.038,.093,m.limestone,r+.016,36)
+        cylinder(d*x,.313,.79,r+.018,.041,m.bronze,r+.018,36)
+        cylinder(d*x,height-.154,.79,r+.019,.054,m.bronze,r+.019,36)
+        cylinder(d*x,height+.027,.79,r+.044,.066,m.trim,r+.012,36)
         shade(d*x,.79,2.7,2.6,.027)
         block(d*x,z+.79,2*r,2*r)
       }
+      // Paired stone tablets fit the solid street-facing panels of the guardrooms.
+      const post=d*8.096
+      box(post,1.996,.954,1.064,3.132,.089,m.granite,.035)
+      box(post,1.996,1.003,.942,3.016,.041,m.bronze)
+      box(post,1.996,1.028,.879,2.953,.039,m.strata)
+      for(const [i,letter] of [...(d<0?'厚德笃志':'博学敏思')].entries())
+        calligraphy(b,letter,post,2.983-i*.659,1.142,.49,.544)
+      box(post,3.945,.277,3.064,.092,1.956,m.trim,.023)
+      box(post,3.819,.976,2.94,.056,.126,m.bronze)
+      for(const u of [-1,1])box(post+u*1.282,1.992,.95,.093,3.541,.129,m.limestone)
       box(d*18.61,1.44,-.197,16.96,2.88,.66,m.limestone)
       box(d*18.61,2.88,-.197,17,.112,.78,m.trim)
       box(d*18.61,.225,-.197,17,.45,.752,m.granite)
       plane(d*19.11,1.598,.146,15.8,2.09,crest)
+      for(const y of [.533,2.66])box(d*19.11,y,.169,15.92,.064,.087,m.bronze)
       for(let j=0;j<6;j++){
         const x=d*(12.31+3*j)
         box(x,2.1,.965,.559,4.2,.667,m.limestone).rotation.x=.041
         box(x,4.02,.17,.56,.478,2.28,m.limestone).rotation.x=-.132
         box(x,.096,.858,.61,.192,.83,m.masonry)
+        box(x,.241,.873,.605,.097,.761,m.trim)
+        box(x,3.818,.91,.601,.091,.917,m.trim)
       }
       block(d*17.76,z,22.28,2.72)
       block(d*8.44,z-1.39,3.07,3.05)

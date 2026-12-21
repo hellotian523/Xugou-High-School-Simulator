@@ -548,7 +548,7 @@ async function main(){
   }
   function playMenu(){
     save()
-    panel('徐中时光　/　V11','玩法中心','<p class="muted">破坏模式使用无人校园副本，离开即可回到现在的位置。</p>',true)
+    panel('徐中时光　/　V11.1','玩法中心','<p class="muted">破坏模式使用无人校园副本，离开即可回到现在的位置。</p>',true)
     grid([
       ['01　校园生活','课余活动','运动、观星、摄影与同学故事',activities],
       ['02　破坏模式','自由破坏',arena.progress?'继续上次的 '+arena.progress+' 处破坏 · 自动保存':'自由切换视角 · 自动保存',()=>arena.start('free')],

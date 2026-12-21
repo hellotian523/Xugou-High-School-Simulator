@@ -1,5 +1,5 @@
 {
-  "name":"xugou-campus-v11",
+  "name":"xugou-campus-v11.1",
   "private":true,
   "type":"module",
   "scripts":{"build":"node make.cjs","check":"node check-world.cjs && node test-rules.js","test":"npm run check && node test-play.cjs && node test.cjs"},

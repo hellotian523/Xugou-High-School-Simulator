@@ -201,8 +201,7 @@ export function afterSchool({state,app,stage,button,panel,choices,grid,close,men
       panel('同学录　/　♥♥♡',title,'<p>'+story+'</p><p class="muted">'+name+'把一页留言递给你。</p>')
       choices(['收下留言和合照',()=>{
         const {x,z}=spots[k]
-        const aspect=stage.width/stage.height
-        app.render({room:null,x:x-.42,z:z+Math.max(2.24,1.15/aspect),yaw:0,pitch:aspect<1?-.15:-.27,still:true,phase:2,time:0,
+        app.render({room:null,x:x-.42,z:z+2.24,yaw:0,pitch:-.27,still:true,phase:2,time:0,
           photoPose:{x:x-.86,z,yaw:Math.PI,pitch:0,still:true,time:0}})
         club().photos[k]=preview(stage)
         drawGame()

@@ -49,6 +49,14 @@ function block(b,env,x,z,width,labs,middle){
     box(0,7.46,1.53,width,14.92,10.2,facade)
     box(0,14.943,0,width+.83,.334,14.37,m.facade)
     box(0,15.127,0,width-.23,.063,13.21,m.masonry)
+    for(const edge of [-1,1]){
+      // The north parapet sits behind the two rooftop motto boards.
+      const edgeZ=!middle&&edge<0?-6.46:edge*6.764
+      box(0,15.31,edgeZ,width+.18,.41,.227,facade)
+      box(0,15.542,edgeZ,width+.38,.071,.328,m.trim)
+      box(edge*(width*.5-.021),15.31,0,.212,.41,13.305,facade)
+      box(edge*(width*.5-.021),15.542,0,.304,.071,13.266,m.trim)
+    }
     box(0,.324,1.53,width+.14,.65,10.35,m.granite)
     const bays=15,bay=width/bays
     for(const side of [-1,1]){
@@ -84,6 +92,8 @@ function block(b,env,x,z,width,labs,middle){
           env.ribbon(b,0,y,0,width-.77,2.101,bays,f+(labs?1:0))
           box(0,y-1.106,.011,width-.308,.162,.47,m.facade)
           box(0,y+1.594,.06,width+.414,.178,.768,m.facade)
+          box(0,y+1.462,.24,width+.198,.089,.293,m.granite)
+          box(0,y+1.115,.045,width-.467,.093,.366,m.trim)
         }
         for(let i=0;i<=bays;i++){
           const X=(i-bays/2)*bay
@@ -111,21 +121,34 @@ function block(b,env,x,z,width,labs,middle){
     const offset=middle?d*23-x:0
     const title=middle?(d<0?'中楼  ·  西':'中楼  ·  东'):labs?'实 验 楼':'高三教学区'
     box(offset,7.564,7.03,7.69,15.127,1.64,m.facade)
+    for(const side of [-1,1]){
+      box(offset+side*3.541,9.741,7.926,.38,10.396,.236,m.trim)
+      box(offset+side*3.296,9.741,7.869,.073,10.396,.087,m.granite)
+    }
     for(const f of [1,2,3]){
       const y=f*3.72+2.18
       env.ribbon(b,offset,y,7.868,5.89,2.066,3,1)
+      box(offset,y-1.091,7.918,6.139,.124,.421,m.trim)
+      box(offset,y+1.082,7.899,6.139,.107,.36,m.facade)
       for(let i=-1;i<=1;i++)box(offset+i*1.91,y,7.936,.059,2.086,.082,m.steel)
     }
     entry(b,offset,7.91,5.08,title)
     box(offset,15.77,4.03,7.78,1.42,7.68,m.facade)
     box(offset,16.56,4.03,8.12,.22,7.96,m.trim)
+    box(offset,16.382,7.883,7.858,.101,.139,m.granite)
     if(middle&&d<0){
       box(offset+4.12,1.95,7.04,.887,.451,.096,0x245374)
       sign('高一（6）班',offset+4.12,1.95,7.098,.809,.29,'#f1f5f9')
     }
     for(const X of [-width*.37,width*.37]){
       box(X,15.92,0,4.91,1.517,3.44,m.facade)
-      for(let j=0;j<3;j++)cylinder(X-1.3+j*1.3,16.972,0,.318,.674,m.steel,.364,10)
+      box(X,16.716,0,5.07,.102,3.592,m.trim)
+      for(let j=0;j<3;j++){
+        const u=X-1.3+j*1.3
+        cylinder(u,16.972,0,.318,.674,m.steel,.364,10)
+        cylinder(u,17.304,0,.374,.144,m.granite,.374,10)
+        cylinder(u,17.434,0,.498,.144,m.steel,.06,10)
+      }
     }
     for(const side of [-1,1]){
       const X=side*(width/2-1.066)

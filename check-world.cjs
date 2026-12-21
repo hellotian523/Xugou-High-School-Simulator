@@ -5,7 +5,7 @@ const esbuild=require('esbuild')
 // Assemble the actual scene offline, using a no-op drawing surface for materials.
 // Nothing from this test entry point is included in the game.
 const output=esbuild.buildSync({
-  stdin:{contents:"export {makeWorld} from './architecture.js';export {surfaces} from './model.js';export {constructRoom} from './interiors.js';export {walker} from './people.js';export * from './campus.js';export * from './navigation.js';export {sections} from './sections.js'",resolveDir:__dirname},
+  stdin:{contents:"export {makeWorld} from './architecture.js';export {surfaces} from './model.js';export {constructRoom} from './interiors.js';export {walker,population} from './people.js';export {landscape} from './landscape.js';export * from './campus.js';export * from './navigation.js';export {sections} from './sections.js'",resolveDir:__dirname},
   platform:'node',nodePaths:(process.env.NODE_PATH||'').split(path.delimiter).filter(Boolean),external:['three'],
   format:'cjs',bundle:true,write:false,loader:{'.jpg':'empty','.hdr':'empty','.png':'empty','.glb':'binary'}
 })
@@ -36,6 +36,24 @@ async function check(){
     assert(g.boundingBox.min.toArray().every(Number.isFinite),'invalid mesh')
   })
   console.log({meshes,triangles,trees:env.trees.length,shrubs:env.hedges.length,solids:env.solids.length})
+  const grove=new T.Group()
+  const update=exportsForTest.exports.landscape({root:grove,m:{...materials,sashes:[]},shade(){}},env,false)
+  function treePass(air){
+    update(26,190,air)
+    let trees=0,faces=0
+    for(const mesh of grove.children){
+      if(mesh.material===materials.bark)trees+=mesh.count
+      const geometry=mesh.geometry
+      geometry.computeBoundingSphere()
+      assert(Number.isFinite(geometry.boundingSphere.radius))
+      faces+=geometry.index.count/3*mesh.count
+    }
+    assert.equal(trees,env.trees.length,'one trunk per tree across detail levels')
+    return faces
+  }
+  const near=treePass(false),far=treePass(true)
+  assert(far<near&&treePass(false)===near,'reversible foliage detail')
+  console.log('vegetation triangles at the gate / aerial',near,far)
   const demo=exportsForTest.exports.sections(env)
   assert.equal(demo.sites.length,32)
   assert.equal(demo.parts.length,demo.byId.size)
@@ -72,6 +90,36 @@ async function check(){
   const walkPlayer=exportsForTest.exports.walker(player,materials)
   const rig=player.children[0],feet=[3,5].map(i=>rig.children[i].children[0])
   assert.equal(rig.children[0].children.length,materials.parts.get('Satchel').length)
+  const pose={x:7,z:15.24,yaw:0,pitch:-.27,still:true,time:0}
+  const photoPose={...pose,x:6.14,z:13,yaw:Math.PI,pitch:0}
+  const pair=new T.Group()
+  const animate=exportsForTest.exports.population(materials)(pair,{friend:spots.friend,math:spots.math,cat:spots.cat},true)
+  const arms=[rig.children[2],pair.children[0].children[4]]
+  const sleeves=arms.map(arm=>arm.geometry)
+  walkPlayer(photoPose,true,true)
+  animate({...pose,photoPose})
+  assert(pair.children[0].visible&&!pair.children[2].visible)
+  arms.forEach((arm,i)=>{
+    assert.notEqual(arm.geometry,sleeves[i])
+    arm.geometry.computeBoundingBox()
+    assert(arm.geometry.boundingBox.max.y>.18&&arm.geometry.boundingBox.min.y>-.3,'raised hand')
+  })
+  walkPlayer(pose,true)
+  animate(pose)
+  arms.forEach((arm,i)=>assert.equal(arm.geometry,sleeves[i],'restore walking arm'))
+  assert(pair.children[2].visible)
+  const kitten=pair.children[4].children[0],farTilt=kitten.rotation.x
+  animate({...pose,x:spots.cat.x,z:spots.cat.z+.8})
+  assert(kitten.rotation.x<farTilt,'kitten looks up at close range')
+  for(const group of [player,pair])group.traverse(o=>{
+    if(!o.isMesh)return
+    const g=o.geometry
+    assert(g.attributes.position.array.every(Number.isFinite))
+    assert(g.attributes.normal.array.every(Number.isFinite))
+    if(g.attributes.color)assert.equal(g.attributes.color.count,g.attributes.position.count)
+  })
+  animate({...pose,sandbox:true})
+  assert(pair.children.every(o=>!o.visible),'empty sandbox')
   for(let frame=0;frame<120;frame++){
     const z=7-frame*.055
     walkPlayer({x:0,z,yaw:0,pitch:0,time:frame/60},true)
@@ -328,6 +376,13 @@ async function check(){
   }
   assert.equal(schoolHeight(...rooms.school.views.hall.slice(1,3)),wing.floor)
   group.updateMatrixWorld(true)
+  const facadeRay=new T.Raycaster(new T.Vector3(),new T.Vector3(0,0,1))
+  for(const [key,x] of [['senior',-16],['labs',16]])for(const y of [15.24,15.54,16.22]){
+    facadeRay.ray.origin.set(x,y,50)
+    const hits=facadeRay.intersectObject(env.shells[key])
+    assert(hits[0]?.object.material.isMeshBasicMaterial&&hits[1]?.object.material===materials.red,
+      'unobstructed lettering and board on '+key+' at '+y)
+  }
   const asphalt=[],stands=[]
   group.traverse(o=>{
     if(!o.isMesh)return
