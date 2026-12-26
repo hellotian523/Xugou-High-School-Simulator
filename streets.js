@@ -244,8 +244,8 @@ export function streets(b,env){
   for(const z of [-254,-112])avenue(b,env,-65.786,z,4,6.991,true,11.13)
   avenue(b,env,-6.15,-241,11,7.156,true,10.441)
   avenue(b,env,-6.15,-155,11,7.156,true,10.441)
-  avenue(b,env,9.172,-251,13,6.938,true,11.676,false)
-  avenue(b,env,9.172,-153.868,13,6.938,true,11.676,false)
+  avenue(b,env,9.172,-251,13,6.938,true,10.09,false)
+  avenue(b,env,9.172,-153.868,13,6.938,true,10.09,false)
   avenue(b,env,-168,-270,24,6.563,false,10.873)
   avenue(b,env,13,-269,27,6.894,false,12.367)
   avenue(b,env,-86.916,-45,2,8.881,true,10.486)
@@ -257,16 +257,18 @@ export function streets(b,env){
   env.tree(80.481,-49.36,8.98,true)
   avenue(b,env,80.481,-17.058,2,8.788,true,9.619)
   avenue(b,env,80.481,.518,16,8.788,true,9.619,false)
-  avenue(b,env,144.597,-140.714,8,10.113,true,12.41)
+  avenue(b,env,144.597,-84.714,2,10.113,true,12.41)
   avenue(b,env,144.597,-49.697,23,10.113,true,12.41)
   avenue(b,env,132.466,-48.849,22,9.17,true,9.109,false)
-  avenue(b,env,206.319,-247,58,7.461,true,12.813)
-  for(const [x,z,w,d] of [[175,3,71.68,91.24],[170,174,59,41],[195,-161,19,175],
+  // Leave room for the staff building and keep the hospital entrance paved.
+  avenue(b,env,206.319,-247,49,7.461,true,12.813)
+  avenue(b,env,206.319,141,6,7.461,true,12.813)
+  for(const [x,z,w,d] of [[183,3,54,91.24],[199,174,19,41],[195,-161,19,175],
     [-66,-217.85,4.22,80.3],[-66,-168,4.22,12.6],[-66,-121.9,4.22,72.8],
     [-87,103,4.72,166],[10,-205,4.05,86],[10,-117,4.05,82],[138,64,11,169]]){
     box(x,.003,z,w,.1,d,m.lawn).castShadow=false
   }
-  for(const x of [155.947,165.71,179.337,188.191,199.273])avenue(b,env,x,-36.77,10,8.588,true,11.434,false)
+  for(const x of [158.51,165.71,179.337,188.191,199.273])avenue(b,env,x,-36.77,10,8.588,true,11.434,false)
   for(const d of [-1,1]){
     for(const e of [-1,1]){
       for(let i=0;i<5;i++){
@@ -282,11 +284,12 @@ export function streets(b,env){
     env.block(d*60,-49.25,9.66,3.9)
   }
   hedge(b,env,11,-84,20,1.76,false,1.61)
-  flowerbed(b,92.53,105.709,11,2.716,0)
-  flowerbed(b,116.68,102.736,9,2.533,2)
+  flowerbed(b,106,126.71,14,2.716,0)
+  flowerbed(b,106,137.29,14,2.716,2)
+  for(const z of [126.71,137.29])env.block(106,z,14,2.716)
   for(let j=0;j<4;j++){
-    const cx=106+(j<2?-1:1)*10.561,Z=111.41+j%2*5.137
-    hedge(b,env,cx-3.22,Z,7,1.023,false,1.186)
+    const cx=106+(j<2?-1:1)*10.561,Z=128.7+j%2*6.6
+    hedge(b,env,cx-1.51,Z,4,1.023,false,1.186)
   }
 }
 
