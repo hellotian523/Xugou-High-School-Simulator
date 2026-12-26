@@ -341,6 +341,7 @@ export function eastGarden(b,env){
   for(const [x,z,w,l] of [[85,78,9,34],[85,119,9,30],[136,86,11,54],[135,133,13,27]]){
     box(x,.102,z,w,.206,l,m.masonry)
     box(x,.218,z,w-.323,.044,l-.315,m.lawn)
+    env.block(x,z,w,l)
     for(let i=0;i<l/3;i++)env.hedges.push([x+w*.364,z-l*.43+i*2.536,1.23+rnd()])
     if(l>10)for(let i=0;i<l/7;i++)env.tree(x-.5,z-l*.417+i*7.373,6.259+rnd()*3)
   }
