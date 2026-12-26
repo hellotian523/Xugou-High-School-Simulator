@@ -3,10 +3,11 @@ import {seeded,workshop,loadParts} from './model.js'
 import {southGate,streetApron,enclosure} from './gate.js'
 import {office,officeSide,monument} from './front.js'
 import {facadeKit} from './details.js'
-import {plaza,rooms} from './campus.js'
+import {plaza,rooms,spots} from './campus.js'
 import {square} from './plaza.js'
 import {teaching,westClassrooms,eastClassrooms,seniorClassrooms,northLabs} from './teaching.js'
-import {housing,frontApartment,canteen,clinic} from './living.js'
+import {housing,canteen,clinic} from './living.js'
+import {residence} from './residences.js'
 import {stadium,courts,west,sportsHall} from './sports.js'
 import {jinheSchool,forecourt} from './jinhe.js'
 import {library,eastGrounds} from './east.js'
@@ -81,12 +82,14 @@ export async function makeWorld(root,m,progress,compact){
   env.shells.senior=district(seniorClassrooms,'senior')
   district(square)
   await progress('搭建三排教学楼与四座庭院',.54)
-  district((b,e)=>housing(b,e,district))
-  env.shells.dorm=district(frontApartment,'dorm')
+  district(housing)
+  for(const room of Object.values(rooms))if(room.plan){
+    district((b,e)=>residence(b,e,room),room.key,room.name)
+  }
   env.shells.hall=district(canteen,'hall')
   env.shells.clinic=district(clinic,'clinic')
   await progress('布置运动场、球场与金河校区',.57)
-  district(stadium)
+  district(stadium,'stand')
   district(courts)
   district(west)
   env.shells.gym=district((b,env)=>sportsHall(b,env,rooms.gym.site[2],'体 育 中 心'),'gym')
@@ -97,10 +100,25 @@ export async function makeWorld(root,m,progress,compact){
   env.shells.books=district(library,'books')
   district(artsBuilding,'arts')
   env.shells.arts=district(artsDistant,'arts')
-  district((b,e)=>eastGrounds(b,e,district))
+  district(eastGrounds)
   district(eastGarden)
   await progress('栽植桃李园与林荫道',.66)
   district(streets)
   district(horizon)
+  // Keep the doorway recess in the building's own collision set, including in sandbox mode.
+  for(const key of Object.keys(rooms)){
+    const {x,z}=spots[key],{face,half}=rooms[key].door
+    const clearance=half+.3,depth=.91
+    const cut=face?[x+(face<0?-depth:-.3),z-clearance,x+(face<0?.3:depth),z+clearance]:
+      [x-clearance,z-.3,x+clearance,z+depth]
+    const site=env.buildings[rooms[key].parentKey||key]
+    if(!site)continue
+    for(const rect of site.blocks.slice()){
+      const [a,b,c,d]=rect,L=Math.max(a,cut[0]),U=Math.max(b,cut[1]),R=Math.min(c,cut[2]),V=Math.min(d,cut[3])
+      if(L>=R||U>=V)continue
+      const pieces=[[a,b,L,d],[R,b,c,d],[L,b,R,U],[L,V,R,d]].filter(([a,b,c,d])=>c>a&&d>b)
+      for(const list of [env.solids,site.blocks])list.splice(list.indexOf(rect),1,...pieces)
+    }
+  }
   return env
 }

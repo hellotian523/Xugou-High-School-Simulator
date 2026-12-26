@@ -4,12 +4,23 @@ const fs=require('node:fs')
 const path=require('node:path')
 const {createHash}=require('node:crypto')
 const {chromium}=require('playwright-core')
-const views=require('./preview/remodel-cameras.json')
+const original=require('./preview/remodel-cameras.json')
+const compare=require('./preview/campus-cameras.json')
+const floors=require('./preview/floor-cameras.json')
+const baseline=process.argv.includes('--baseline')
+const source=baseline?require('node:child_process').execFileSync('git',['rev-parse','--path-format=absolute','--git-common-dir'],{encoding:'utf8'}).trim()+'/..':__dirname
+const views=process.argv.includes('--floors')?floors:{...original,...compare,...baseline?{}:floors}
+if(baseline)views.home.level=0
+else for(const pose of [...Object.values(original),...Object.values(compare)]){
+  if(pose.room==='school'||pose.room==='books'&&(pose.level||pose.x>=-15.1||pose.z>=6.02))pose.level=(pose.level||0)+1
+  if(pose.room==='office'&&pose.x>4.28)pose.level=1
+}
 
 async function test(){
   const {rooms}=await import('./campus.js')
   const dest=process.argv[2]
-  assert.equal(Object.keys(views).length,25)
+  assert.equal(Object.keys(original).length,25)
+  assert(Object.keys(compare).length>=13)
   for(const [key,pose] of Object.entries(views)){
     assert.match(key,/^[a-zA-Z0-9-]+$/)
     assert(pose.room==null||Object.hasOwn(rooms,pose.room),key)
@@ -21,7 +32,8 @@ async function test(){
   }
   if(dest)fs.mkdirSync(dest)
   const scene=await require('esbuild').build({
-    entryPoints:[path.join(__dirname,'scene.js')],bundle:true,globalName:'campus',write:false,
+    entryPoints:[path.join(source,'scene.js')],bundle:true,globalName:'campus',write:false,
+    nodePaths:[path.join(__dirname,'node_modules')],
     target:'es2022',loader:{'.jpg':'dataurl','.png':'dataurl','.hdr':'binary','.glb':'binary'}
   })
   const chrome=process.env.CHROME||'C:/Program Files/Google/Chrome/Application/chrome.exe'

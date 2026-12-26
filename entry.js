@@ -31,18 +31,25 @@ export function entranceHall(b,key,lamp,block){
   }
   function door(x,z,yaw,width,h){
     group(x,low,z,yaw,()=>{
-      const w=width/4
+      const w=Math.min(1.28,width/2-.17),side=width/2-w
       box(0,h/2+1.31,0,width,h-2.62,.175,m.plaster)
       sign('安 全 出 口',0,2.795,.094,.955,.226,'#f5fffa','#187554','Microsoft YaHei',true)
-      for(let i=-2;i<=2;i++)box(i*w,1.31,0,.075,2.625,.096,metal)
-      for(const y of [.12,2.21,2.582])box(0,y,0,width,.091,.097,metal)
-      plane(0,1.32,0,width,2.578,pane)
+      box(0,2.582,0,width,.091,.097,metal)
+      plane(0,2.399,0,width,.329,pane)
       for(const d of [-1,1]){
-        box(d*w,1.181,.057,width*.494,.087,.011,0xa93a36)
-        rod([d*.166,.804,.124],[d*.166,1.441,.124],.021,m.steel)
-        for(const y of [.82,1.425])rod([d*.166,y,.12],[d*.166,y,.025],.014,m.steel)
-        box(d*w,.134,.061,width/2,.204,.031,metal)
+        for(const a of [w,width/2])box(d*a,1.31,0,.075,2.625,.096,metal)
+        plane(d*(w+side/2),1.127,0,side,2.211,pane)
+        group(d*w,0,0,d*pi/2,()=>{
+          const u=-d*w/2
+          plane(u,1.139,0,w,2.19,pane)
+          box(-d*w,1.13,0,.067,2.212,.081,metal)
+          box(u,1.181,.057,w,.087,.011,0xa93a36)
+          rod([-d*(w-.122),.804,.098],[-d*(w-.122),1.441,.098],.021,m.steel)
+          for(const y of [.82,1.425])rod([-d*(w-.122),y,.092],[-d*(w-.122),y,.021],.014,m.steel)
+          for(const y of [.116,2.182])box(u,y,0,w,.152,.087,metal)
+        })
       }
+      box(0,2.247,0,width,.083,.088,metal)
       box(0,.008,.757,2.329,.014,1.192,0x6c3b30)
       for(let k=-8;k<=8;k++)box(0,.019,.757+k*.063,2.303,.008,.021,0x875142)
     })
@@ -102,12 +109,17 @@ export function entranceHall(b,key,lamp,block){
     }
     for(const d of [-1,1]){
       wall(.144,d*4.409,.17,5.814,low,3.68)
-      wall(4.28,d*4.41,.184,5.821,low,3.68)
+      if(d<0)wall(4.28,-4.41,.184,5.821,low,3.68)
+      else{
+        wall(4.28,1.715,.184,.43,low,3.68)
+        wall(4.28,5.55,.184,3.54,low,3.68)
+        box(4.28,low+3.07,2.855,.184,1.22,1.85,m.plaster)
+      }
       wall(2.17,d*7.286,4.293,.166,low,3.68)
-      box(2.14+d*2.051,1.642,0,.166,3.472,14.63,m.facade)
+      box(2.14+d*2.051,1.642,-1.195,.166,3.472,12.24,m.facade)
       box(2.14,1.642,d*7.256,4.28,3.472,.165,m.facade)
-      rail(2.14+d*1.286,0,14.5,-d*pi/2)
-      rail(2.14,d*6.416,2.565,d>0?pi:0)
+      rail(2.14+d*1.286,-1.113,12.187,-d*pi/2)
+      rail(2.14,d>0?4.971:-6.416,2.565,d>0?pi:0)
       for(const z of [-5.17,-2.592,0,2.592,5.17]){
         const x=2.14+d*.931
         box(x,3.297,z,.282,.079,.282,metal)
@@ -118,37 +130,20 @@ export function entranceHall(b,key,lamp,block){
     door(.059,0,pi/2,3,3.68)
     board('← 校史　　办公 ↑　　沙盘 →',4.167,low+3.02,0,-pi/2,2.806)
   }else if(books){
-    plant(-15.807,-4.037)
+    plant(-18.47,-4.118)
     landing(-17.77,-2.946,5.35,3.452,low,3.751)
     wall(-17.77,-4.663,5.354,.172,low,3.751)
-    wall(-15.104,-2.946,.181,3.443,low,3.751)
+    for(const d of [-1,1])wall(-15.104,-2.946+d*1.36,.181,.723,low,3.751)
+    box(-15.104,low+3.114,-2.946,.181,1.274,2.01,m.plaster)
     wall(-19.331,-1.223,2.205,.161,low,3.751)
     door(-20.442,-2.951,pi/2,3.407,3.751)
-    board('图 书 馆',-15.244,low+2.217,-2.899,-pi/2,2.079)
-    board('开架阅览　2F  →',-15.242,low+1.607,-2.899,-pi/2,2.079)
-  }else{
-    plant(-27.304,4.05)
-    plant(-23.174,8.216)
-    landing(-25.253,6.144,5.646,5.806,low,3.036)
-    wall(-28.079,6.133,.172,5.831,low,3.036)
-    wall(-25.25,3.229,5.654,.168,low,3.036)
-    wall(-22.436,7.297,.174,3.488,low,3.036)
-    for(const d of [-1,1])wall(-25.25+d*2.458,9.042,.743,.156,low,3.036)
-    door(-25.25,9.042,pi,4.226,3.036)
-    board('1 号学生公寓　楼梯 →',-25.341,low+2.269,3.363,0,2.79)
-    box(-25.345,low+1.353,3.366,2.526,1.156,.086,m.trim,.013)
-    for(const [i,text] of ['宿 舍 号　 /　床 位 号','1　–　302　–　1','一号楼　三层 02 室　一号床'].entries())
-      sign(text,-25.345,low+1.753-i*.381,3.418,2.365,i===1?.37:.223,i===1?'#9a392b':'#24545a')
-    for(const z of [4.281,6.622]){
-      box(-27.944,low+1.647,z,.103,.924,1.574,m.trim)
-      sign(z>5?'早 睡 早 起':'轻 声 慢 行',-27.888,low+1.643,z,1.397,.252,'#24545a','#f6f6ed').rotation.y=pi/2
-    }
+    board('阅览　↑　　借阅 2F  →',-15.244,low+2.857,-2.946,-pi/2,2.684)
   }
   const {start,flights,count,run,landing:gap}=stairs
-  const length=count*run,w=books?3.123:office?3:2.336,h=books?3.752:office?3.36:3.036
-  const delta=-low/flights,end=books?7.534:office?11.82:-6.895
-  group(books?-16.661:0,0,books||office?0:4.397,books?-pi/2:0,()=>{
-    const height=t=>(books?floorAt(key,-16.661,t):floorAt(key,t,office?0:4.397))-site[1]
+  const length=count*run,w=books?3.123:3,h=books?3.752:3.36
+  const delta=-low/flights,end=books?7.534:11.82
+  group(books?-16.661:0,0,0,books?-pi/2:0,()=>{
+    const height=t=>(books?floorAt(key,-16.661,t):floorAt(key,t,0))-site[1]
     for(let j=0;j<flights;j++){
       const a=start+j*(length+gap),b=a+length,c=j===flights-1?end:b+gap
       const base=height(a),y=height(b)

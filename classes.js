@@ -272,7 +272,7 @@ export function lessons(b,block,key,{windows,desk,book,lamp,glass},seated){
       slab(start,end+landing,1.853,6.74)
     }
     slab(portal-3.81,portal+3.81,6.74,7.85)
-    if(!east||level===3){
+    if(level===3){
       box(0,3.585,0,59.55,.27,13.48,m.plaster)
       box(portal,3.585,7.29,7.62,.27,1.12,m.plaster)
     }

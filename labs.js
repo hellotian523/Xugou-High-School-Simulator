@@ -59,7 +59,6 @@ export function labInterior(b,block,{windows,desk,book,lamp,glass}){
   const floor=m.tile.clone();floor.color.setHex(0xcbced0);floor.roughness=.31
   box(0,-.076,0,59.53,.152,13.36,floor)
   box(0,-.076,7.23,7.62,.152,1.12,floor)
-  box(0,3.547,.48,59.55,.194,14.72,m.plaster)
   windows(0,-6.642,0,59.23,15,1.04,2.987)
   const {partition,entrance,doors}=schoolFitout(b,block,glass,paint)
   for(const d of [-1,1]){
@@ -68,7 +67,7 @@ export function labInterior(b,block,{windows,desk,book,lamp,glass}){
     partition(d*3.81,2.01,.16,11.55)
   }
   group(0,0,-5.178,0,()=>galleryFinish(b,59.11,2.689,lamp))
-  for(const z of [-1.7,1.47,4.64]){
+  for(const z of [-2.94,4.64]){
     box(0,3.394,z,1.24,.122,.281,m.trim)
     box(0,3.326,z,1.18,.034,.214,lamp)
   }

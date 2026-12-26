@@ -120,7 +120,7 @@ async function test(){
     await choose('返回课余活动','寻星之旅','前往观测室')
     await key('j')
     const inside=await state()
-    assert(inside.room==='books'&&inside.level===3)
+    assert(inside.room==='books'&&inside.level===4)
     await choose('自由破坏')
     await key('e');await key('f');await next()
     const initial=await state(free)

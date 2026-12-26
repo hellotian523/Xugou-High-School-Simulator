@@ -68,8 +68,10 @@ export function sections(env){
   const parts=[],sites=[],owned=new Set(),byId=new Map()
   const beam=new T.Raycaster(),down=new T.Vector3(0,-1,0)
   for(const [key,{groups,blocks,name}] of Object.entries(env.buildings)){
+    if(key==='stand')continue
     const start=Math.min(...blocks.map(r=>r[0])),end=Math.max(...blocks.map(r=>r[2]))
-    const count=Math.max(3,Math.round((end-start)/13))
+    // Keep the five saved clinic sections even after separating the adjacent store.
+    const count=key==='clinic'?5:Math.max(3,Math.round((end-start)/13))
     const width=(end-start)/count
     const site={key,groups,parts:[],meshes:[],index:x=>T.MathUtils.clamp(Math.floor((x-start)/width),0,count-1)}
     for(const group of groups){
@@ -135,7 +137,13 @@ export function sections(env){
   }
   function reset(ids=[]){
     broken.clear()
-    for(const id of ids)if(byId.has(id))broken.add(id)
+    // Preserve legacy progress by assigning the three former annex slots to their successors.
+    const legacy={northWing3:'store',southWing0:'hospital',southWing1:'staff'}
+    for(const id of ids){
+      const [key,n]=id.split('-')
+      const current=Object.hasOwn(legacy,key)?legacy[key]+'-'+n:id
+      if(byId.has(current))broken.add(current)
+    }
     for(const p of parts)p.group.scale.y=1
     sync()
   }

@@ -88,8 +88,10 @@ def entrance():
                 box(d*(6.27+i*.84), .575+j*.929, .871, .831, .921, .098, "limestone")
         box(d*7.95, .121, .569, 4.228, .222, .785, "granite")
         box(d*7.95, 3.857, .569, 4.241, .096, .808, "coping")
-        box(d*7.614, 1.54, -1.71, 4.828, 2.68, 3.86, "limestone")
-        box(d*7.614, .148, -1.71, 4.89, .256, 3.92, "granite")
+        # Both booths face the pedestrian lane. The glazing is translucent in Three.js.
+        box(d*7.614, .067, -1.71, 4.83, .126, 3.86, "granite")
+        box(d*9.945, 1.49, -1.71, .166, 2.755, 3.832, "limestone")
+        box(d*7.614, 1.49, .126, 4.775, 2.775, .181, "limestone")
         box(d*7.614, 2.97, -1.71, 5.064, .247, 4.08, "frame")
         box(d*7.614, 3.133, -1.71, 5.188, .085, 4.19, "coping")
         for end in (False, True):
@@ -98,14 +100,21 @@ def entrance():
                     box(d*(7.614+u), y, -3.64-v, w, h, depth, key)
                 else:
                     box(d*(5.2-v), y, -1.71+u, depth, h, w, key)
-            L = 4.45 if end else 3.54
-            sash(0, 1.745, .017, L+.12, 1.84, .055, "black")
-            sash(0, 1.751, .052, L, 1.746, .036, "glass")
-            sash(0, .839, .067, L+.264, .077, .277, "coping")
-            for y in (.891, 1.308, 2.239, 2.613):
-                sash(0, y, .073, L+.067, .052, .132, "frame")
-            for i in range(6):
-                sash((i/5-.5)*L, 1.745, .064, .052, 1.78, .107, "frame")
+            for u, L, count in ([(0, 4.45, 5)] if end else [(-1.35, .79, 1), (1.35, .79, 1)]):
+                sash(u, .477, -.068, L+.11, .759, .154, "limestone")
+                sash(u, 2.731, -.068, L+.111, .304, .154, "limestone")
+                sash(u, .839, .037, L+.148, .077, .255, "coping")
+                for y in (.891, 1.308, 2.239, 2.613):
+                    sash(u, y, .033, L+.067, .052, .123, "frame")
+                for i in range(count+1):
+                    sash(u+(i/count-.5)*L, 1.745, .028, .052, 1.78, .107, "frame")
+            for side in (-1, 1):
+                sash(side*(2.32 if end else 1.835), 1.49, -.066, .193, 2.728 if end else 2.742, .177, "limestone")
+            if not end:
+                sash(0, 2.602, -.065, 1.935, .521, .174, "limestone")
+                sash(0, 2.337, .024, 1.946, .075, .143, "frame")
+                for side in (-1, 1):
+                    sash(side*.915, 1.234, -.056, .091, 2.22, .193, "frame")
     gate.place()
 
 

@@ -201,6 +201,7 @@ async function test() {
       await mission();await choose('收好三天');await expectTitle('最暖心')
       await shot('end')
       assert.equal((await state()).done,true)
+      console.log('PASS: three-day programme and graduation')
       await close();await page.reload();await ready();await shot('night')
       await mission();await choose('清晨')
       assert.equal(await page.locator('#clock').textContent(),'07:25')
@@ -243,6 +244,7 @@ async function test() {
         ['金河中学','走进红楼','jinhe'],['中楼','走进中楼西翼','school'],['办公楼','走进办公楼','office'],['学生餐厅','走进学生餐厅','hall'],
         ['图书馆','走进图书馆','books'],['学生公寓','走进学生公寓','dorm']
       ]){
+        console.log('Visiting',room,Object.keys(rooms[room].views).length,'views')
         await mapTo(name)
         await press('m')
         assert.equal(await page.locator('.buildings button').count(),Object.keys(rooms).length)
@@ -291,13 +293,13 @@ async function test() {
           await page.locator('#promenade.leading').waitFor({state:'detached',timeout:110000})
           assert.equal(await page.locator('#place span').innerText(),'西翼四层 · 2402 班')
           await page.reload();await ready()
-          assert.equal((await state()).level,2)
+          assert.equal((await state()).level,3)
           await press('e');await expectTitle('2402 班黑板')
           await close();await press('g')
           await page.locator('#promenade.leading').waitFor()
           await page.locator('#promenade.leading').waitFor({state:'detached',timeout:110000})
           assert.equal(await page.locator('#place span').innerText(),'高一（6）班')
-          assert.equal((await state()).level,0)
+          assert.equal((await state()).level,1)
           await nearby('单摆演示台')
           await choose('左边');await expectTitle('观察正确');await close()
           await nearby('静物写生台');await choose('换个主题')
@@ -361,6 +363,7 @@ async function test() {
             await press('m');await choose('走进红楼')
           }
           if(room==='hall'){
+            await press('m');await choose('从窗口看大厅')
             await press('g')
             await expectTitle('窗口小黑板')
             await close()
@@ -416,18 +419,18 @@ async function test() {
               await press('e')
             }
             await nearby('电子检索台')
-            await walkTo('步行去球幕厅',2);await expectTitle('穹顶下的星空')
+            await walkTo('步行去球幕厅',3);await expectTitle('穹顶下的星空')
             for(const [label,view] of [['看北斗七星','dipper'],['看夏季大三角','triangle']]){
               await choose(label)
               const {x,z,yaw,pitch}=await state()
               assert.deepEqual([x,z,yaw,pitch],rooms.books.views[view].slice(1,5))
               await press('e');await expectTitle('穹顶下的星空')
             }
-            await walkTo('步行去观测室',3);await expectTitle('折射望远镜')
+            await walkTo('步行去观测室',4);await expectTitle('折射望远镜')
             await page.reload();await ready()
             assert.equal(await page.locator('#place span').innerText(),'天文天象馆 · 观测室')
             await press('e');await expectTitle('折射望远镜')
-            await walkTo('下楼去借阅处',0)
+            await walkTo('下楼去借阅处',1)
             await page.locator('dialog').waitFor()
             await close()
           }
@@ -467,14 +470,16 @@ async function test() {
           assert.equal((await state()).room,null,'return from '+room)
           assert.deepEqual([(await state()).x,(await state()).z],outside(spots[room]))
           if(room==='clinic')assert.equal(await page.locator('#place span').innerText(),'医务室南门外')
-          // The exit faces away from the doorway. Back through it twice without using the map.
+          // Back through the doorway, then retrace the path without reversing the camera.
           for(const expected of [room,null]){
-            await page.keyboard.down('s')
+            const direction=expected?'s':'w'
+            await page.keyboard.down(direction)
             try{
               await page.locator('#leave').waitFor({state:expected?'visible':'hidden'})
               assert.equal((await state()).room,expected,'walking through '+room+' door')
-            }finally{await page.keyboard.up('s')}
+            }finally{await page.keyboard.up(direction)}
           }
+          console.log('PASS: walked in and out of',room)
         }
       }
       await mapTo('北楼')
@@ -553,12 +558,20 @@ async function test() {
               const buttons=map.querySelectorAll('.floor-row button,.buildings button')
               return buttons.length===expected&&map.scrollWidth<=map.clientWidth+1&&[...buttons].every(b=>
                 b.offsetHeight>=44&&b.scrollWidth<=b.clientWidth+1)
-            },title==='2407 班'?36:18),'touch map '+title+' at '+width)
+            },Object.keys(rooms).length-1+Object.keys(rooms[title==='2407 班'?'east':'school'].views).length),'touch map '+title+' at '+width)
           }
         }
         await mobile.locator('#contents').getByRole('button',{name:title,exact:true}).tap()
         assert.equal(await mobile.locator('#place span').innerText(),place)
       }
+      await mobile.locator('#map').tap()
+      await mobile.getByRole('button',{name:'走进8 号公寓',exact:true}).tap()
+      await mobile.locator('#map').tap()
+      const filter=mobile.getByRole('searchbox',{name:'查找楼内地点'})
+      await filter.fill('8-313')
+      assert.equal(await mobile.locator('.floor-row button:visible').count(),1)
+      await mobile.locator('.floor-row button:visible').tap()
+      assert.match(await mobile.locator('#place span').innerText(),/^8-313/)
       await mobile.close()
       assert.deepEqual(issues,[])
       console.log('PASS: three days, race, quests, saves, downloads, restart, '+Object.keys(rooms).length+' interiors, doors, stairs, roads, stadium, promenade, flight, layouts and touch')

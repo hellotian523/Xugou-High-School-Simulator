@@ -1,0 +1,127 @@
+{
+  "apartments": {
+    "x": 88,
+    "z": -86,
+    "yaw": -0.988,
+    "pitch": 0.158,
+    "phase": 0
+  },
+  "one-door": {
+    "x": 49.05,
+    "z": -95.4,
+    "yaw": 0,
+    "pitch": 0.087,
+    "phase": 1
+  },
+  "house8": {
+    "x": 68.016,
+    "z": -217,
+    "yaw": 0,
+    "pitch": 0.226,
+    "phase": 0
+  },
+  "dining": {
+    "x": 92.01,
+    "z": -68,
+    "yaw": 0.664,
+    "pitch": 0.117,
+    "phase": 1
+  },
+  "sports": {
+    "x": -74.5,
+    "z": -7.5,
+    "yaw": -1.691,
+    "pitch": 0.195,
+    "phase": 1
+  },
+  "north-services": {
+    "x": 0,
+    "z": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "phase": 0,
+    "aerial": {
+      "angle": 0.574,
+      "cx": 102,
+      "cz": -159,
+      "tilt": 0.614,
+      "radius": 187
+    }
+  },
+  "east-services": {
+    "x": 0,
+    "z": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "phase": 1,
+    "aerial": {
+      "angle": -0.815,
+      "cx": 165,
+      "cz": 113,
+      "tilt": 0.642,
+      "radius": 137
+    }
+  },
+  "architecture": {
+    "x": 0,
+    "z": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "phase": 0,
+    "aerial": {
+      "angle": 3.14159,
+      "cx": 0,
+      "cz": 97,
+      "tilt": 0.368,
+      "radius": 161
+    }
+  },
+  "full-site": {
+    "x": 0,
+    "z": 0,
+    "yaw": 0,
+    "pitch": 0,
+    "phase": 1,
+    "aerial": {
+      "angle": -0.18,
+      "cx": 2,
+      "cz": -34,
+      "tilt": 1.067,
+      "radius": 485
+    }
+  },
+  "home": {
+    "room": "dorm",
+    "x": 0,
+    "z": 2.72,
+    "yaw": 0,
+    "pitch": -0.1,
+    "phase": 1,
+    "level": 2
+  },
+  "library-front": {
+    "x": 64.1,
+    "z": 38.12,
+    "yaw": 1.107,
+    "pitch": 0.239,
+    "phase": 0
+  },
+  "jinhe-hall": {
+    "room": "jinhe",
+    "x": 0,
+    "z": 16.6,
+    "yaw": 0.023,
+    "pitch": 0.258,
+    "phase": 1,
+    "level": 0
+  },
+  "corridor": {
+    "room": "school",
+    "x": 6.44,
+    "z": 11.55,
+    "yaw": -0.12,
+    "pitch": 0.042,
+    "phase": 0,
+    "level": 0
+  }
+}

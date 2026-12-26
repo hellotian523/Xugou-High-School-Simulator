@@ -1,5 +1,6 @@
 import * as T from 'three'
-import {jinheHeight,westRooms} from './campus.js'
+import {jinheHeight,westRooms,rooms} from './campus.js'
+import {classroomSet} from './annex.js'
 import {seeded,drawn,workshop} from './model.js'
 import {flagMap} from './plaza.js'
 import {microscope} from './labs.js'
@@ -225,12 +226,92 @@ export function jinheInterior(b,{desk,chair,book,lamp,glass},seated){
       sign(name,.032,0,.04,1.01,.235,'#fff6de')
     })
   }
+  function partition(a,end,at,vertical,doors=[]){
+    const segment=(lo,hi)=>{
+      if(hi<=lo)return
+      const mid=(lo+hi)/2
+      if(vertical)wall(at,mid,.18,hi-lo)
+      else wall(mid,at,hi-lo,.18)
+    }
+    for(const u of doors){
+      segment(a,u-.839)
+      group(vertical?at:u,0,vertical?u:at,vertical?PI/2:0,()=>{
+        box(0,(roof+2.48)/2,0,1.678,roof-2.48,.18,walls)
+        box(0,2.452,0,1.718,.093,.221,frame)
+        for(const s of [-1,1])box(s*.807,1.216,0,.085,2.432,.217,frame)
+      })
+      a=u+.839
+    }
+    segment(a,end)
+  }
+  function wings(){
+    function lining(n,span){
+      const w=n*span
+      box(0,.462,0,w,.924,.032,paint)
+      box(0,.902,0,w,.056,.14,frame)
+      box(0,3.273,0,w,.402,.032,walls)
+      for(let i=0;i<=n;i++){
+        const edge=i===0?1:i===n?-1:0
+        box((i-n/2+edge*.085)*span,2,0,span*(edge?.17:.34),2.15,.032,walls)
+      }
+    }
+    group(0,0,-20.1,0,()=>lining(21,3.2))
+    for(const s of [-1,1]){
+      group(s*24,0,20.1,0,()=>lining(6,3.2))
+      group(s*33.293,0,0,PI/2,()=>lining(9,2.4))
+      for(const t of [-1,1])box(s*33.293,roof/2,t*15.455,.046,roof,9.31,walls)
+    }
+    const north=[-2,-1,0,1,2].map(k=>k*7.62)
+    partition(-33.31,33.31,-11.21,false,[-21.235,...north,21.235])
+    for(const x of [-11.43,-3.81,3.81,11.43])wall(x,-15.66,.18,8.9)
+    for(const s of [-1,1]){
+      for(const d of [-1,1]){
+        wall(s*20.04,d*15.66,.18,8.9)
+        strip(s*21.235,6*d,PI/2)
+      }
+      const gates=[17.28*s,21.235*s].sort((a,b)=>a-b)
+      partition(s<0?-33.31:14.4,s<0?-14.4:33.31,11.21,false,gates)
+      if(s<0){
+        for(const x of [-20.04,-22.43])partition(-11.21,11.21,x,true,[-7.57,7.57])
+        wall(-27.87,0,10.88,.18)
+      }else{
+        for(const x of [20.04,22.43]){
+          partition(-11.21,-2.137,x,true,[-7.57])
+          partition(2.137,11.21,x,true,[7.57])
+        }
+        partition(25.296,33.31,-2.137,false,[26.66])
+        partition(25.296,33.31,2.137,false)
+      }
+    }
+    for(const u of rooms.jinhe.units){
+      if(u.level!==level)continue
+      const {x,z,w,d,kind,code,entry:[a,c,dx,dz]}=u
+      const yaw=Math.atan2(-dx,-dz)
+      if(Math.abs(a)>16)placard(a+1.42*dz,c-1.42*dx,yaw,code+' · '+kind,teal,1.748)
+      if(kind==='资料室'){
+        for(const t of [-1,1]){
+          box(31.162,1.066,t*1.666,3.92,2.133,.53,m.wood)
+          for(let j=0;j<5;j++)box(31.162,.285+j*.388,t*1.382,3.814,.302,.079,j%2?teal:m.cream)
+          block(31.162,t*1.666,3.92,.58)
+        }
+        strip(x,z)
+        continue
+      }
+      const side=dx!==0,turn=side?Math.sign(z):-(Math.sign(x)||1)
+      const angle=side?(turn>0?PI:0):turn*PI/2
+      const stop=side?(a,c,r,t)=>block(x-turn*a,z-turn*c,r,t):(a,c,r,t)=>block(x+turn*c,z-turn*a,t,r)
+      group(x,0,z,angle,()=>{
+        classroomSet(b,kind,stop,(side?w:d)-.18,(side?d:w)-.18,code,boards)
+        for(const s of [-1,1])for(const t of [-1,1])strip(s*1.956,t*(side?d:w)*.247)
+      })
+    }
+  }
   function landing(){
     const caption=['一层','二层','三层','四层'][level]
     wall(22.56,2.137,5.3,.19)
     wall(22.56,-2.137,5.3,.19)
     wall(25.296,0,.192,4.45)
-    for(const d of [-1,1])wall(20.038,d*6.693,.198,9.13)
+    wings()
     if(!level)wall(20.038,-1.03,.198,2.06)
     if(level===3)wall(20.038,1.03,.198,2.06)
     if(level<3){
@@ -245,23 +326,16 @@ export function jinheInterior(b,{desk,chair,book,lamp,glass},seated){
     box(20.048,2.922,0,.21,1.082,4.104,walls)
     if(level<3)placard(19.92,.994,-PI/2,'上楼  ↗')
     if(level)placard(19.92,-1.019,-PI/2,'↙  下楼')
-    wall(-20.04,0,.182,22.5)
     for(const side of [-1,1]){
-      wall(side*17.243,11.21,5.727,.166)
       for(let i=-1;i<=1;i++){
         strip(side*18.137,i*6,PI/2)
         box(side*18.117,roof-.113,i*5.53,3.841,.239,.283,walls)
       }
       for(let i=-2;i<=2;i++)strip(i*7.84,side*9.718)
     }
-    wall(0,-11.21,40,.195)
     for(let k=-2;k<=2;k++){
       const x=k*7.62
-      box(x,1.236,-11.073,1.194,2.474,.105,frame)
-      box(x,1.185,-11.002,1.061,2.365,.061,door)
-      box(x,1.836,-10.967,.642,.729,.021,m.wallGlass)
-      box(x+.378,1.006,-10.921,.17,.035,.082,m.steel)
-      placard(x+1.037,-11.061,0,(level+1)+'0'+(k+4),teal,1.374)
+      placard(x,-11.061,0,(level+1)+'0'+(k+4),teal,2.765)
       for(const u of [x-2.21,x+2.21]){
         box(u,2.029,-11.079,2.198,1.08,.085,metal)
         box(u,2.029,-11.029,2.126,1.012,.019,m.panes[(level+k+2)%4])
@@ -293,11 +367,7 @@ export function jinheInterior(b,{desk,chair,book,lamp,glass},seated){
         sign(['阅 览 室','书 法 教 室','生 物 教 室','计算机教室'][level],0,1.936,.048,2.378,.464,'#f8e9bd')
         sign('←　南侧回廊　'+caption,0,1.441,.05,2.11,.251,'#e0ebde')
       })
-      for(const a of [-1,1])group(a*19.841,0,d*7.57,-a*PI/2,()=>{
-        box(0,1.21,0,1.311,2.422,.108,frame)
-        box(0,1.168,.061,1.161,2.336,.053,0x25413e)
-        box(.385,1.055,.117,.183,.039,.059,m.steel)
-      })
+      for(const a of [-1,1])placard(a*19.906,d*7.57,-a*PI/2,a<0?'西廊':'东廊',teal,2.765)
     }
   }
   function lobby(){

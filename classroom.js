@@ -1,5 +1,6 @@
 import * as T from 'three'
-import {wing,rooms,upperWest,westBays} from './campus.js'
+import {wing,rooms,upperWest,westBays,westAnnex} from './campus.js'
+import {windowWall,classroomSet} from './annex.js'
 import {schoolFlights,chalkboard,galleryFinish,classPlate} from './classes.js'
 import land from './land.json'
 import {drawn,seeded} from './model.js'
@@ -7,7 +8,7 @@ import {drawn,seeded} from './model.js'
 const {PI,sin,cos}=Math
 const skirt=0xe5ddc9, trim=0x40575b, enamel=0xd4d5d0
 
-export function teachingInterior(b,block,board,upperBlock,upperBoard){
+export function teachingInterior(b,block,board,upperBlock,upperBoard,floors,extra){
   const {box,group,m,sign,rod,cylinder,ball}=b
   const {floor:h,foot,top,stairZ:z}=wing
   const fans=[],swings=[]
@@ -17,11 +18,12 @@ export function teachingInterior(b,block,board,upperBlock,upperBoard){
     const edge=z+d*2.81
     box(-1.094,h,edge,10.64,2*h,.19,m.plaster)
     box(-2.77,.604,edge-d*.113,6.91,1.208,.037,skirt)
-    box(-5.25,1.416,z+d*2.16,2.3,2.832,1.24,m.facade)
+    box(d>0?-6.125:-5.25,1.416,z+d*2.16,d>0?.55:2.3,2.832,1.24,m.facade)
     box(-6,1.53,z+d*1.421,.146,3.071,.154,m.steel)
     const side=z+d*1.723
     box(-.23,1.979,side,7.22,3.98,.161,m.plaster)
-    block(-1.2,side,10,.151)
+    if(d<0)block(-1.2,side,10,.151)
+    else block(-.23,side,7.22,.151)
     const ramp=box((foot+top)/2,h/2+.57,side-d*.086,top-foot,1.14,.024,skirt)
     ramp.geometry.applyMatrix4(new T.Matrix4().makeShear(h/(top-foot),0,0,0,0,0))
     rod([foot,1.037,side-d*.143],[top,h+1.037,side-d*.143],.04,m.wood)
@@ -38,7 +40,7 @@ export function teachingInterior(b,block,board,upperBlock,upperBoard){
     box(0,0,0,1.536,1.264,.054,m.steel)
     box(0,0,.033,1.466,1.188,.024,0x1f4b55)
     sign('中楼西翼　楼层索引',0,.416,.052,1.219,.174,'#ffde9b')
-    for(const [i,label] of ['4F　 2401　 2402','3F　 2414　 2413','2F　 六班 · 学科教室'].entries()){
+    for(const [i,label] of ['4F　 2401　 2402','3F　 2414　 2413','2F　 六班 · 学科教室','1F　 西廊　→'].entries()){
       box(0,.259-i*.26,.046,1.304,.007,.007,m.trim)
       sign(label,0,.133-i*.26,.052,1.205,.145)
     }
@@ -71,6 +73,8 @@ export function teachingInterior(b,block,board,upperBlock,upperBoard){
     })
     for(const x of [-1.18,1.4])box(x,6.948,z+d*1.014,1.38,.062,.153,m.light)
   }
+  box(1.51,-.093,10.24,9.59,.185,1.124,m.tile)
+  box(3.891,1.612,8,.851,3.202,3.373,m.plaster)
   for(const [level,row] of upperWest.entries())group(0,h*(level+1),0,0,()=>{
     const stop=level===0?block:level===1?upperBlock:()=>{}
     // Real window openings in the south wall. The trees outside are the courtyard trees.
@@ -128,6 +132,42 @@ export function teachingInterior(b,block,board,upperBlock,upperBoard){
     }
     gallery(b,stop,level)
     westStairs(b,level)
+  })
+  for(const [l,row] of westAnnex.entries())group(0,h*l,0,0,()=>{
+    const stop=(x,z,w,d)=>floors[l].push([x-w/2,z-d/2,x+w/2,z+d/2])
+    if(!l){
+      gallery(b,stop,-1)
+      box(0,1.8,23.558,8.99,3.601,4.768,m.facade)
+    }
+    for(const [i,[z,d,title]] of row.entries()){
+      const code=(l+1)*100+i+1
+      box(0,-.098,z,9.14,.196,d,m.tile)
+      box(0,3.543,z,9.168,.142,d,m.plaster)
+      windowWall(b,-4.594,z,d,3.49,3,PI/2)
+      const a=z-d/2
+      box(0,1.746,a,9.113,3.492,.16,m.plaster)
+      stop(0,a,9.126,.165)
+      if(!l&&i===4){
+        box(0,1.747,z+d/2,9.129,3.494,.16,m.plaster)
+        stop(0,z+d/2,9.126,.165)
+      }
+      const t=d/2-1.54
+      for(const s of [-1,1]){
+        const door=z+s*t
+        box(4.541,1.745,z+s*(d/2-.39),.187,3.49,.78,m.plaster)
+        stop(4.541,z+s*(d/2-.39),.187,.78)
+        box(4.541,2.885,door,.181,1.21,1.55,m.plaster)
+        for(const k of [-1,1])box(4.54,1.14,door+k*.732,.218,2.28,.081,trim)
+        box(4.72,1.131,door-s*1.448,.076,2.262,1.397,enamel)
+        box(4.767,1.64,door-s*1.448,.044,.747,1.115,m.window)
+        stop(4.72,door-s*1.448,.097,1.397)
+        sign(code+' '+title,4.655,2.659,door,1.367,.32,'#fff','#215268').rotation.y=PI/2
+      }
+      box(4.541,1.745,z,.194,3.49,2*t-1.508,m.plaster)
+      stop(4.541,z,.194,2*t-1.508)
+      for(const x of [-2.272,2.272])for(const k of [-1,0,1])box(x,3.316,z+k*d*.332,1.072,.108,.244,m.light)
+      extra.group(0,h*l,z,0,()=>classroomSet(extra,title,(x,u,w,d)=>stop(x,z+u,w,d),9.107,d,code))
+    }
   })
   return time=>{
     for(const [i,fan] of fans.entries())fan.rotation.y=time*(4.56+i*.13)
@@ -263,17 +303,6 @@ function gallery(b,block,level){
     for(let j=1;j<=3;j++)box(8.109,.966,z+j*.976,.051,.437,.045,m.steel)
   }
   const row=upperWest[level]
-  for(const [z,d] of row?[[-16.47,33.76]]:[[-29.6,7.5]]){
-    box(0,1.86,z,9.13,3.72,d,m.facade)
-    block(0,z,9.12,d)
-    for(let u=z-d*.5+2.36;u<z+d*.5-1;u+=4.58){
-      box(4.626,1.207,u,.142,2.418,1.35,enamel)
-      box(4.711,1.716,u,.036,.737,.954,m.glass)
-      box(4.734,1.068,u+.489,.061,.039,.198,m.steel)
-      box(4.621,1.876,u+1.817,.218,1.068,1.78,m.trim)
-      box(4.74,1.876,u+1.817,.033,.965,1.693,m.window)
-    }
-  }
   for(const z of row?[4.66,15]:[-1.002,-11.32,-21.663,15]){
     group(4.683,1.901,z,PI/2,()=>{
       box(0,0,0,2.767,1.293,.064,m.steel)
@@ -287,7 +316,7 @@ function gallery(b,block,level){
       }
     })
   }
-  for(const z of [-28.32,25.923]){
+  for(const z of [-33.32,25.923]){
     box(6.217,1.052,z,3.568,2.114,.156,m.facade)
     box(6.217,2.812,z,3.568,1.425,.164,m.window)
     for(const d of [-1,1]){

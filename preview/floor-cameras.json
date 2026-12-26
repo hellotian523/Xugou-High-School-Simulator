@@ -1,0 +1,76 @@
+{
+  "five": {
+    "room": "house8",
+    "x": -12.31,
+    "z": 4.32,
+    "yaw": 1.58,
+    "pitch": -0.103,
+    "phase": 0,
+    "level": 4
+  },
+  "stairs": {
+    "room": "house4",
+    "x": -18.792,
+    "z": 1.82,
+    "yaw": -1.676,
+    "pitch": -0.015,
+    "phase": 1,
+    "level": 2
+  },
+  "house8-window": {
+    "room": "house8",
+    "x": 10.442,
+    "z": 6.017,
+    "yaw": 3.141592653589793,
+    "pitch": -0.073,
+    "phase": 0,
+    "level": 2
+  },
+  "laundry": {
+    "room": "northWing1",
+    "x": -8.15,
+    "z": -1.542,
+    "yaw": -0.256,
+    "pitch": -0.119,
+    "phase": 1,
+    "level": 0
+  },
+  "greenhouse": {
+    "room": "eastWing3",
+    "x": 0,
+    "z": -1.24,
+    "yaw": 0.168,
+    "pitch": -0.123,
+    "phase": 0,
+    "level": 0
+  },
+  "red-north": {"room":"jinhe","x":-5.07,"z":-12.33,"yaw":-1.124,"pitch":-0.134,"phase":0,"level":2},
+  "red-landing": {"room":"jinhe","x":12.63,"z":-9.67,"yaw":-1.209,"pitch":-0.044,"phase":0,"level":1},
+  "red-corner": {"room":"jinhe","x":21.235,"z":13.54,"yaw":1.858,"pitch":-0.135,"phase":0,"level":3},
+  "office-west": {"room":"office","x":-13.487,"z":0.07,"yaw":-1.48,"pitch":-0.045,"phase":0,"level":4},
+  "office-bridge": {"room":"office","x":-1.42,"z":4.39,"yaw":-1.107,"pitch":-0.026,"phase":0,"level":1},
+  "office-east": {"room":"office","x":20.17,"z":0.158,"yaw":1.757,"pitch":-0.066,"phase":0,"level":2},
+  "office-outer": {"room":"office","x":39.4,"z":5.446,"yaw":2.859,"pitch":-0.147,"phase":0,"level":3},
+  "supermarket":{"room":"store","x":6.83,"z":1.936,"yaw":3.04,"pitch":-0.169,"phase":0,"level":0},
+  "bank":{"room":"store","x":15.51,"z":2.042,"yaw":2.86,"pitch":-0.152,"phase":0,"level":0},
+  "book-foyer":{"room":"books","x":-19.67,"z":-2.862,"yaw":1.714,"pitch":0.064,"phase":0,"level":0},
+  "book-reading":{"room":"books","x":-11.26,"z":-0.643,"yaw":-2.887,"pitch":-0.112,"phase":0,"level":0},
+  "book-gallery":{"room":"books","x":-14.168,"z":-2.834,"yaw":1.456,"pitch":-0.08,"phase":0,"level":2},
+  "book-east":{"room":"books","x":7.217,"z":-8.028,"yaw":0.024,"pitch":0.454,"phase":0,"level":2},
+  "gate-west":{"room":"gateWest","x":1.58,"z":1.179,"yaw":-0.938,"pitch":-0.212,"phase":0,"level":0},
+  "gate-east":{"room":null,"x":1.463,"z":199.289,"yaw":1.561,"pitch":0.025,"phase":0},
+  "school-ground":{"room":"school","x":3.631,"z":-27.3885,"yaw":-0.854,"pitch":-0.093,"phase":0,"level":0},
+  "north-lab":{"room":"labs","x":-24,"z":-5.18,"yaw":1.395,"pitch":-0.061,"phase":0,"level":3},
+  "clinic-upper":{"room":"clinic","x":9.4,"z":0,"yaw":-1.513,"pitch":-0.085,"phase":0,"level":1},
+  "dining-upper":{"room":"hall","x":4.93,"z":3.8,"yaw":-1.41,"pitch":-0.117,"phase":0,"level":2},
+  "book-astro":{"room":"books","x":-14.153,"z":-12.71,"yaw":3.037,"pitch":0.032,"phase":0,"level":3},
+  "staff": {
+    "room": "staff",
+    "x": 6.631,
+    "z": -1.217,
+    "yaw": -0.121,
+    "pitch": -0.191,
+    "phase": 1,
+    "level": 3
+  }
+}

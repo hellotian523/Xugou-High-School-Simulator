@@ -8,6 +8,7 @@ import campusAsset from './modeling/campus.glb'
 import artsAsset from './modeling/arts.glb'
 import fixturesAsset from './modeling/fixtures.glb'
 import astronomyAsset from './modeling/astronomy.glb'
+import livingAsset from './modeling/living.glb'
 import skyDay from './assets/kloofendal_48d_partly_cloudy_puresky_hdri.hdr'
 import skySunset from './assets/qwantani_dusk_2_puresky_hdri.hdr'
 import stone from './assets/square_concrete_pavers_Diffuse.jpg'
@@ -258,7 +259,7 @@ export function loadModel(asset){
 export async function loadParts(m){
   m.parts=new Map()
   m.sashes=[]
-  for(const asset of [campusAsset,artsAsset,fixturesAsset,astronomyAsset]){
+  for(const asset of [campusAsset,artsAsset,fixturesAsset,astronomyAsset,livingAsset]){
     const {scene}=await loadModel(asset)
     for(const component of scene.children){
       // The Blender file lays out the kit for inspection. Each mesh has a local mounting origin.

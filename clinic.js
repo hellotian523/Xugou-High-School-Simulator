@@ -6,7 +6,6 @@ export function clinicInterior(b,block,{windows,desk,book,lamp,glass}){
   const {box,part,plane,sign,group,cylinder,rod,shade,m}=b
   const floor=m.tile.clone();floor.color.setHex(0xe1eeec);floor.roughness=.33
   box(4.63,-.08,0,26.46,.16,12.04,floor)
-  box(4.63,3.532,0,26.46,.164,12.04,m.plaster)
   windows(4.63,-5.984,0,26.36,8,1.11,2.957)
   windows(-4.9,5.967,PI,7.28,2,1.11,2.957)
   windows(9.535,5.967,PI,16.53,5,1.11,2.957)

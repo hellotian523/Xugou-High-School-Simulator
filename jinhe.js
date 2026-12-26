@@ -18,7 +18,7 @@ export async function jinheSchool(root,env,m){
     transparent:true,opacity:.103,depthWrite:false})
   const vault=glass.clone()
   vault.opacity=.168
-  const paint={clay,roof,lite:glass,skylight:vault,plaster:m.facade,handrail:0x282b30,
+  const paint={clay,roof,lite:glass,window:glass,skylight:vault,plaster:m.facade,handrail:0x282b30,
     blue:0x337a93,spine:0x87888b,joint:0x393d42}
   scene.updateMatrixWorld()
   scene.traverse(o=>{
@@ -60,8 +60,12 @@ export async function jinheSchool(root,env,m){
   const cover=workshop(glazing,m)
   cover.box(0,1.488,18.73,7.005,2.973,.069,m.wallGlass)
   for(let level=0;level<4;level++){
-    for(const side of [-1,1])for(let i=-1;i<=1;i++)
-      cover.box(9.6*side+i*3.2,2+level*jinheHeight,20.163,2.126,2.15,.022,m.panes[(i+level+(side<0?2:1))%4])
+    for(const side of [-1,1]){
+      for(let bay=-3;bay<=3;bay++)if(side<0||bay)for(let i=-1;i<=1;i++)
+        cover.box(9.6*bay+i*3.2,2+level*jinheHeight,side*20.163,2.126,2.15,.022,m.panes[(i+level+4+bay)%4])
+      for(let k=-4;k<=4;k++)
+        cover.box(side*33.365,2+level*jinheHeight,2.4*k,.022,2.15,1.592,m.panes[(k+level+4)%4])
+    }
     if(level)for(const d of [-1,1])
       cover.box(d*2.4,2+level*jinheHeight,20.636,2.913,2.15,.022,m.panes[level])
   }

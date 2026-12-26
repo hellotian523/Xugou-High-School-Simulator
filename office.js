@@ -158,15 +158,15 @@ export function officeInterior(b,block,{windows,desk,book,lamp,glass}){
       }
     })
     block(4.068,-4.342,.278,4.918)
-    group(4.04,0,4.397,-pi/2,()=>{
-      box(0,1.744,0,4.414,2.321,.139,claret)
-      panel('办公楼　／　楼 层 索 引',0,2.512,.085,3.861,.435)
-      for(const [i,text] of ['2F　　 教师办公室　　教研室','1F　　 校史展廊　　　中央通廊'].entries()){
-        sign(text,0,1.879-i*.589,.081,3.937,.305,'#fff5e3')
-        box(0,1.597-i*.597,.089,3.866,.012,.019,m.gold)
+    group(4.04,0,5.316,-pi/2,()=>{
+      box(0,1.744,0,2.81,2.321,.139,claret)
+      panel('办公楼　楼 层 索 引',0,2.541,.085,2.431,.345)
+      for(const [i,text] of ['3–5F　西梯上楼','2F　荣誉廊　教师办公室','1F　校史展廊　东区'].entries()){
+        sign(text,0,2.055-i*.469,.081,2.386,.229,'#fff5e3')
+        box(0,1.846-i*.469,.089,2.488,.012,.019,m.gold)
       }
     })
-    block(4.049,4.397,.281,4.46)
+    block(4.049,5.316,.281,2.81)
   })
   // Keep the stairwell open. The two windowed rooms meet the gallery at its landing.
   for(const d of [-1,1]){
@@ -185,8 +185,12 @@ export function officeInterior(b,block,{windows,desk,book,lamp,glass}){
       }
     }
     for(const x of [4.28,19.06]){
-      box(x,1.68,z,.184,3.36,5.833,m.plaster)
-      box(x,.088,z,.225,.176,5.825,oak)
+      const west=x<5&&d>0,east=x>18&&d<0
+      const center=west?3.23:east?-5.389:z,len=west?3.464:east?3.86:5.833
+      box(x,1.68,center,.184,3.36,len,m.plaster)
+      box(x,.088,center,.225,.176,len,oak)
+      block(x,center,.184,len)
+      if(west||east)box(x,2.947,west?6.14:-2.49,.184,.826,west?2.36:1.944,m.plaster)
     }
     for(const [x,w] of [[8.141,7.722],[16.556,5.008]]){
       box(x,1.68,d*1.522,w,3.36,.177,m.plaster)
@@ -240,7 +244,7 @@ export function officeInterior(b,block,{windows,desk,book,lamp,glass}){
   })
   block(18.642,0,.735,2.997)
   // The south office has paired workstations with a clear aisle from the gallery.
-  for(const x of [6.681,9.734,16.35])for(const z of [3.614,5.535]){
+  for(const x of [6.681,9.734,16.35])for(const z of [3.614,x<11?5.041:5.535]){
     desk(x,z,1.644,1.237)
     box(x,.99,z,.033,.39,1.198,0x708b91)
     for(const end of [-1,1])box(x,.989,z+end*.595,.047,.417,.03,m.steel)
@@ -282,7 +286,7 @@ export function officeInterior(b,block,{windows,desk,book,lamp,glass}){
       })
     }
   }
-  for(const x of [4.737,18.602]){
+  for(const x of [18.602]){
     const d=x>10?-1:1
     group(x,0,4.492,d*pi/2,()=>{
       box(0,1.144,0,4.739,2.288,.45,oak)
@@ -345,7 +349,7 @@ export function officeInterior(b,block,{windows,desk,book,lamp,glass}){
   box(10.79,2.914,-4.383,.343,.136,.479,m.trim,.021)
   cylinder(10.61,2.915,-4.342,.057,.081,m.black).rotation.z=pi/2
   cylinder(10.563,2.915,-4.342,.043,.012,lamp).rotation.z=pi/2
-  group(18.92,0,-4.403,-pi/2,()=>panel('笃 行 致 远',0,2.317,0,3.474,.563))
+  group(18.92,0,-5.126,-pi/2,()=>panel('笃 行 致 远',0,2.317,0,2.798,.563))
   for(const d of [-1,1]){
     const x=d>0?14.77:18.323,z=6.459*d
     planter(b,x,z,false,0,1.23)

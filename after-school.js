@@ -90,7 +90,7 @@ export function afterSchool({state,app,stage,button,panel,choices,grid,close,men
   function chart(i){
     const [name,,hint,target,points]=stars[i]
     const seen=flagged('chart'+i)
-    if(!seen&&(state().room!=='books'||state().level!==3))enterRoom('books','finder')
+    if(!seen&&(state().room!=='books'||state().level!==4))enterRoom('books','finder')
     const labels=i?['天津四','织女星','牛郎星']:['摇光','开阳','玉衡','天权','天玑','天璇','天枢']
     const trace=points.concat([points[i?0:3]]).map(([x,y])=>x+','+y*.6).join(' ')
     panel('天文观测室　/　'+(seen?'已收藏':'寻找目标'),name,

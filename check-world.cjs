@@ -63,8 +63,15 @@ async function check(){
   assert(far<near&&treePass(false)===near,'reversible foliage detail')
   console.log('vegetation triangles at the gate / aerial',near,far)
   const demo=exportsForTest.exports.sections(env)
-  assert.equal(demo.sites.length,32)
+  // Gate and both rooms share one structure in the sandbox.
+  const sites=new Set(Object.values(rooms).filter(r=>r.parentKey!=='stand').map(r=>r.parentKey||r.key))
+  assert.deepEqual(demo.sites.map(s=>s.key).sort(),[...sites].sort())
+  assert(demo.sites.some(site=>site.key==='entrance'))
   assert.equal(demo.parts.length,demo.byId.size)
+  assert.equal(demo.parts.length,134)
+  demo.reset(['clinic-4','northWing3-0','southWing0-1','southWing1-2','missing-9'])
+  assert.deepEqual([...demo.broken],['clinic-4','store-0','hospital-1','staff-2'])
+  demo.reset()
   for(const part of demo.parts){
     const ray=new T.Raycaster(new T.Vector3(part.x,80,part.z),new T.Vector3(0,-1,0))
     assert.equal(demo.pick(ray)?.id,part.id,'selectable roof '+part.id)
@@ -142,12 +149,16 @@ async function check(){
   const {inRoom,outside,floorAt}=exportsForTest.exports
   let indoorRoutes=0
   for(const key of Object.keys(rooms)){
+    if(process.argv.length>2&&!process.argv.slice(2).includes(key))continue
     const room=rooms[key],{solids,seated,root,floors,desks}=constructRoom(new T.Group(),key,materials)
-    assert(env.shells[key].parent===group)
+    assert(room.plan||room.parentKey?env.buildings[room.parentKey||key].groups.every(o=>o.parent===group):env.shells[key].parent===group)
     const targets=Object.values(room.spots)
     const [,ex,ez]=room.views.entry
     const school=key==='school'
-    if(school)assert.equal(seated.length,13)
+    if(school){
+      assert.equal(seated.length,13)
+      assert.equal(root.getObjectByName('WestWing').getObjectByName('Chair').count,180)
+    }
     if(school||key==='jinhe'){
       for(let level=0;level<(school?2:4);level++){
         const set=school?(level?desks:root):root.getObjectByName('Homeroom'+level)
@@ -178,13 +189,13 @@ async function check(){
     })
     const free=(x,z,level=0)=>{
       if(!inRoom(key,x,z,level))return false
-      for(const rect of floors?.[level]||solids)if(x>rect[0]-.3&&x<rect[2]+.3&&z>rect[1]-.3&&z<rect[3]+.3)return false
+      if(exportsForTest.exports.indoorBlocked(floors?.[level]||solids,x,z))return false
       return !targets.some(o=>o.id&&(o.level||0)===level&&Math.hypot(x-o.x,z-o.z)<.62)
     }
     if(key==='east'||school){
       if(!school)assert.equal(root.getObjectByName('EastDesks').getObjectByName('Desk').count,264)
       // West to east, as printed on the 2024 registration map.
-      const plan=school?[[],[2414,2413],[2401,2402]]:
+      const plan=school?[[],[],[2414,2413],[2401,2402]]:
         [[2424,2423,2422,2421,2420],[2415,2416,2417,2418,2419],[2412,2411,2410,2409,2408],[2403,2404,2405,2406,2407]]
       const actual=plan.map(()=>[])
       for(const [view,[name,x,z,,,level]] of Object.entries(room.views))if(view.startsWith('class')){
@@ -203,11 +214,11 @@ async function check(){
       }
       assert.deepEqual(actual.map(row=>row.sort(([a],[b])=>a-b).map(([,n])=>n)),plan)
     }
-    if(key==='east'||school||key==='books'){
+    if(key==='east'||school||key==='books'||key==='labs'||key==='senior'||key==='clinic'||key==='hall'||key==='office'){
       const {start,run,count,turn,dir=1,mid=0}=room.stairs
-      const last=school?2:3,base=school?wing.floor:room.site[1]
-      assert(!free(start+dir,mid-dir,0)&&!free(start+dir,mid+dir,last),'closed top and bottom flights')
-      assert(!free(start+2*dir,mid,1)&&!free(start+2*dir,mid+1.87,1),'stair rails')
+      const last=room.levels-1,base=school?0:key==='office'?.13:room.site[1],first=room.firstFlight||0
+      assert(!free(start+dir,mid-dir,first)&&!free(start+dir,mid+dir,last),'closed top and bottom flights')
+      assert(!free(start+2*dir,mid,first+1)&&!free(start+2*dir,mid+1.87,first+1),'stair rails')
       root.updateMatrixWorld(true)
       const shared=new Set(school?desks.getObjectsByProperty('isMesh',true):[])
       const slabs=root.getObjectsByProperty('isMesh',true).filter(o=>!shared.has(o)&&!o.isInstancedMesh&&!o.material.transparent)
@@ -237,26 +248,29 @@ async function check(){
           assert(!free(o.x,o.z,o.level))
           checkHeight(...o.stand,o.level)
         }
-        for(let z=mid;z< -6.9;z+=.18)checkHeight(-14.205,z,0)
-        for(let z=mid;z<0;z+=.18)checkHeight(stars.x,z,2)
-        for(let x=-14;x> -17.1;x-=.15)checkHeight(x,mid,3)
+        for(let l=0;l<=2;l++)for(let z=mid;z< -6.9;z+=.18)checkHeight(-14.205,z,l)
+        for(let z=mid;z<0;z+=.18)checkHeight(stars.x,z,3)
+        for(let x=-14;x> -17.1;x-=.15)checkHeight(x,mid,4)
+        for(let z=-1.21;z<6.9;z+=.1)checkHeight(-16.661,z,z<room.link.at?0:1)
+        for(let z=-9.26;z> -16.32;z-=.1)checkHeight(7.16,z,z>room.eastLink.at?2:3)
+        for(let l=0;l<=2;l++)for(let z=-7;z>=-13;z-=.19)checkHeight(13.36,z,l)
         for(const d of [-1,1]){
-          assert(!free(stars.x+d*1.71,stars.z+.556,2),'seat')
-          for(let z=-1.15;z<1.15;z+=.06)assert(free(stars.x+d*.93,stars.z+z,2),'aisle around projector')
+          assert(!free(stars.x+d*1.71,stars.z+.556,3),'seat')
+          for(let z=-1.15;z<1.15;z+=.06)assert(free(stars.x+d*.93,stars.z+z,3),'aisle around projector')
         }
-        const ray=new T.Raycaster(new T.Vector3(stars.x,libraryFloors[2]+2.438,stars.z))
+        const ray=new T.Raycaster(new T.Vector3(stars.x,libraryFloors[3]+2.438,stars.z))
         for(const u of [-.19,0,.19])for(const v of [.057,.126,.23,.97]){
           ray.ray.direction.set(u,v,-1).normalize()
           const hit=ray.intersectObjects(slabs,false)[0]
           assert(hit&&Math.abs(hit.distance-3.945)<.01,'obstruction above dome doorway '+[u,v,hit?.distance])
         }
-        assert(!free(-14,-8,1)&&!free(-14,-8,3)&&!free(-16,mid,2),'closed exits')
+        assert(!free(-14,-8,4)&&!free(1,0,3)&&!free(10,-12,4),'closed exits')
       }
-      for(let i=0;i<last;i++){
+      for(let i=first;i<last;i++){
         for(const d of [-.096,0,.094]){
           const z=mid+dir*d,level=i+(d<0?1:0),stop={x:turn+.433*dir,z,level,room:key}
           assert(free(stop.x,z,level)&&insidePath(room,stop,[ex,ez],free,0),'resume from '+key+' landing '+[level,z])
-          const half=key==='books'?(libraryFloors[i]+libraryFloors[i+1])/2:(i+.5)*jinheHeight
+          const half=key==='books'?(libraryFloors[i]+libraryFloors[i+1])/2:(i+.5)*(room.height||jinheHeight)
           assert(Math.abs(floorAt(key,stop.x,z,level)-base-half)<1e-6)
         }
         for(const d of [-1,1])for(let j=0;j<=count;j++)
@@ -302,7 +316,7 @@ async function check(){
         assert(Math.abs(hit?.point.y-y)<.004&&Math.abs(y-(z>4.8?0:.158))<.001,'rostrum '+[x,z])
       }
       assert.equal(root.getObjectByName('WallClock').count,2)
-      assert.equal(root.getObjectByName('LouvreLight').count,18)
+      assert.equal(root.getObjectByName('LouvreLight').count,18+3*4*9)
       assert(seated.length>15)
       env.setClock('09:10')
       for(const [i,hand] of materials.clockHands.entries()){
@@ -314,7 +328,7 @@ async function check(){
       for(let x=-28;x<28;x+=.1)assert(free(x,-5.19),'north gallery at '+x)
     }
     if(key==='labs'){
-      for(const [name,n] of [['WetBench',11],['ITBench',20],['LabStool',110],['Fan',16],['LouvreLight',36]])
+      for(const [name,n] of [['WetBench',11],['ITBench',20],['LabStool',110],['Fan',16],['LouvreLight',36+3*4*9]])
         assert(root.getObjectsByProperty('name',name).every(part=>part.count===n)&&root.getObjectByName(name),name)
     }
     if(key==='pool'||key==='gym'){
@@ -387,9 +401,10 @@ async function check(){
       for(let z=ez;z>0;z-=.1)assert(free(0,z,0),'clear hall at '+z)
       assert.equal(new T.Box3().setFromObject(group.getObjectByName('金河中学教学楼')).max.y>18,true)
     }
+    const exit={name:'出口',stand:[ex,ez],x:ex,z:ez}
     for(const [label,x,z,,,startLevel=0] of Object.values(room.views)){
       assert(free(x,z,startLevel),'blocked view '+label)
-      for(const target of targets){
+      for(const target of [...targets,exit]){
         const msg=label+' -> '+target.name
         const goal=target.level||0
         assert(free(...target.stand,goal),'blocked stop '+msg)
@@ -399,25 +414,25 @@ async function check(){
         for(const [u,v,yaw,pitch] of steps){
           assert([u,v,yaw,pitch].every(Number.isFinite))
           const n=Math.ceil(Math.hypot(u-px,v-pz)/.033)
-          let last=floorAt(key,px,pz,level),prevZ=pz
+          let last=floorAt(key,px,pz,level),prevX=px,prevZ=pz
           for(let i=1;i<=n;i++){
             const a=px+(u-px)*i/n,b=pz+(v-pz)*i/n
-            level=nextLevel({room:key,level,z:prevZ},a,b)
-            prevZ=b
+            level=nextLevel({room:key,level,x:prevX,z:prevZ},a,b)
+            prevX=a;prevZ=b
             assert(free(a,b,level),'collision '+msg+' '+[a,b,level])
             const floor=floorAt(key,a,b,level)
-            assert(Math.abs(floor-last)<.025,'unexpected step '+msg)
+            assert(Math.abs(floor-last)<.025,'unexpected step '+msg+' '+[prevX,prevZ,last,floor])
             last=floor
           }
           px=u;pz=v
         }
         assert(Math.hypot(px-target.x,pz-target.z)<(target.radius||2.8),msg)
-        const height=school?(target===room.spots.westGuide?0:wing.floor):key==='arts'?.13+artsRise(px,pz):target===room.spots.history ? .13 : room.site[1]
+        const height=school?0:key==='arts'?.13+artsRise(px,pz):key==='office'?.13:room.site[1]
         assert.equal(level,goal,msg+' storey')
         assert.equal(roomName(key,px,pz,level),roomName(key,target.x,target.z,goal),msg+' interaction')
-        const rise=key==='books'?libraryFloors[goal]:goal*jinheHeight
+        const rise=key==='books'?libraryFloors[goal]:goal*(room.height||jinheHeight)
         assert(Math.abs(floorAt(key,px,pz,level)-height-rise)<1e-5,msg+' floor')
-        assert(insidePath(room,{x:px,z:pz,level},[ex,ez],free),'no return '+msg)
+        if(target!==exit)assert(insidePath(room,{x:px,z:pz,level},[ex,ez],free),'no return '+msg)
         indoorRoutes++
       }
     }
@@ -507,7 +522,18 @@ async function check(){
       const face=new T.Raycaster(new T.Vector3(),new T.Vector3(-1,0,0),0,8)
       for(const side of [-1,1]){
         face.ray.origin.set(x+6,1.29,field.z+side*5.27)
-        assert.equal(face.intersectObject(group)[0]?.object.material.color.getHex(),0x87b4cf,'stage door')
+        const first=face.intersectObject(group)[0]
+        assert(!first||first.distance>3.46,'stage entrance should be open')
+        const west=field.x-51.877
+        for(let v=3.82;v>=-2.52;v-=.061){
+          const X=west+v,Z=field.z+side*9.55
+          test('podium steps',X,Z)
+          ray.ray.origin.set(X,3.91,Z)
+          const y=ray.intersectObject(group)[0]?.point.y
+          assert(Math.abs(y-groundHeight(X,Z))<.126,'podium tread '+[X,Z,y,groundHeight(X,Z)])
+        }
+        for(let j=0;j<=95;j++)test('podium back aisle',west-2.591,field.z+side*j*.1)
+        for(let j=0;j<50;j++)test('podium side aisle',west-2.591+j*.1,field.z+side*8.473)
       }
       for(let j=-1;j<=1;j++){
         let visible=false
@@ -603,6 +629,11 @@ async function check(){
     ax=x;az=z
   }
   for(let x=92;x<121;x+=.25)test('garden bridge',x,88)
+  for(const [x,z] of [[85,78],[85,119],[136,86],[135,133]])
+    assert(env.solids.some(([a,b,c,d])=>x>a&&x<c&&z>b&&z<d),'unblocked raised bed '+x+', '+z)
+  for(const [x,z] of [[90,101],[104,101],[108,103],[121,103]])test('wood bridge',x,z)
+  for(const z of [78,95,109])
+    assert(env.solids.some(([a,b,c,d])=>106>a&&106<c&&z>b&&z<d),'walkable pond '+z)
 
   // Flood the walkable half-metre grid with the same clearance as free().
   const width=801,height=1029,walk=new Uint8Array(width*height)
@@ -629,6 +660,8 @@ async function check(){
     if(![1,1.5,2,2.5].some(r=>[[0,r],[0,-r],[r,0],[-r,0]].some(([dx,dz])=>walk[idx(x+dx,z+dz)]===2)))
       problems.push(['out of reach',key])
   }
+  for(const [x,z] of [[-52,-224],[-55,-193]])assert(env.solids.some(([a,b,c,d])=>a<=x&&x<=c&&b<=z&&z<=d),'court net or bars '+[x,z])
+  for(const [x,z] of [[-53,-212],[-45,-224],[-48,-196],[-64,-160],[-34,-246],[-14,-80]])test('ball court access',x,z)
   const navigate=navigatorFor(env.solids)
   const goals=['board','field','friend','captain','poet',...Object.keys(rooms)]
   let routes=0
@@ -661,4 +694,5 @@ async function check(){
   if(problems.length)console.error(problems.slice(0,12))
   assert.equal(problems.length,0)
 }
-check().catch(e=>{console.error(e.stack);process.exitCode=1})
+if(require.main===module)check().catch(e=>{console.error(e.stack);process.exitCode=1})
+module.exports=exportsForTest.exports

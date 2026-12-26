@@ -57,6 +57,7 @@ export function southGate(b,env){
   const z=201,span=1.099
   const block=(x,z,w,d)=>env.block(x*span,z,w*span,d)
   const crest=relief()
+  const glass=new T.MeshStandardMaterial({color:0xaed0dc,transparent:true,opacity:.211,roughness:.13,depthWrite:false,side:T.DoubleSide})
   group(0,0,z,0,()=>{
     part('Gate',0,0,0)
     for(const d of [-1,1]){
@@ -79,6 +80,8 @@ export function southGate(b,env){
         box(0,0,0,2.16,.476,.085,0x142840)
         sign('门 卫 室',0,0,.048,1.42,.379,'#fff0c8')
       })
+      plane(d*7.614,1.745,-3.645,4.445,1.735,glass)
+      for(const t of [-1,1])plane(d*5.195,1.745,-1.71+t*1.35,.786,1.735,glass).rotation.y=PI/2
       for(const x of [5.66,7.58,9.5]){
         cylinder(d*x,.383,1.728,.101,.752,m.black)
         for(const y of [.55,.684])cylinder(d*x,y,1.728,.103,.072,0xf6b632)
@@ -112,6 +115,31 @@ export function southGate(b,env){
     for(const x of [6.961,7.306])box(x,2.01,.98,.303,1.933,.103,m.gold,.013)
     for(const s of [-1,1])box(0,.021,-.42+s*.21,10.33,.012,.042,m.steel)
   }).scale.x=span
+}
+export function dutyRoom(b,block,side){
+  const {box,part,m,sign,shade}=b
+  box(0,2.638,0,1.24,.116,.362,m.trim)
+  box(0,2.574,0,1.172,.026,.325,m.light)
+  const x=1.176*side
+  box(x,.757,-1.207,1.991,.077,.784,m.desk)
+  for(const d of [-1,1])box(x+d*.886,.361,-1.207,.069,.723,.725,m.wood)
+  box(x,.566,-1.538,1.792,.379,.055,m.wood)
+  shade(x,-1.207,2.446,1.419)
+  block(x,-1.207,2.024,.812)
+  box(x,.918,-1.286,.117,.259,.102,m.steel)
+  box(x,1.22,-1.299,.644,.411,.057,m.black)
+  box(x,1.22,-1.261,.592,.365,.024,0x6590a3)
+  box(x,.818,-.982,.511,.032,.162,m.black)
+  box(x-.61*side,.812,-1.211,.282,.038,.36,m.trim)
+  part('Chair',x,0,-.301,0)
+  block(x,-.301,.591,.579)
+  box(1.523*side,.937,1.411,1.419,1.874,.484,m.metalPanel)
+  for(const d of [-1,1]){
+    box(1.523*side+d*.346,.933,1.159,.669,1.798,.035,0xbac4c4)
+    box(1.523*side+d*.098,1.057,1.114,.043,.203,.052,m.steel)
+  }
+  block(1.523*side,1.411,1.427,.546)
+  sign('值班记录',-.62*side,1.81,1.714,1.518,.486,'#fff','#305968').rotation.y=PI
 }
 export function streetApron({box,m}){
   // Entrance apron, curb and the marking of the public street beyond.

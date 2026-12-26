@@ -21,8 +21,54 @@ export function cameraReach(solids,x,z,dx,dz){
   }
   return t
 }
+// Indoor rectangles are immutable after construction. Release the index with its floor.
+const indexes=new WeakMap()
+export function indoorBlocked(rectangles,x,z){
+  let grid=indexes.get(rectangles)
+  if(!grid){
+    grid=new Map()
+    for(const r of rectangles){
+      for(let i=Math.floor((r[0]-.3)/3);i<=Math.floor((r[2]+.3)/3);i++)
+        for(let j=Math.floor((r[1]-.3)/3);j<=Math.floor((r[3]+.3)/3);j++){
+          const k=i+j*1024
+          if(!grid.has(k))grid.set(k,[])
+          grid.get(k).push(r)
+        }
+    }
+    indexes.set(rectangles,grid)
+  }
+  const near=grid.get(Math.floor(x/3)+Math.floor(z/3)*1024)
+  if(near)for(const r of near)if(x>r[0]-.3&&x<r[2]+.3&&z>r[1]-.3&&z<r[3]+.3)return true
+  return false
+}
 // Indoor aisles need finer spacing than the half-metre outdoor grid.
 export function insidePath(room,from,goal,free,toLevel=0){
+  // The fourth-floor east reading room has its own stair, separate from the dome.
+  if(room.eastLink){
+    const up=toLevel===3&&goal[0]>0,down=from.level===3&&from.x>0
+    if(up&&down)return aislePath(room,from,goal,(x,z)=>free(x,z,3))
+    if(up||down){
+      const {a,b}=room.eastLink
+      const east=(start,end)=>aislePath(room,start,end,(x,z)=>free(x,z,3))
+      const first=up?insidePath(room,from,a,free,2):east(from,b)
+      const last=up?east({x:b[0],z:b[1]},goal):insidePath(room,{x:a[0],z:a[1],level:2},goal,free,toLevel)
+      if(!first||!last)return null
+      return [...first,[...up?b:a,up?0:Math.PI,up?.05:-.197],...last]
+    }
+  }
+  const fromEntry=!from.level&&(!room.link?.eastOnly||from.x>=0)
+  const toEntry=!toLevel&&(!room.link?.eastOnly||goal[0]>=0)
+  if(room.link&&(fromEntry||toEntry)){
+    const {a,b}=room.link
+    const ground=(start,end)=>aislePath(room,start,end,(x,z)=>free(x,z,0))
+    if(fromEntry&&toEntry)return ground(from,goal)
+    const up=fromEntry,entrance=up?a:b,exit=up?b:a
+    const landing={x:exit[0],z:exit[1],level:up?1:0}
+    const first=up?ground(from,a):insidePath(room,from,b,free,1)
+    const last=up?insidePath(room,landing,goal,free,toLevel):ground(landing,goal)
+    if(!first||!last)return null
+    return [...first,[...exit,Math.atan2(exit[0]-entrance[0],entrance[1]-exit[1]),up?.05:-.197],...last]
+  }
   if(!room.stairs?.turn)return aislePath(room,from,goal,free)
   const {turn,dir=1,mid=0}=room.stairs,landing=turn+.445*dir
   // Plan each gallery separately. Only the landing joins two height fields.

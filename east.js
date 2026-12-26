@@ -113,7 +113,7 @@ export function library(b,env){
   env.block(83.098,25.1,.682,6.049)
   for(const d of [-1,1])env.block(82.66,25.1+d*3.088,1.471,.54)
   const {site:[x,y,z],spots:{stars,scope}}=rooms.books
-  const roof=y+libraryFloors[2],top=y+libraryFloors[3]
+  const roof=y+libraryFloors[3],top=y+libraryFloors[4]
   dome(b,x+stars.x,roof,z+stars.z,4.663)
   dome(b,x+scope.x,top,z+scope.z,3.252,true)
   // The roof stair enclosure connects the small dome and the glazed passage below.
@@ -129,7 +129,7 @@ export function library(b,env){
   })
 }
 
-export function eastGrounds(b,env,district){
+export function eastGrounds(b,env){
   const {box,m}=b
   for(const d of [-1,1]){
     box(104+11.349*d,.099,2.287,15.447,.199,17.416,m.masonry)
@@ -142,11 +142,6 @@ export function eastGrounds(b,env,district){
     env.block(104+3.157*d,4,.73,2.09)
   }
   const rand=seeded(3210)
-  for(const [i,[z,d]] of [[59,15.96],[85,16.41],[113,17.52],[140,17.886]].entries())
-    district(kit=>flatBlock(kit,env,176,z,22.457,d,3,m.cream),'eastWing'+i,'东区附楼 '+(i+1))
-  // The corner wings overlap and share one roof.
-  for(let i=0;i<3;i++)district(kit=>flatBlock(kit,env,112+i*27,140,20.469,12.423,3,m.facade),
-    i===2?'eastWing3':'southWing'+i,'南区附楼 '+(i+1))
   for(let x=141;x<204;x+=19.328)for(let z=-52;z<48;z+=16){
     if(x===141&&z>=-12&&z<=14)continue
     env.tree(x+rand()*4,z+rand()*6,8.5+rand()*5.1,true)

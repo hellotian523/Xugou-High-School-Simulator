@@ -7,6 +7,7 @@ import {labInterior} from './labs.js'
 import {lessons} from './classes.js'
 import {clinicInterior} from './clinic.js'
 import {astronomy} from './astronomy.js'
+import {libraryRooms} from './library.js'
 
 const pi=Math.PI,frame=0xced2cf,edge=0x878c88,white=0xf1f2f0
 export function livingInterior(b,block,key,seated,solids){
@@ -84,7 +85,8 @@ export function livingInterior(b,block,key,seated,solids){
   if(key==='labs')return labInterior(b,block,{windows,desk,book,lamp,glass})
   if(key==='east'||key==='senior')return lessons(b,block,key,{windows,desk,book,lamp,glass},seated)
   if(key==='clinic')return clinicInterior(b,block,{windows,desk,book,lamp,glass})
-  entranceHall(b,key,lamp,block)
+  if(key!=='dorm')entranceHall(b,key,lamp,block)
+  const westLobby=books?solids.splice(0):null
   if(key==='office')return officeInterior(b,block,{windows,desk,chair,book,lamp,glass})
   if(hall)dining()
   else if(books)stacks()
@@ -109,7 +111,11 @@ export function livingInterior(b,block,key,seated,solids){
   floor.aoMap.channel=1;floor.aoMap.colorSpace=T.NoColorSpace
   const slab=box(0,-.08,center,width,.16,depth,floor)
   slab.geometry.setAttribute('uv1',new T.BoxGeometry().attributes.uv)
-  if(books)return astronomy(b,solids,lamp,glass)
+  if(books){
+    const floors=[westLobby,...astronomy(b,solids,lamp,glass)]
+    libraryRooms(b,floors,{windows,desk,chair,book,lamp})
+    return floors
+  }
 
   function server(z,variant){
     const coat=0xf4f5f1,skin=0xddaa86,apron=variant?0x316669:0x3b6583
@@ -152,9 +158,16 @@ export function livingInterior(b,block,key,seated,solids){
   function dining(){
     room(30,38,3,4)
     windows(0,-19,0,30,8)
-    windows(15,0,-pi/2,38,10)
+    windows(15,-2.23,-pi/2,33.54,9)
+    block(15,-2.23,.192,33.54)
+    block(0,-19,30,.192)
+    block(-15,0,.23,33.63)
+    for(const d of [-1,1]){
+      block(d*9.375,19,11.25,.19)
+      block(d*3.708,21.166,.174,4.388)
+    }
     for(const d of [-1,1])windows(d*9.375,19,pi,11.25,3)
-    box(-15,2,0,.23,4.1,38,m.facade)
+    box(-15,2,0,.23,4.1,33.63,m.facade)
     box(-14.707,.45,0,.352,.901,33.49,edge)
     box(-14.704,.937,0,.372,.078,33.53,m.steel)
     box(-14.463,2.306,0,.894,.445,33.595,m.steel)
@@ -301,7 +314,10 @@ export function livingInterior(b,block,key,seated,solids){
   function stacks(){
     room(30.2,15.06,3,1)
     windows(0,7.53,pi,30.2,8,.78)
-    windows(1.8875,-7.53,0,26.425,7)
+    windows(.326,-7.53,0,23.302,6)
+    box(12.979,3.02,-7.53,3.112,1.18,.19,m.plaster)
+    for(const x of [12.28,14.67])box(x,1.217,-7.53,.852,2.434,.19,m.plaster)
+    sign('东区　文献阅览室',13.36,2.796,-7.423,1.584,.288,'#fff','#244763')
     box(-12.355,h/2,-7.53,2.06,h,.19,m.plaster)
     box(-14.205,3.025,-7.53,1.64,1.16,.19,m.plaster)
     sign('天文天象馆　↑',-14.205,2.769,-7.421,1.54,.302,'#faf9ed','#244763')
@@ -501,15 +517,13 @@ export function livingInterior(b,block,key,seated,solids){
   function apartment(){
     const paint=0xc6d9d4,iron=0x4b686f
     box(0,h+.066,1.15,13.95,.132,8.91,m.plaster)
-    windows(0,5.565,pi,13.83,6,.98,2.59)
     for(const x of [-6.896,-2.3,2.3,6.896]){
-      const outer=x>6
-      const z=outer?1.15:0,d=outer?8.9:6.5
+      const z=0,d=6.5
       box(x,1.513,z,.15,3.026,d,m.plaster)
       box(x,.597,z,.162,1.194,d,paint)
       box(x,.053,z,.181,.106,d,edge)
       box(x,1.213,z,.167,.036,d,0x849e9f)
-      if(!outer)block(x,z,.18,d)
+      block(x,z,.18,d)
     }
     function fixture(x,z){
       box(x,h-.042,z,1.307,.074,.28,m.trim)

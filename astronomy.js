@@ -209,7 +209,7 @@ export function astronomy(b,solids,lamp,glass){
   const floors=[solids,[],[],[]]
   const {start,mid,run,count,landing}=book.stairs
   const back=start+run*count+landing,west=-15.54,center=(west+start)/2
-  const south=mid+1.83,top=libraryFloors[3]+2.92
+  const south=mid+1.83,top=libraryFloors[4]+2.92
   function wall(x1,x2,z,y,h){
     if(x2<=x1)return
     box((x1+x2)/2,y+h/2,z,x2-x1,h,.162,m.plaster)
@@ -225,16 +225,15 @@ export function astronomy(b,solids,lamp,glass){
   wall(west,back,mid-1.911,0,top)
   box((west+back)/2,top+.08,mid,back-west,.16,3.84,m.plaster)
   box((start+back)/2,-.103,mid,back-start,.206,3.661,m.granite)
-  for(const [i,y] of libraryFloors.entries())group(0,y,0,0,()=>{
-    const h=(libraryFloors[i+1]??top)-y
+  for(const [i,y] of libraryFloors.slice(1).entries())group(0,y,0,0,()=>{
+    const h=(libraryFloors[i+2]??top)-y
     box(center,-.098,mid,start-west,.196,3.66,m.tile)
     if(i<3){
       group(0,0,mid,0,()=>schoolFlights(b,book.stairs,i+2,h))
-      box(west-.082,h/2,mid,.164,h,3.996,m.plaster)
-      box(west+.014,.547,mid,.029,1.094,3.66,0x93adb1)
-      box(west+.026,1.108,mid,.039,.047,3.66,blue)
-      sign(['开架借阅室　←','球幕厅　↑','球幕厅　←　　观测室　↑'][i],west+.024,1.528,mid,2.13,.291,'#f6f6f2','#244763').rotation.y=PI/2
-      sign((i+2)+'F',west+.026,2.1,mid,.984,.57,'#365266').rotation.y=PI/2
+      for(const d of [-1,1])box(west-.082,h/2,mid+d*1.396,.164,h,1.184,m.plaster)
+      box(west-.082,(h+2.43)/2,mid,.164,h-2.43,1.614,m.plaster)
+      portal(west,mid,PI/2,book.units.find(c=>c.level===i+1&&c.code%100===8).label)
+      sign((i+2)+'F',west+.024,1.69,mid+1.328,.794,.54,'#365266').rotation.y=PI/2
     }else{
       for(const d of [-1,1])box(west-.08,h/2,mid+d*1.347,.16,h,1.04,m.plaster)
       box(west-.08,(h+2.418)/2,mid,.16,h-2.418,1.66,m.plaster)
@@ -254,20 +253,21 @@ export function astronomy(b,solids,lamp,glass){
     sign(['天文天象馆　→','球幕厅　→','观测室　→','←　天文观测室'][i],center,1.634,mid-1.75,1.57,.235,'#fff7ea')
     sign(['经北楼梯上楼','请再上一层','请再上一层','下楼去球幕厅'][i],center,1.377,mid-1.75,1.041,.151,'#d7e4ef')
     box(center,ceiling-.044,mid,.472,.077,1.02,lamp)
-    if(i===1||i===3)wall(west,back,south+.081,0,h)
+    if(i===3)wall(west,back,south+.081,0,h)
     else{
-      const x=i===0?-14.205:stars.x,end=i===0?-7.53:-2.446
+      const x=i===2?stars.x:-14.205,end=i===2?-2.446:-7.53
+      const title=['开 架 借 阅 室','三 层 研 读 区','天 象 球 幕 厅'][i]
       wall(west,x-.818,south+.081,0,h)
       wall(x+.818,back,south+.081,0,h)
       wall(x-.818,x+.818,south+.081,2.429,h-2.429)
-      portal(x,south+.081,PI,i===0?'开 架 借 阅 室':'天 象 球 幕 厅')
+      portal(x,south+.081,PI,title)
       // Stop the upper glazing before the curved screen. Only the threshold crosses its rim.
-      const len=end-south-(i?.31:0),z=south+len/2
-      box(x,-.091,(south+end)/2,2.153,.182,end-south,i?m.wood:m.tile)
+      const len=end-south-(i===2?.31:0),z=south+len/2
+      box(x,-.091,(south+end)/2,2.153,.182,end-south,i===2?m.wood:m.tile)
       box(x,2.954,z,2.173,.168,len,m.plaster)
       for(const d of [-1,1]){
         const u=x+d*.996
-        if(i===0)box(u,1.454,z,.159,2.908,len,m.plaster)
+        if(i!==2)box(u,1.454,z,.159,2.908,len,m.plaster)
         else{
           box(u,.44,z,.162,.88,len,m.plaster)
           box(u,2.72,z,.166,.377,len,m.plaster)
@@ -284,16 +284,16 @@ export function astronomy(b,solids,lamp,glass){
         box(x,2.625,end-.323,2.085,.81,.25,edge)
         box(x,2.328,end-.17,1.915,.196,.377,edge)
         sign('天 象 球 幕 厅',x,2.636,end-.454,1.752,.248,'#fff4ca').rotation.y=PI
-      }else portal(x,end,PI,'开 架 借 阅 室')
+      }else portal(x,end,PI,title)
     }
   })
   // The external school shell is hidden inside. Keep the visible roof below the bridge windows.
   box(-2.247,8.499,-.991,35.51,.134,15.932,m.masonry)
   box(-13.778,8.824,.127,12.51,.516,14.747,m.facade)
   box(stars.x,9.208,stars.z,8.12,.278,8.12,m.trim)
-  b.put(new T.SphereGeometry(4.24,64,32,0,2*PI,0,PI/2),m.steel,stars.x,libraryFloors[2]+2.36,stars.z)
+  b.put(new T.SphereGeometry(4.24,64,32,0,2*PI,0,PI/2),m.steel,stars.x,libraryFloors[3]+2.36,stars.z)
   for(const d of [-1,1])box(-2.247,8.721,-.991+d*7.906,35.51,.41,.18,m.trim)
-  group(stars.x,libraryFloors[2],stars.z,0,()=>planetarium(b,floors[2]))
-  group(scope.x,libraryFloors[3],scope.z,0,()=>observatory(b,floors[3]))
+  group(stars.x,libraryFloors[3],stars.z,0,()=>planetarium(b,floors[2]))
+  group(scope.x,libraryFloors[4],scope.z,0,()=>observatory(b,floors[3]))
   return floors
 }

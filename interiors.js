@@ -5,26 +5,46 @@ import {schoolBooks} from './classes.js'
 import {livingInterior} from './rooms.js'
 import {flagMap} from './plaza.js'
 import {artsInterior} from './art-interior.js'
-import {sportsInterior} from './sports-interior.js'
+import {sportsInterior,standInterior} from './sports-interior.js'
+import {rooms} from './campus.js'
+import {residenceInterior} from './residences.js'
+import {northInterior,serviceInterior} from './annex.js'
+import {officeFloors} from './office-floors.js'
+import {dutyRoom} from './gate.js'
 
 export function constructRoom(scene,key,m,compact=false){
   const root=new T.Group()
   scene.add(root)
+  if(rooms[key].plan)return residenceInterior(root,m,rooms[key])
   const b=workshop(root,m),solids=[],seated=[]
   function block(x,z,w,d){solids.push([x-w*.5,z-d*.5,x+w*.5,z+d*.5])}
+  if(rooms[key].parentKey){
+    if(rooms[key].booth)dutyRoom(b,block,rooms[key].booth)
+    else standInterior(b,block,key)
+    b.bake()
+    return {root,solids,seated}
+  }
   if(key==='arts')return {root,solids,seated,...artsInterior(b,block,compact)}
   if(key==='gym'||key==='pool')return {root,solids,seated,...sportsInterior(b,block,key,compact)}
   if(key==='school'){
     const upper=[],desks=workshop(new T.Group(),m)
     const board=classroomBoard(b,block,seated)
     function stop(x,z,w,d){upper.push([x-w*.5,z-d*.5,x+w*.5,z+d*.5])}
-    const animate=teachingInterior(b,block,board,stop,classroomBoard(desks,stop))
+    const floors=[[],solids,[],[]],extra=workshop(new T.Group(),m)
+    const animate=teachingInterior(b,block,board,stop,classroomBoard(desks,stop),floors,extra)
+    floors[0].push(...solids.filter(([a,z,c,u])=>z>=5.17&&u<10.83&&a<4.41))
+    for(const l of [2,3])floors[l].push(...upper)
     b.bake()
     desks.bake()
-    root.add(desks.root)
-    return {root,solids,animate,seated,desks:desks.root,floors:[solids,upper,upper]}
+    extra.bake()
+    extra.root.name='WestWing'
+    root.add(desks.root,extra.root)
+    return {root,solids,animate,seated,desks:desks.root,floors}
   }
-  const floors=livingInterior(b,block,key,seated,solids)
+  let floors=livingInterior(b,block,key,seated,solids)
+  if(key==='office')floors=officeFloors(b,solids)
+  if(key==='labs'||key==='senior')floors=northInterior(b,rooms[key],solids)
+  if(key==='hall'||key==='clinic')floors=serviceInterior(b,rooms[key],solids)
   b.bake()
   return {root,solids,seated,floors}
 }

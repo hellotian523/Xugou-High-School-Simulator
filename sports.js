@@ -145,6 +145,13 @@ function mural(b){
     }
     c.fillStyle='#155390';c.font='italic bold 87px "Microsoft YaHei", sans-serif'
     c.fillText('生命不息',317,158);c.fillText('运动不止',395,259)
+    c.font='bold 26px "Microsoft YaHei", sans-serif'
+    c.textAlign='center';c.textBaseline='middle'
+    for(const [i,tone] of ['#ba4769','#dc7734','#358557','#2865aa'].entries()){
+      const x=1050+130*i,y=[148,115,111,138][i]
+      c.fillStyle=tone;c.beginPath();c.arc(x,y,53,0,2*PI);c.fill()
+      c.fillStyle='#fff';c.fillText(['健康','激情','自律','自强'][i],x,y)
+    }
   })
   b.plane(0,4.29,-3.296,17.12,3.21,new T.MeshStandardMaterial({map}))
 }
@@ -176,17 +183,34 @@ function bleachers(b,env){
       for(const y of [.57,.92])rod([d*10.12,y+.129,3.588],[d*10.12,y+2.609,-.68],.034,m.steel)
       box(d*9.55,1.29,-2.213,1.3,2.58,2.864,wall)
       const x=d*5.27
-      box(x,1.138,3.675,1.322,2.276,.073,0x587080)
-      box(x,1.116,3.725,1.219,2.232,.045,0x87b4cf)
-      box(x-.479,1.018,3.781,.06,.292,.085,m.steel)
+      for(const [a,c] of [[0,.927],[2.81,4.401],[6.139,6.626],[8.514,8.9]])
+        box(d*(a+c)/2,1.219,3.576,c-a,2.438,.175,wall)
+      box(x,2.336,3.589,1.756,.2,.195,wall)
+      for(const t of [-1,1])box(x+t*.833,1.182,3.651,.087,2.144,.174,0x587080)
+      box(x,2.246,3.656,1.731,.086,.172,0x587080)
+      box(x+d*.807,1.182,2.921,.06,2.108,1.389,0x87b4cf)
+      box(x+d*.728,1.091,2.423,.146,.295,.061,m.steel)
+      sign(d>0?'器材室':'准备室',x-d*1.57,1.841,3.676,1.052,.354,'#fff','#276284')
       for(const u of [1.87,7.57]){
-        box(d*u,1.951,3.683,1.836,.773,.085,m.trim)
-        box(d*u,1.951,3.735,1.714,.687,.047,m.wallGlass)
+        box(d*u,.785,3.577,1.891,1.57,.167,wall)
+        box(d*u,2.387,3.577,1.891,.112,.167,wall)
+        for(const t of [-1,1]){
+          box(d*u+t*.9,1.951,3.667,.102,.781,.105,m.trim)
+          box(d*u,1.951+t*.367,3.667,1.856,.073,.105,m.trim)
+        }
+        b.plane(d*u,1.951,3.663,1.714,.687,new T.MeshStandardMaterial({color:0xadd6e3,transparent:true,opacity:.19,depthWrite:false,side:T.DoubleSide}))
         for(let i=-5;i<=5;i++)box(d*u+i*.148,1.95,3.788,.022,.711,.028,m.steel)
-        box(d*u,1.918,3.803,1.733,.023,.03,m.steel)
+        for(const s of [-1,1]){
+          const X=d*u+.05*s
+          for(const a of [-1,1])rod([X,1.918+.109*s,3.81],[X+.131*a,1.918,3.81],.011,m.trim)
+          for(const a of [-1,1])rod([X,1.918-.109*s,3.81],[X+.131*a,1.918,3.81],.011,m.trim)
+        }
       }
     }
-    box(0,1.218,0,17.8,2.436,7.3,wall)
+    box(0,.061,0,17.8,.138,7.3,m.tile)
+    for(const u of [-8.822,0,8.822])box(u,1.26,0,.156,2.451,7.29,m.plaster)
+    box(0,1.242,-3.568,17.8,2.476,.169,m.plaster)
+    box(0,2.383,0,17.8,.117,7.281,m.plaster)
     box(0,2.461,0,17.868,.25,7.599,0xbf4940)
     box(0,2.58,0,17.891,.069,7.612,wall)
     box(0,4.322,-3.468,17.732,3.562,.31,m.plaster)
@@ -194,7 +218,7 @@ function bleachers(b,env){
     for(let k=0;k<3;k++){
       const y=2.618+k*.151,z=.92-k*1.293
       if(k)box(0,2.612+k*.076,z,17.29,k*.152,1.286,wall)
-      for(let i=-10;i<=10;i++){
+      for(let i=-9;i<=9;i++){
         const x=i*.796
         box(x,y+.232,z,.1,.464,.114,m.steel)
         box(x,y+.452,z,.569,.093,.483,0x265b7a)
@@ -215,7 +239,15 @@ function bleachers(b,env){
     for(let i=-31;i<=31;i++)box(i*.366,6.257,0,.045,.049,8.196,0x448ab7)
     for(let i=-1;i<=1;i++)calligraphy(b,'體育場'[i+1],i*6.97,7.431,2.966,2.053,2.324,true)
   })
-  env.block(west,field.z,7.71,102)
+  // Side stairs meet the rear aisle. The two rooms beneath the stand have separate collision lists.
+  env.block(west-3.47,field.z,.39,20.47)
+  env.block(west+3.536,field.z,.358,17.8)
+  env.block(west-.378,field.z,3.272,15.037)
+  env.block(west+3.193,field.z,.929,4.731)
+  for(const d of [-1,1]){
+    env.block(west,field.z+30.6*d,7.71,40.8)
+    env.block(west+.907,field.z+8.901*d,5.623,.15)
+  }
   group(east,0,field.z,-PI/2,()=>{
     for(const d of [-1,1]){
       for(let i=0;i<6;i++)tier(d*(9.3+i*8),8,7,i)
@@ -224,6 +256,13 @@ function bleachers(b,env){
     // Flag plinth with stairs to the track and each side, leaving two through paths.
     box(0,.341,0,4.32,.682,2.448,m.sandstone)
     box(0,.701,0,4.399,.065,2.534,m.limestone)
+    for(const d of [-1,1]){
+      for(let i=0;i<6;i++)for(const y of [.179,.513])
+        box((i-2.5)*.72,y,d*1.225,.711,.321,.021,m.limestone)
+      for(let i=-1;i<=1;i++)for(const y of [.179,.513])
+        box(2.16*d,y,i*.816,.021,.321,.807,m.limestone)
+      box(d*1.651,.739,0,.494,.014,.398,m.granite)
+    }
     for(const side of [-1,0,1])group(side*2.16,0,side?0:1.224,side*PI/2,()=>{
       for(let k=1;k<=4;k++)box(0,.073*k,1.26-.28*k,1.487,.146*k,.28,m.limestone)
       for(const d of [-1,1])box(.788*d,.398,.56,.118,.148,1.325,m.masonry).rotation.x=.545
@@ -356,10 +395,41 @@ export function courts(b,env){
       stripe(-106.04+4.34*d,z,4.72,.068)
     }
   }
+  // Registration diagram: tennis and horizontal bars between the track and the eastern courts.
+  const cx=-52,cz=-224
+  box(cx,.018,cz,18.021,.062,43.928,green)
+  box(cx,.046,cz,10.97,.016,23.77,0x477993)
+  for(const d of [-1,1]){
+    for(const gap of [4.115,5.485])stripe(cx+d*gap,cz,.063,23.77)
+    stripe(cx,cz+d*11.885,10.98,.063)
+    stripe(cx,cz+d*6.4,8.23,.063)
+    cylinder(cx+d*6.402,.554,cz,.057,1.108,0x285855,.057,12)
+    box(cx+d*3.201,1.02,cz,6.41,.062,.05,m.trim).rotation.z=d*.026
+  }
+  stripe(cx,cz,.061,12.8)
+  const mesh=plane(cx,.536,cz,12.801,.977,net)
+  const pos=mesh.geometry.attributes.position,uv=mesh.geometry.attributes.uv
+  for(let i=0;i<uv.count;i++){
+    uv.setXY(i,uv.getX(i)*24,uv.getY(i)*1.84)
+    if(pos.getY(i)>0)pos.setY(i,.533)
+  }
+  env.block(cx,cz,12.912,.122)
+  for(const z of [-199,-193,-187,-181]){
+    box(-52,.018,z,17.981,.062,5.973,rubber)
+    for(const x of [-56.25,-47.75]){
+      for(let i=-1;i<=1;i++){
+        const X=x+i*2.53
+        cylinder(X,1.216,z,.068,2.43,0x29816c,.068,12)
+        cylinder(X,.163,z,.101,.291,m.steel,.101,12)
+      }
+      for(const s of [-1,1])b.rod([x,z===-193?2.32:2.16,z],[x+s*2.53,z===-193?2.32:2.16,z],.027,m.steel)
+      env.block(x,z,5.19,.171)
+    }
+  }
   for(const [row,Z] of [-189,-213,-235].entries()){
-    const n=row===0?4:6,span=54/n
+    const n=row===0?3:4,span=36/n
     for(let i=0;i<n;i++){
-      const x=-61+(i+.5)*span,width=row===0?9:6.1,length=row===0?18:13.4,h=row===0?2.35:1.53
+      const x=-43+(i+.5)*span,width=row===0?9:6.1,length=row===0?18:13.4,h=row===0?2.35:1.53
       box(x,.017,Z,span-.055,.064,21.947,green)
       for(const d of [-1,1]){
         stripe(x+d*width*.5,Z,.067,length)

@@ -383,6 +383,46 @@ function training(b,block,compact){
   return mirror
 }
 
+export function standInterior(b,block,key){
+  const {box,m,part,cylinder,ball,shade}=b
+  const store=key==='podiumNorth',d=store?-1:1
+  block(2.903,1.627*d,1.421,.075)
+  for(const z of [-2.591,0,2.591])box(0,2.127,z,1.394,.09,.33,m.light)
+  for(const s of [-1,1]){
+    const z=s*3.854
+    part('Bench',.01,0,z,s>0?PI:0)
+    block(.01,z,2.421,.805)
+  }
+  if(store){
+    for(const z of [-1.757,1.757]){
+      for(const s of [-1,1])box(-2.824,.884,z+s*1.514,.723,1.743,.061,m.steel)
+      for(const y of [.258,.751,1.244]){
+        box(-2.824,y,z,.691,.063,3.017,m.metalPanel)
+        box(-2.481,y+.071,z,.033,.122,3.017,0x276284)
+        for(let i=-4;i<=4;i++){
+          const a=z+.323*i
+          ball(-2.763,y+.165,a,.133,z>0?0xc76732:m.trim)
+          cylinder(-2.763,y+.165,a,.135,.009,0x344037,.135,14)
+        }
+      }
+      block(-2.824,z,.754,3.094)
+      shade(-2.814,z,1.309,3.687)
+    }
+    for(const z of [-1.811,-.953,-.095,.763,1.621])b.part('LockerPair',-1.236,0,z,PI/2)
+    block(-1.236,-.095,.551,4.359)
+  }else{
+    for(const z of [-1.81,.31,2.43])part('LockerPair',-3,0,z,PI/2)
+    for(const z of [-1.81,.31,2.43])block(-3,z,.563,.903)
+    box(-.887,.769,0,1.171,.071,3.551,m.desk)
+    for(const s of [-1,1])box(-.887,.371,s*1.496,.996,.742,.111,m.steel)
+    block(-.887,0,1.178,3.552)
+    for(let i=-1;i<=1;i++){
+      part('Chair',.157,0,i*1.154,PI/2)
+      block(.157,i*1.154,.589,.589)
+      box(-.538,.823,i*1.154,.369,.025,.269,m.trim)
+    }
+  }
+}
 export function sportsInterior(b,block,key,compact){
   const pool=key==='pool'
   const glass=new T.MeshStandardMaterial({color:0xbceafa,roughness:.12,metalness:.29,transparent:true,opacity:.207,depthWrite:false,side:T.DoubleSide})

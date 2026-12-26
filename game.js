@@ -3,7 +3,8 @@ import {birdView} from './flight.js'
 import {sandbox} from './sandbox.js'
 import {schoolRecords,ending,shotAt} from './school-records.js'
 import {afterSchool} from './after-school.js'
-import {navigatorFor,insidePath} from './navigation.js'
+import {navigatorFor,insidePath,indoorBlocked} from './navigation.js'
+import {worldPose,localPose,walkStep,restorePose} from './campus.js'
 import {places,spots,rooms,songs,zone,lane,groundHeight,approach,clinicApproach,roomName,inRoom,outside,floorAt,nextLevel} from './campus.js'
 
 async function main(){
@@ -58,7 +59,7 @@ async function main(){
   function fresh(){
     const [,,x,z,yaw,pitch]=places[5]
     return {day:0,slot:0,stats:[80,12,56],items:[],flags:[],log:[],x,z,yaw,pitch,room:null,done:false,art:[],sound:false,club:schoolRecords({}),
-      third:true,still:matchMedia('(prefers-reduced-motion: reduce)').matches}
+      level:0,layout:2,third:true,still:matchMedia('(prefers-reduced-motion: reduce)').matches}
   }
   function load(){
     try {
@@ -70,9 +71,7 @@ async function main(){
          !Array.isArray(s.art)||![0,2].includes(s.art.length)||!s.art.every(i=>Number.isInteger(i)&&i>=0&&i<3)||
          ![s.x,s.z,s.yaw,s.pitch].every(Number.isFinite)||typeof s.done!=='boolean'||
          (s.room!==null&&!(typeof s.room==='string'&&Object.hasOwn(rooms,s.room))))return fresh()
-      const levels=s.room==='school'?3:rooms[s.room]?.stairs?.turn?4:1
-      const level=Number.isInteger(s.level)&&s.level>=0&&s.level<levels?s.level:0
-      return {...s,club:schoolRecords(s),level,third:s.third!==false,pitch:clamp(s.pitch,-1.25,1.25),yaw:s.yaw%(2*Math.PI)}
+      return {...s,...restorePose(s),club:schoolRecords(s),third:s.third!==false,pitch:clamp(s.pitch,-1.25,1.25),yaw:s.yaw%(2*Math.PI)}
     } catch {return fresh()}
   }
   let s=load(),saved=true
@@ -189,15 +188,21 @@ async function main(){
   const district=()=>s.room?zone(spots[s.room].x,spots[s.room].z):zone(s.x,s.z)
   const place=()=>s.room?roomName(s.room,s.x,s.z,s.level):clinicApproach(s.x,s.z)?'医务室南门外':places[district()][0]
   const doors=Object.keys(rooms)
-  const doorways={0:['clinic'],7:['east'],8:['labs','senior'],11:['gym','pool']}
+  const buildingName=key=>key==='school'?'中楼西翼':key==='jinhe'?'红楼':spots[key].name
   function venue(){
     if(s.room)return
+    let nearest,d=15
+    for(const key of doors){
+      const length=distance(spots[key])
+      if(length<d){d=length;nearest=key}
+    }
+    if(nearest)return nearest
     if(clinicApproach(s.x,s.z))return 'clinic'
     return ({0:'dorm',3:'hall',4:'books',6:'office',7:s.x>5?'east':'school',8:s.x<0?'senior':'labs',
       10:'arts',11:s.z< -8?'gym':'pool',13:'jinhe'})[district()]
   }
   const exists=o=>!o.item||(!has(o.item)&&!flagged(o.item+'-given'))
-  const sameRoom=o=>!s.room||place()===roomName(s.room,o.x,o.z,o.level)
+  const sameRoom=o=>!s.room||s.level===(o.level||0)&&place()===roomName(s.room,o.x,o.z,o.level)
   const distance=o=>Math.hypot(o.x-s.x,o.z-s.z)
   let time=3,prior=0,aim=null,hover=null,step=0,bob=0,stick=null,drag=null,guide=null
   const nearBtn=$('#action'),marker=$('#marker'),tip=$('#tip')
@@ -252,20 +257,43 @@ async function main(){
     if(s.done)return summary()
     if(dialog.open)close()
     if(s.room===current()[2])return indoorWalk()
-    if(s.room)leaveRoom()
+    if(s.room)return indoorWalk('exit',current()[2])
     walkOutside(current()[2])
   }
   function walkOutside(key){
     const goal=spots[key]
     cancelWalk();hideHints()
-    if(distance(goal)<(goal.radius||2.5))return rooms[key]?.views?walkThrough(key):visit(key)
+    if(!rooms[key]&&distance(goal)<(goal.radius||2.5))return visit(key)
     guide={key,goal,stuck:0}
   }
-  function walkThrough(key){
-    enterRoom(key,'entry')
-    indoorWalk()
+  function walkThrough(key,exit=false,after){
+    const [,x,z]=rooms[key].views.entry
+    const [ox,oz]=outside(spots[key])
+    guide={key,exit,after,stuck:0,cross:exit?{x:ox,z:oz}:worldPose({room:key,x,z})}
+  }
+  function crossDoor(dt){
+    const {key,exit,cross,after}=guide
+    const p=worldPose(s)
+    const goal=localPose(s.room,cross)
+    const dx=goal.x-s.x,dz=goal.z-s.z,d=Math.hypot(dx,dz)
+    if(d<1e-6&&s.room===(exit?null:key)){
+      if(exit)Object.assign(s,{x:cross.x,z:cross.z,level:0})
+      guide=null;save()
+      if(after)return walkOutside(after)
+      if(!exit&&rooms[key].spots[key])return indoorWalk()
+      toast(exit?'已走出'+spots[key].name:'走进'+spots[key].name)
+      return
+    }
+    const delta=Math.atan2(dx,-dz)-s.yaw
+    s.yaw+=Math.atan2(Math.sin(delta),Math.cos(delta))*Math.min(1,dt*6)
+    const r=Math.min(1,dt*2.56/(d||1))
+    Object.assign(s,walkStep(s,dx*r,dz*r,canStand))
+    const q=worldPose(s)
+    guide.stuck=Math.hypot(p.x-q.x,p.z-q.z)<.0001?guide.stuck+dt:0
+    if(guide.stuck>.6){cancelWalk();toast('门前有障碍，请稍微挪开后再试。')}
   }
   function follow(dt){
+    if(guide.cross)return crossDoor(dt)
     const goal=guide.goal,turn=goal&&navigate(s,goal)
     if(goal&&!turn){
       cancelWalk();toast('请移到开阔处再试，或按 Q 直达任务。');return
@@ -294,7 +322,7 @@ async function main(){
       cancelWalk();save();toast('到达'+goal.name+'　·　按 E 互动')
     }else if(d<=speed*dt&&++guide.index===(guide.lesson||approach).length){
       if(guide.lesson){
-        if(guide.exit)return leaveRoom()
+        if(guide.exit)return walkThrough(s.room,true,guide.after)
         const target=rooms[s.room].spots[guide.key||s.room]
         s.yaw=Math.atan2(target.x-s.x,s.z-target.z)
         s.pitch=Math.atan2((target.y??1.57)-1.68,distance(target))
@@ -315,14 +343,14 @@ async function main(){
     teleport(x,z,yaw,pitch,key,level)
     play(72,.24)
   }
-  function indoorWalk(key=s.room){
+  function indoorWalk(key=s.room,after){
     if(dialog.open)close()
     if(guide)return cancelWalk()
-    const room=rooms[s.room],exit=key==='exit',o=room.spots[key]
+    const room=rooms[s.room],o=room.spots[key],exit=key==='exit'||!o
     if(!exit&&sameRoom(o)&&distance(o)<(o.radius||2.3))return visit(key)
     const lesson=insidePath(room,s,exit?room.views.entry.slice(1,3):o.stand,free,exit?0:o.level)
     if(!lesson)return toast('请挪到过道上再试，也可按 M 选地点。')
-    cancelWalk();guide={key,lesson,index:0,stuck:0,indoors:true,exit}
+    cancelWalk();guide={key,lesson,index:0,stuck:0,indoors:true,exit,after}
   }
   function leaveRoom(){
     if(!s.room)return
@@ -359,10 +387,13 @@ async function main(){
     if(rooms[key]&&s.room!==key)enterRoom(key,key==='school'?'seat':key==='arts'?'stage':'foyer')
     go(key,'main')
   }
-  function free(x,z,level=s.level){
-    if(s.room?!inRoom(s.room,x,z,level):groundHeight(x,z)===null)return false
-    for(const r of app.solids(s.room,level))if(x>r[0]-.3&&x<r[2]+.3&&z>r[1]-.3&&z<r[3]+.3)return false
-    for(const [,o] of entries()){
+  const free=(x,z,level=s.level)=>canStand(s.room,x,z,level)
+  function canStand(room,x,z,level){
+    if(room?!inRoom(room,x,z,level):groundHeight(x,z)===null)return false
+    if(room){
+      if(indoorBlocked(app.solids(room,level),x,z))return false
+    }else for(const r of app.solids(room,level))if(x>r[0]-.3&&x<r[2]+.3&&z>r[1]-.3&&z<r[3]+.3)return false
+    for(const [,o] of roomSpots[room]||outdoorSpots){
       if(o.id&&(o.level||0)===level&&Math.hypot(x-o.x,z-o.z)<.62)return false
     }
     return true
@@ -403,29 +434,10 @@ async function main(){
     if(!len){bob*=Math.max(0,1-dt*12);return}
     const speed=s.room?(aim?4.8:2.85):aim?10:held.has('shift')?7.5:3.65
     const stepSize=Math.min(speed*dt,aim?len:10)
-    const x=s.x+dx/len*stepSize,z=s.z+dz/len*stepSize
     const a=s.x,b=s.z
-    if(free(x,s.z))s.x=x
-    const level=nextLevel(s,s.x,z)
-    if(free(s.x,z,level)){s.z=z;s.level=level}
-    if(!s.room)for(const key of doors){
-      const door=spots[key]
-      const side=door.west?-1:door.east?1:0
-      if((side?side*dx:dz)>=0)continue
-      const distance=side?side*(s.x-door.x):s.z-door.z
-      const offset=side?s.z-door.z:s.x-door.x
-      if(distance>=0&&distance<.81&&Math.abs(offset)<1.07)return enterRoom(key,'entry')
-    }
-    if(s.room==='jinhe'&&!s.level&&s.z>19.59&&Math.abs(s.x)<1.04)return leaveRoom()
-    if(!s.level&&['labs','senior','east','clinic'].includes(s.room)&&s.z>(s.room==='clinic'?5.441:7.29)&&
-        Math.abs(s.x-rooms[s.room].views.entry[1])<1.07)return leaveRoom()
-    if((s.room==='gym'||s.room==='pool')&&s.x>36.61&&Math.abs(s.z)<1.13)return leaveRoom()
-    if(s.room==='arts'&&s.x< -20.27&&Math.abs(s.z)<1.06)return leaveRoom()
-    if(s.room==='office'&&s.x<.577&&Math.abs(s.z)<1.26)return leaveRoom()
-    if(s.room==='school'&&s.x< -5.982)return leaveRoom()
-    if(s.room==='hall'&&s.z>22.67&&Math.abs(s.x-1)<1.71||
-       s.room==='books'&&!s.level&&s.x< -19.81&&Math.abs(s.z+2.951)<1.453||
-       s.room==='dorm'&&s.z>8.523&&Math.abs(s.x+25.25)<1.79)return leaveRoom()
+    const room=s.room
+    Object.assign(s,walkStep(s,dx/len*stepSize,dz/len*stepSize,canStand))
+    if(room!==s.room){aim=null;hover=null;save();return}
     const travelled=Math.hypot(s.x-a,s.z-b)
     if(aim)aim.blocked=travelled<stepSize*.24?aim.blocked+dt:0
     step+=travelled*(aim?1.8:3.5)
@@ -447,7 +459,8 @@ async function main(){
     const indoors=!!s.room
     const nearby=venue()
     walk.hidden=!guide&&!indoors&&!nearby&&district()!==5
-    const label=guide?'停止导览':indoors?'去'+rooms[s.room].spots[s.room].name:nearby?'走进'+(nearby==='school'?'中楼西翼':nearby==='jinhe'?'红楼':spots[nearby].name):'步行入校'
+    const primary=rooms[s.room]?.spots[s.room]
+    const label=guide?'停止导览':indoors?primary?'去'+primary.name:'步行出楼':nearby?'走进'+(nearby==='school'?'中楼西翼':nearby==='jinhe'?'红楼':spots[nearby].name):'步行入校'
     if(walk.dataset.label!==label){
       walk.dataset.label=label
       walk.title=guide?'停止导览 (Esc)':indoors||nearby?label+' (G)':'从南门步行前往分班榜 (G)'
@@ -597,28 +610,49 @@ async function main(){
     const z=district(),local=$('.links')
     if(s.room){
       $('#fly').after(button('沿过道步行出楼',()=>indoorWalk('exit'),'primary stroll'))
-      let row=local
-      for(const [view,[title,,,,,level]] of Object.entries(rooms[s.room].views)){
-        if((s.room==='east'||s.room==='school')&&view.startsWith('floor')){
-          row=document.createElement('div')
-          row.className='floor-row'
-          row.setAttribute('role','group')
-          row.setAttribute('aria-label',title)
-          if(level===s.level)row.classList.add('current-floor')
-          local.append(row)
+      const {levels,views}=rooms[s.room]
+      const rows=Array.from({length:levels},(_,level)=>{
+        const row=document.createElement('div')
+        const title=(level+1)+' 层'+(level===s.level?' · 当前':'')
+        row.className='floor-row'
+        row.setAttribute('role','group')
+        row.setAttribute('aria-label',title)
+        if(level===s.level)row.classList.add('current-floor')
+        local.append(row)
+        return row
+      })
+      for(const [view,[title,,,,,level=0]] of Object.entries(views)){
+        rows[level].append(button(title,()=>enterRoom(s.room,view),''))
+      }
+      if(Object.keys(views).length>30){
+        const filter=document.createElement('input'),empty=document.createElement('span')
+        filter.type='search'
+        filter.placeholder='输入房号或房间名称'
+        filter.setAttribute('aria-label','查找楼内地点')
+        empty.textContent='没有匹配的地点'
+        empty.setAttribute('role','status')
+        empty.hidden=true
+        local.prepend(filter,empty)
+        filter.oninput=()=>{
+          const q=filter.value.trim()
+          for(const row of rows){
+            for(const b of row.children)b.hidden=!b.textContent.includes(q)
+            row.hidden=!row.querySelector('button:not([hidden])')
+          }
+          empty.hidden=rows.some(row=>!row.hidden)
         }
-        row.append(button(title,()=>enterRoom(s.room,view),''))
       }
     }
     const buildings=$('.buildings')
-    for(const key of ['school','east','senior','labs','jinhe','office','arts','books','gym','pool','hall','dorm','clinic'])if(s.room!==key){
-      const title=key==='school'?'中楼西翼':key==='jinhe'?'红楼':spots[key].name
-      buildings.append(button('走进'+title,()=>enterRoom(key),''))
+    for(const key of doors)if(s.room!==key){
+      buildings.append(button('走进'+buildingName(key),()=>enterRoom(key),''))
     }
-    if(!s.room)for(const key of doorways[z]||[]){
+    if(!s.room)for(const key of doors){
       const o=spots[key]
-      local.append(button(o.name+(o.east?'东门外':'南门外'),()=>{
-        close();teleport(...outside(o,o.east?10:5.7),o.east?-Math.PI/2:0,.189)
+      if(zone(o.x,o.z)!==z)continue
+      const offset=key==='pool'||key==='gym'?10:['clinic','east','senior','labs'].includes(key)?5.7:undefined
+      local.append(button(buildingName(key)+(o.east?'东门外':o.west?'西门外':'南门外'),()=>{
+        close();teleport(...outside(o,offset),o.east?-Math.PI/2:o.west?Math.PI/2:0,.086)
       },''))
     }
     if(!s.room&&z===10)local.append(button('艺术馆西路口',()=>{close();teleport(79.77,-54,-3.044,-.041)},''))
@@ -1198,7 +1232,7 @@ async function main(){
   }
   function visit(key,flow){
     cancelWalk();hideHints()
-    if(rooms[key]&&s.room!==key)return enterRoom(key,'entry')
+    if(!s.room&&rooms[key])return walkOutside(key)
     if(!s.done&&current()[2]===key&&flow!=='side'){
       if(!flow&&['field','books','friend','captain','hall','arts'].includes(key)){
         panel(place(),'现在想做什么？')

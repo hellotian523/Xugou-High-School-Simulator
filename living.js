@@ -2,66 +2,6 @@ import {bench,entry,lamp,glazing} from './details.js'
 import {spots} from './campus.js'
 
 const {PI}=Math
-function apartment(b,env,id,x,z,width){
-  const {m,group,box,sign}=b
-  const h=16.64,bays=Math.round(width/3.636),step=(width-1.07)/bays
-  const red=0xb74131,eave=0xdd592d
-  group(x,0,z,0,()=>{
-    box(0,h*.5,0,width,h,12.07,m.facade)
-    box(0,1.617,0,width+.112,3.234,12.184,m.terracotta)
-    box(0,.193,0,width+.184,.386,12.269,0x8e3c2e)
-    for(const y of [3.254,13.159])box(0,y,0,width+.329,.174,12.381,red)
-    for(const side of [-1,1])group(0,0,side*6.036,side>0?0:PI,()=>{
-      for(let i=0;i<bays;i++){
-        const u=(i+.5-bays/2)*step
-        for(let j=0;j<5;j++){
-          const y=1.888+3.238*j
-          if(side>0&&j===0&&Math.abs(u)<2.91)continue
-          const pane=(i*5+id*3+j*7)%4
-          box(u,y,.075,2.074,2.014,.136,0x637274)
-          box(u,y,.154,1.937,1.887,.051,m.panes[pane])
-          box(u,y,.193,.059,1.884,.038,0x769394)
-          box(u,y+.448,.201,1.976,.053,.043,0x739291)
-          box(u,y-1.061,.171,2.272,.139,.489,m.masonry)
-          box(u,y-1.006,.196,2.301,.044,.459,m.trim)
-          if((i*29+j*11+id)%5<2)
-            box(u+((i+j)%2?.439:-.439),y-.193,.187,.704,1.288,.016,pane===0?0x347a77:0x499293)
-        }
-      }
-      for(let i=0;i<=bays;i++)box((i-bays/2)*step,14.83,.061,.26,3.227,.156,red)
-      for(const d of [-1,1]){
-        box(d*(width/2-.364),8.238,.087,.153,16.451,.165,0xedebe2)
-        box(d*(width/2-.267),1.561,.14,.112,3.105,.173,red)
-      }
-    })
-    for(const d of [-1,1])group(d*width/2,0,0,d*PI*.5,()=>{
-      for(let j=1;j<5;j++)glazing(b,0,1.863+j*3.24,.043,.916,1.39,j)
-      box(-3.103,1.89,.061,3.03,1.651,.083,m.facade)
-      sign(id+' 号公寓',-3.103,1.877,.11,2.567,.801,'#973426')
-    })
-    entry(b,0,6.301,4.282,id+' 号楼')
-    box(0,h-.242,0,width+.648,.528,12.687,eave)
-    box(0,h+.061,0,width+.977,.188,13.073,0xb85233)
-    box(0,h+.159,0,width-.427,.076,11.626,m.masonry)
-    for(const d of [-1,1])box(0,h+.306,d*5.887,width+.531,.404,.196,0xc1613c)
-    box(0,h+1.434,1.518,4.131,2.619,4.926,m.facade)
-    box(0,h+2.803,1.511,4.715,.266,5.427,eave)
-    box(0,h+2.951,1.511,4.319,.085,5.138,m.masonry)
-    box(.751,h+1.179,4.019,.899,1.938,.101,0x4c4140)
-    glazing(b,-.807,h+1.504,4.002,1.203,1.162,0)
-    for(const d of [-1,1])for(const row of [-1,1]){
-      const w=width*.5-4.836,x=d*(w/2+3.282),z=row*2.496
-      box(x,h+.591,z,w,.119,3.604,0x374959).rotation.x=.159
-      for(let i=0;i<=Math.round(w/1.81);i++){
-        const X=x+w*(i/Math.round(w/1.81)-.5)
-        box(X,h+.667,z,.047,.041,3.617,m.steel).rotation.x=.159
-      }
-      for(const i of [-1,0,1])box(x,h+.665-i*.278,z+i*1.755,w,.043,.064,m.steel)
-    }
-  })
-  env.block(x,z,width+.497,12.965)
-  for(const d of [-1,1])env.block(x+d*2.621,z+7.841,.48,.48)
-}
 
 export function flatBlock(b,env,x,z,w,d,n,base,roof){
   const {m,group,box}=b
@@ -88,20 +28,10 @@ export function flatBlock(b,env,x,z,w,d,n,base,roof){
   env.block(x,z,w+.627,d+.639)
 }
 
-export function frontApartment(b,env){
-  apartment(b,env,1,49,-105,69.43)
-}
-export function housing(b,env,district){
+export function housing(b,env){
   const {m,box}=b
-  const dorm=(id,x,z,w)=>district(kit=>apartment(kit,env,id,x,z,w),'house'+id,id+' 号公寓')
   const rows=[-105,-139,-173,-207,-241]
   for(const [i,z] of rows.entries()){
-    if(i>0&&i<4)dorm([1,2,3,5][i],49,z,69.43)
-    if(i===4){
-      dorm(7,32.786,z,36.83)
-      dorm(8,68.016,z,30.92)
-    }
-    if(i>=2)dorm([4,6,9][i-2],122,z,50.386)
     for(const [x,w] of i<2?[[49,69]]:[[49,69],[122,51]]){
       for(const d of [-1,1]){
         const X=x+d*w*.294
@@ -116,16 +46,13 @@ export function housing(b,env,district){
   const {x,z}=spots.rest
   bench(b,x,z)
   env.block(x,z,2.061,.611)
-  for(const [i,Z] of [-112,-176,-210,-244].entries())
-    district(kit=>flatBlock(kit,env,170,Z,24.445,i===0?63.5:22.71,2,m.cream),'northWing'+i,'北区附楼 '+(i+1))
 }
 
 export function clinic(b,env){
   const {m,box}=b
-  flatBlock(b,env,49,-75.221,67.893,12.141,2,m.facade)
+  flatBlock(b,env,69.56,-75.221,26.774,12.141,2,m.facade)
   entry(b,65,-68.883,4.154,'医 务 室')
   for(const d of [-1,1])env.block(65+d*2.557,-67.344,.473,.473)
-  for(let i=0;i<4;i++)box(22.14+i*8.69,1.715,-69.074,6.765,3.43,.351,m.metalPanel)
 }
 
 export function canteen(b,env){
