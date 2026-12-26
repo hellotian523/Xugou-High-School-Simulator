@@ -1,5 +1,6 @@
-import {entry,bench,lamp} from './details.js'
+import {entry,bench,lamp,calligraphy} from './details.js'
 import {seeded} from './model.js'
+import {eastBays,eastDoorInsets,jinheHeight,northSteps,spots,westBays,wing} from './campus.js'
 
 const {PI,cos,sin}=Math
 const motto=['为学生一生奠基','为民族未来负责']
@@ -9,15 +10,16 @@ function arcade(b,env,x,z,length,width,yaw=0,roof=false){
   group(x,0,z,yaw,()=>{
     const bays=Math.max(1,Math.round(length/4.46))
     for(let j=0;j<4;j++){
-      const y=j*3.72
+      const y=j*jinheHeight
       box(0,y+3.573,0,width+.27,.292,length+.27,m.facade)
       for(const d of [-1,1]){
-        box(d*width*.5,y+1.019,0,.141,.14,length,m.facade)
-        box(d*width*.5,y+.522,0,.107,.83,length,m.facade)
-        if(j===0)continue
+        box(d*width*.5,y+.901,0,.249,.093,length,m.facade)
+        box(d*width*.5,y+.465,0,.185,.867,length,m.facade)
+        box(d*width*.5,y+1.167,0,.091,.088,length,0x426859)
         for(let i=0;i<bays;i++){
           const z=(i+.5-bays/2)*length/bays
-          box(d*(width*.5+.064),y+.58,z,.065,.392,length/bays-.533,m.metalPanel)
+          box(d*width*.5,y+1.055,z,.052,.248,.048,m.steel)
+          box(d*width*.5,y+3.279,z,.467,.339,.318,m.facade)
         }
       }
     }
@@ -63,30 +65,41 @@ function block(b,env,x,z,width,labs,middle){
       group(0,0,side*6.683,side===1?0:PI,()=>{
         if(side<0&&middle){
           for(let f=0;f<4;f++){
-            const y=f*3.72
+            const y=f*jinheHeight
             box(0,y+3.565,-1.62,width,.31,3.4,m.facade)
-            box(0,y+.354,.005,width,.708,.172,m.facade)
-            box(0,y+.714,.005,width,.046,.246,m.granite)
-            for(const h of [.813,.963,1.119])box(0,y+h,0,width,.04,.04,m.steel)
-            env.ribbon(b,0,y+1.954,-3.06,width-.74,1.836,bays,f)
+            box(0,y+.487,.005,width,.962,.207,m.facade)
+            box(0,y+1.021,.005,width,.077,.274,m.tile)
+            box(0,y+1.274,0,width,.085,.092,0x426859)
+            box(0,y+3.172,-2.588,width,.128,.336,0xdbd8d0)
             for(let i=0;i<bays;i++){
               const u=bay*(i-(bays-1)/2)
-              box(u,y+2,-3.013,.38,2.06,.087,m.plaster)
-              box(u,y+1.022,-.016,.049,.719,.061,m.steel)
-              if(i%3===1){
-                box(u,y+1.292,-2.966,1.29,2.617,.104,0x40565b)
-                box(u,y+1.77,-2.894,.866,.687,.042,m.window)
+              box(u,y+1.169,-.016,.049,.239,.061,m.steel)
+              cylinder(u,y+3.347,-1.447,.193,.126,m.light,.198,10)
+            }
+            const roomsOnFloor=d>0?eastBays:(f>1?westBays:[-20.68,-10.34,0,16]).map(c=>[c,10.34])
+            const insets=d>0?eastDoorInsets:[1.476,1.476]
+            for(const [cx,w] of roomsOnFloor){
+              const u=d>0?-cx:x-wing.x-cx
+              const mid=u-(insets[0]-insets[1])/2
+              env.ribbon(b,mid,y+2.098,-2.928,w-insets[0]-insets[1]-1.7,1.823,2,f)
+              for(const s of [-1,1]){
+                const door=u+s*(w/2-insets[s>0?0:1])
+                box(door,y+1.593,-2.91,1.479,2.928,.166,0x40565b)
+                box(door,y+1.341,-2.809,1.319,2.346,.077,m.trim)
+                box(door,y+2.792,-2.791,1.289,.373,.051,m.window)
+                box(door+s*.498,y+1.218,-2.728,.211,.042,.086,m.steel)
               }
             }
           }
           for(let i=0;i<=bays;i++){
             const X=(i-bays/2)*bay
             box(X,7.404,0,.456,14.81,.465,m.facade)
-            box(X,7.406,-3,.617,14.812,.296,m.facade)
+            box(X,7.406,-3.067,.367,14.812,.113,m.facade)
           }
           return
         }
         if(side<0)box(0,7.45,-1.582,width,14.9,3.05,m.facade)
+        if(!middle)box(0,1.838,-.047,width,3.659,.079,m.terracotta)
         for(let f=0;f<4;f++){
           const y=2.076+3.72*f
           env.ribbon(b,0,y,0,width-.77,2.101,bays,f+(labs?1:0))
@@ -99,6 +112,8 @@ function block(b,env,x,z,width,labs,middle){
           const X=(i-bays/2)*bay
           box(X,7.449,.044,i%3?.984:1.36,14.916,i%3?.199:.347,facade)
           if(!middle)box(X,1.863,.189,1.199,3.71,.076,m.terracotta)
+          if(!middle&&side<0&&i<bays)
+            for(let j=-6;j<=6;j++)box(X+bay/2+j*.222,2.083,.192,.023,2.123,.025,0x3d454a)
         }
         for(const l of [-1,1])for(let f=0;f<4;f++){
           if(!middle&&side<0)continue
@@ -113,13 +128,41 @@ function block(b,env,x,z,width,labs,middle){
       })
     }
     if(!middle){
-      box(0,15.8,-6.75,width-.2,1.885,.207,m.red)
-      const phrase=motto[d>0?0:1].split('').join('　')
-      sign(phrase,d*16-x,15.84,-6.89,17,1.52,'#ffe6a4','','Microsoft YaHei',true).rotation.y=PI
-      for(let i=-7;i<=7;i++)box(i*bay,15.83,-6.44,.057,2.051,.051,m.steel)
+      group(39.28*d-x,0,-6.49,PI,()=>{
+        b.part('LetterRack',0,15.584,.055).scale.set(3.085,.093,1)
+        const phrase=motto[d>0?0:1]
+        for(const [i,ch] of [...phrase].entries()){
+          const u=(i-3)*5.726
+          calligraphy(b,ch,u,17.13,.331,2.83,ch==='一'?.439:3.064)
+          for(const side of [-1,1]){
+            box(u+side*1.315,17.063,.098,.044,2.886,.042,m.steel)
+            box(u,17.101+side*1.231,.116,2.649,.041,.082,m.steel)
+            b.rod([u+side*1.315,18.018,.1],[u+side*1.315,15.137,-1.39],.029,m.steel)
+          }
+          box(u,17.109,.155,2.676,.061,.052,m.steel)
+        }
+        for(const u of [28.6*d,24.67*d,-22.72*d]){
+          cylinder(u,7.736,.6,.129,14.933,m.facade)
+          for(let i=0;i<5;i++)cylinder(u,2.586+2.836*i,.6,.143,.095,m.granite)
+        }
+      })
+      for(let i=0;i<4;i++){
+        const X=d*(13.6+4.33*i)
+        group(X-x,0,-8.144,PI,()=>{
+          for(const s of [-1,1])box(s*1.279,1.118,0,.081,2.236,.094,m.steel)
+          box(0,1.566,0,3.139,1.734,.136,m.facade)
+          box(0,2.482,0,3.41,.119,.53,m.trim)
+          for(let k=-1;k<=1;k++){
+            box(k,1.495,.074,.938,1.273,.042,m.cream)
+            box(k,2.049,.112,.895,.136,.031,i%2?0x375567:0x982e27)
+            for(let j=0;j<7;j++)box(k,1.835-.129*j,.101,.762,.024,.009,0x928c83)
+          }
+        })
+        env.block(X,z-8.144,3.14,.222)
+      }
     }
-    const offset=middle?d*23-x:0
-    const title=middle?(d<0?'中楼  ·  西':'中楼  ·  东'):labs?'实 验 楼':'高三教学区'
+    const offset=middle?spots[d<0?'school':'east'].x-x:0
+    const title=middle?(d<0?'中楼  ·  西':'竹苑  ·  东'):labs?'实 验 楼':'高三教学区'
     box(offset,7.564,7.03,7.69,15.127,1.64,m.facade)
     for(const side of [-1,1]){
       box(offset+side*3.541,9.741,7.926,.38,10.396,.236,m.trim)
@@ -133,6 +176,11 @@ function block(b,env,x,z,width,labs,middle){
       for(let i=-1;i<=1;i++)box(offset+i*1.91,y,7.936,.059,2.086,.082,m.steel)
     }
     entry(b,offset,7.91,5.08,title)
+    for(const a of [-1,1]){
+      box(offset+a*3.275,1.694,7.963,1.353,3.394,.21,m.window)
+      box(offset+a*3.714,1.702,8.048,.284,3.407,.387,m.facade)
+      box(offset+a*3.258,2.505,8.09,1.276,.07,.097,m.steel)
+    }
     box(offset,15.77,4.03,7.78,1.42,7.68,m.facade)
     box(offset,16.56,4.03,8.12,.22,7.96,m.trim)
     box(offset,16.382,7.883,7.858,.101,.139,m.granite)
@@ -172,11 +220,26 @@ function cloister(b,env,z){
         for(let i=0;i<7;i++)box(0,3.935+i*1.767,.389,8.545,.07,.13,m.steel)
         box(0,3.705,.623,10.689,.453,1.438,m.facade)
         if(z===60&&d<0){
-          box(0,6.986,.68,10.34,6.15,.72,m.steel)
-          box(0,6.986,1.05,9.925,5.787,.068,m.led)
-          sign('徐 沟 中 学',0,8.86,1.112,6.894,1.45,'#ffa65d','','STKaiti',true)
-          sign(motto[0]+'，',.54,7.16,1.112,9,1.31,'#ffdfaa','','Microsoft YaHei',true)
-          sign(motto[1],0,5.62,1.112,7.9,1.31,'#ffdfaa','','Microsoft YaHei',true)
+          box(0,16.718,-.173,35.297,2.768,.279,m.red)
+          box(0,15.429,-.015,35.307,.156,.085,m.gold)
+          sign('富强　民主　文明　和谐　自由　平等　公正　法治　爱国　敬业　诚信　友善',0,16.773,.037,34.533,1.45,'#fee195','','Microsoft YaHei',true)
+          for(const s of [-1,1]){
+            box(s*4.856,1.971,.302,5.794,3.923,.956,m.terracotta)
+            box(s*5.24,2.278,.81,2.179,1.982,.081,m.window)
+            box(s*5.24,2.278,.871,.055,2.057,.078,m.trim)
+            box(s*1.939,1.87,.811,.101,3.097,.091,m.steel)
+            box(s*7.332,5.986,.076,.424,4.283,.599,m.terracotta)
+            env.block(s*4.856,z-7.142,5.795,.956)
+          }
+          box(0,3.712,.798,3.94,.911,.149,m.window)
+          box(0,3.269,.883,3.967,.12,.089,m.steel)
+          box(0,4.094,.596,15.946,.318,1.146,m.terracotta)
+          box(0,8.096,.144,15.117,.408,.529,m.terracotta)
+          box(0,8.116,.868,11.92,7.592,.548,m.black)
+          box(0,8.116,1.151,11.54,7.216,.066,m.led)
+          sign('徐 沟 中 学',0,10.29,1.204,6.894,1.45,'#ffa65d','','STKaiti',true)
+          sign(motto[0]+'，',.54,8.59,1.204,9,1.31,'#ffdfaa','','Microsoft YaHei',true)
+          sign(motto[1],0,7.05,1.204,7.9,1.31,'#ffdfaa','','Microsoft YaHei',true)
         }else sign(z>80?'中　楼':'北　楼',0,4.727,.443,4.386,1.012,'#f7dfbe','','STKaiti')
       })
       env.block(d*4.848,z,.632,13.2)
@@ -186,13 +249,29 @@ function cloister(b,env,z){
     box(0,15.471,0,11.195,.117,14.463,m.steel)
     box(0,0,0,9.165,.054,13.799,m.tile)
   })
+  if(z===60){
+    const {start,end,run,rise,count,half}=northSteps
+    for(let i=0;i<count;i++){
+      const inset=(i+.5)*run
+      box(0,(i+.5)*rise,(start+end)/2,2*(half-inset),rise,end-start-2*inset,m.masonry)
+      box(0,(i+1)*rise,start+inset+.025,2*(half-inset),.01,.052,m.granite)
+    }
+  }
 }
 
 function garden(b,env,x,z,name){
-  const {m,box,sign,rod,ball,group,cylinder}=b
+  const {m,box,sign,rod,ball,group}=b
   const rand=seeded(name.charCodeAt(0))
-  for(let j=0;j<3;j++){
-    const X=x+(j-1)*16
+  const art={'梅园':'Plum','兰园':'Orchid','竹苑':'Bamboo','菊园':'Chrysanthemum'}
+  box(x,.019,z,6.04,.041,10,m.stone)
+  b.part(art[name],x,.039,z)
+  env.block(x,z,2.72,2.12)
+  for(const side of [-1,1]){
+    const X=x+side*16
+    box(x+side*4.5,.136,z,3,.276,10,m.masonry)
+    box(x+side*4.5,.287,z,2.6,.061,9.55,m.lawn)
+    env.block(x+side*4.5,z,3,10)
+    for(let i=-2;i<=2;i++)env.hedges.push([x+side*4.5,z+2*i,1.54+rand()*.348])
     box(X,.136,z,12,.276,10,m.masonry)
     box(X,.287,z,11.6,.061,9.55,m.lawn)
     for(let i=0;i<6;i++)env.hedges.push([X-5+i*2,z+4,1.21+rand()*.292])
@@ -218,11 +297,11 @@ function garden(b,env,x,z,name){
     // Raised beds have continuous paths both in front and behind.
     env.block(X,z,11.9,9.91)
   }
-  group(x,0,z+5.569,0,()=>{
+  group(x+4.5,0,z+5.569,0,()=>{
     box(0,.531,0,2.43,1.056,.529,m.masonry,.186)
     sign(name,0,.604,.277,1.72,.706,'#8b1714','','STXingkai')
   })
-  env.block(x,z+5.59,2.37,.561)
+  env.block(x+4.5,z+5.59,2.37,.561)
   bench(b,x-12.5,z+5.95)
   env.block(x-12.5,z+5.95,2.09,.543)
 }
@@ -252,7 +331,11 @@ export function teaching(b,env){
       box(0,.009,0,8.55,.023,l,m.tile)
       for(let j=1;j<=4;j++){
         box(0,j*3.72-.115,0,8.546,.235,l,m.facade)
-        if(j<4)for(const d of [-1,1])box(d*4.046,j*3.72+.507,0,.211,1.052,l,m.facade)
+        if(j<4)for(const d of [-1,1]){
+          box(d*4.046,j*3.72+.444,0,.211,.904,l,m.facade)
+          box(d*4.046,j*3.72+1.123,0,.091,.091,l,0x426859)
+          for(let i=0;i<12;i++)box(d*4.046,j*3.72+1,(i-5.5)*l/12,.04,.25,.04,m.steel)
+        }
       }
       for(let i=0;i<6;i++)for(const d of [-1,1]){
         const Z=(i-2.5)*(l/5.75)

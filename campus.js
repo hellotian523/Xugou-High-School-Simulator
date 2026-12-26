@@ -52,12 +52,16 @@ export function zone(x,z){
 }
 export const field={x:-123,z:-176,r:36.5,half:42.195,width:1.22,lanes:8}
 export const plaza={r:43.5,depth:.84,treads:6,width:.46,platformZ:70,platformR:40,flagZ:36.5,spireZ:-36.5}
+export const northSteps={start:51.48,end:55.92,half:8.04,run:.364,rise:.122,count:3}
 export function bridgeDeck(x){
   return 1.675*Math.max(0,1-((x-106)/13)**2)
 }
 export function groundHeight(x,z){
   if(x< -183||x>213||z< -277||z>233||z>201&&Math.abs(x)>64||z< -273&&Math.abs(x)>6)return null
   if(Math.abs(z-88)<1.47&&Math.abs(x-106)<13)return bridgeDeck(x)
+  const {start,end,half,run,rise,count}=northSteps
+  if(z>=start&&z<=end&&Math.abs(x)<half)
+    return rise*Math.min(count,(z-start)/run,(end-z)/run,(half-Math.abs(x))/run)
   const r=Math.hypot(x,z)
   const span=plaza.width*plaza.treads
   if(r<plaza.r+span){
@@ -159,6 +163,7 @@ export const labRooms=[[-23.16,'仪器陈列室'],[-10.26,'通用技术教室'],
 export const eastClasses=[[2424,2423,2422,2421,2420],[2415,2416,2417,2418,2419],
   [2412,2411,2410,2409,2408],[2403,2404,2405,2406,2407]]
 export const eastBays=[[-22.67,13.8],[-3.105,9.33],[6.225,9.33],[15.555,9.33],[24.885,9.33]]
+export const eastDoorInsets=[1.802,1.045]
 export const seniorBays=[[-23.16,12.9,'高三教室'],[-10.26,12.9,'高三自习室'],[10.26,12.9,'答疑室'],[23.16,12.9,'年级办公室']]
 export const rostrum={depth:2.168,width:6.625,rise:.158}
 const eastViews={entry:['中楼东翼南门厅',-11.774,6.974,-.038,.017]}
@@ -166,7 +171,8 @@ for(const [level,row] of eastClasses.entries()){
   eastViews['floor'+level]=['东翼'+'一二三四'[level]+'层外廊',-14.636,-5.413,1.693,-.021,level]
   for(const [j,name] of row.entries()){
     const [x,width]=eastBays[j]
-    eastViews['class'+name]=[name+' 班',x+width/2-.887,-1.862,-1.994,-.083,level]
+    eastViews['class'+name]=name===2421?[name+' 班',x+width/2-.887,1.42,-Math.PI/2,-.051,level]
+      :[name+' 班',x+width/2-.887,-1.862,-1.994,-.083,level]
   }
 }
 const westViews={}
@@ -270,34 +276,35 @@ export const rooms={
     stairs:{start:20,run:.3,count:11,landing:1.9,turn:23.715},
     views:{
       entry:['红楼一层门厅',0,18.32,0,.025],
-      atrium:['一层采光中庭',-6.29,6.05,.66,.528],
-      exhibition:['中庭习作展',-8.645,4.422,-.868,-.034],
+      atrium:['一层采光中庭',-13.56,-5.384,1.756,.221],
+      exhibition:['中庭习作展',-7.86,-2.69,0,-.067],
       reading:['一层阅览室',-6.11,11.996,-2.125,-.076],
-      gallery:['二层回廊',18.43,4.58,-1.38,.18,1],
+      gallery:['二层回廊',-13.7,9.24,1.176,.128,1],
       class:['二层教室',13.158,12.283,-2.046,-.085,1],
       writing:['二层书法教室',-6.11,11.996,-2.11,-.073,1],
       science:['三层生物教室',-6.11,11.996,-2.042,-.091,2],
       it:['四层计算机教室',-6.11,11.996,-2.067,-.11,3],
-      outlook:['四层南窗',.092,19.857,3.118,-.326,3]
+      outlook:['四层南窗',-2.4,19.857,3.118,-.326,3]
     },spots:{
       jinhe:{x:5.01,z:15.72,y:1.758,name:'黑板上的几何题',stand:[6.684,15.72],radius:2.9,level:1},
       directory:{x:-4.61,z:15.2,y:1.68,name:'红楼导览牌',stand:[-2.32,15.2],radius:2.69},
       copybook:{x:-12.614,z:15.72,y:1.035,name:'临帖台',stand:[-11.55,15.72],radius:1.94,level:1},
       specimen:{x:-12.615,z:15.72,y:1.29,name:'显微镜',stand:[-11.55,15.72],radius:1.86,level:2},
       terminal:{x:-12.615,z:15.72,y:1.277,name:'教师机',stand:[-11.55,15.72],radius:1.86,level:3},
-      overlook:{x:0,z:20.565,y:1.442,name:'窗边的小操场',stand:[0,19.851],radius:2.72,level:3}
+      overlook:{x:-2.4,z:20.705,y:1.442,name:'窗边的小操场',stand:[-2.4,19.851],radius:2.72,level:3}
     }},
   office:{name:'办公楼',site:[5.55,4.01,138.67],bounds:[.3,-6.906,18.64,6.906],
     stairs:{start:4.28,flights:2,count:11,run:.265,landing:1.3},
     views:{
       entry:['办公楼一层门厅',.89,0,1.57,.122],
+      model:['一层校园沙盘',2.169,1.538,Math.PI,-.333],
       display:['校史展廊',2.21,-2.072,.105,-.049],
       gallery:['二层荣誉廊',11.89,-.41,1.459,-.035],
       staff:['教师办公室',13.54,2.249,-2.114,-.137],
       meeting:['教研室',13.628,-2.256,-1.138,-.064]
     },spots:{
       office:{x:18.46,z:0,y:1.619,name:'荣誉陈列柜',stand:[15.78,0],radius:2.82},
-      history:{x:3.897,z:-4.31,y:1.628,name:'校史展板',stand:[.993,-4.31],radius:3},
+      history:{x:3.897,z:-4.31,y:1.628,name:'校史展板',stand:[1.346,-4.31],radius:3},
       planner:{x:10.38,z:4.084,y:.837,name:'备课本',stand:[11.94,4.084],radius:1.91},
       seminar:{x:5.053,z:-4.382,y:1.96,name:'教研投影',stand:[6.875,-4.382],radius:2.112}
     }},
@@ -512,12 +519,13 @@ export function floorAt(key,x,z,level=0){
   const room=rooms[key]
   if(!room)return groundHeight(x,z)
   if(key==='arts')return room.site[1]+artsRise(x,z)
-  if(key==='senior'){
-    for(let i=0;i<2;i++){
-      const [cx,w]=seniorBays[i],dx=x-(cx-w/2)
+  if(key==='senior'||key==='east'){
+    const bays=key==='east'?eastBays:seniorBays
+    for(let i=0;i<(key==='east'?bays.length:2);i++){
+      const [cx,w]=bays[i],dx=x-(cx-w/2)
       if(dx<0||dx>w)continue
       const edge=Math.min(rostrum.depth-dx,rostrum.width/2-Math.abs(z-1.42))
-      return room.site[1]+rostrum.rise*Math.max(0,Math.min(1,.5+edge/.28))
+      return room.site[1]+level*jinheHeight+rostrum.rise*Math.max(0,Math.min(1,.5+edge/.28))
     }
   }
   if(key==='books'&&(level||z< -7.12)){

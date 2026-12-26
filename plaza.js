@@ -247,7 +247,7 @@ export function square(b,env){
   notice(b,env)
   for(const d of [-1,1])for(const e of [-1,1]){
     for(let i=0;i<5;i++){
-      const angle=.177+i*.29
+      const angle=i===4&&e>0?1.183:.177+i*.29
       const x=d*49.3*cos(angle),z=e*49.3*sin(angle)
       if(i%2===0)lamp(b,env,x,z)
       else{

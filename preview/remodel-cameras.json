@@ -1,0 +1,247 @@
+{
+  "gate": {
+    "x": 0,
+    "z": 212.7,
+    "yaw": 0,
+    "pitch": 0.186,
+    "phase": 0,
+    "room": null,
+    "level": 0
+  },
+  "tower": {
+    "x": 0,
+    "z": 243,
+    "yaw": 0,
+    "pitch": 0,
+    "phase": 1,
+    "aerial": {
+      "angle": 0,
+      "cx": 0,
+      "cz": 113.96330275229357,
+      "tilt": 0.22106911582310204,
+      "radius": 132.25531836790628
+    }
+  },
+  "class": {
+    "x": 19.33,
+    "z": 1.41,
+    "yaw": -1.5707963267948966,
+    "pitch": -0.051,
+    "phase": 1,
+    "room": "east",
+    "level": 0
+  },
+  "track": {
+    "x": 4,
+    "z": -211,
+    "yaw": 0,
+    "pitch": 0,
+    "phase": 0,
+    "aerial": {
+      "angle": 1.8397114854956171,
+      "cx": -123.00000000000001,
+      "cz": -176,
+      "tilt": 0.5730194588195342,
+      "radius": 156.77691156544702
+    }
+  },
+  "atrium": {
+    "x": -13.56,
+    "z": -5.384,
+    "yaw": 1.756,
+    "pitch": 0.221,
+    "phase": 1,
+    "room": "jinhe",
+    "level": 0
+  },
+  "office-model": {
+    "x": 2.169,
+    "z": 1.538,
+    "yaw": 3.141592653589793,
+    "pitch": -0.333,
+    "phase": 1,
+    "room": "office",
+    "level": 0
+  },
+  "gallery": {
+    "x": 14.2,
+    "z": -4.969,
+    "yaw": -1.576,
+    "pitch": -0.015,
+    "phase": 1,
+    "room": "east",
+    "level": 0
+  },
+  "school-lab": {
+    "x": 1.185,
+    "z": -13.921,
+    "yaw": -2.966,
+    "pitch": -0.095,
+    "phase": 1,
+    "room": "school",
+    "level": 0
+  },
+  "senior-room": {
+    "x": -21.684,
+    "z": 1.413,
+    "yaw": -1.5707963267948966,
+    "pitch": -0.055,
+    "phase": 1,
+    "room": "senior",
+    "level": 0
+  },
+  "labs-chemistry": {
+    "x": 5.028,
+    "z": 0.845,
+    "yaw": 1.727,
+    "pitch": -0.128,
+    "phase": 1,
+    "room": "labs",
+    "level": 0
+  },
+  "labs-tech": {
+    "x": -15.64,
+    "z": 3.86,
+    "yaw": 1.248,
+    "pitch": -0.111,
+    "phase": 1,
+    "room": "labs",
+    "level": 0
+  },
+  "redRoom": {
+    "x": 8.171,
+    "z": 16.859,
+    "yaw": -1.365,
+    "pitch": 0.042,
+    "phase": 1,
+    "room": "jinhe",
+    "level": 1
+  },
+  "stone": {
+    "x": 0,
+    "z": 199.47,
+    "yaw": 0,
+    "pitch": 0.166,
+    "phase": 1,
+    "room": null,
+    "level": 0
+  },
+  "northRoad": {
+    "x": 4.25,
+    "z": -19,
+    "yaw": 0,
+    "pitch": 0,
+    "phase": 1,
+    "aerial": {
+      "angle": 3.0834391194982924,
+      "cx": -3.6428571428571237,
+      "cz": 116.57142857142858,
+      "tilt": 0.0954374960750743,
+      "radius": 136.42180704995633
+    }
+  },
+  "road": {
+    "x": 0,
+    "z": -74,
+    "yaw": 0,
+    "pitch": 0.07,
+    "phase": 1,
+    "room": null,
+    "level": 0
+  },
+  "redAerial": {
+    "x": -103,
+    "z": 164,
+    "yaw": 0,
+    "pitch": 0,
+    "phase": 1,
+    "aerial": {
+      "angle": 0.5170319524915414,
+      "cx": -138.10526315789474,
+      "cz": 102.26315789473685,
+      "tilt": 0.3131942916135071,
+      "radius": 74.65130390365084
+    }
+  },
+  "podium": {
+    "x": -145,
+    "z": -168,
+    "yaw": -1.301,
+    "pitch": 0.083,
+    "phase": 1,
+    "room": null,
+    "level": 0
+  },
+  "flagStairs": {
+    "x": -78,
+    "z": -181,
+    "yaw": 2.145,
+    "pitch": 0.122,
+    "phase": 1,
+    "room": null,
+    "level": 0
+  },
+  "plum": {
+    "x": -37.8,
+    "z": 88,
+    "yaw": 0.202,
+    "pitch": 0.066,
+    "phase": 1,
+    "room": null,
+    "level": 0
+  },
+  "orchid": {
+    "x": 34.2,
+    "z": 88,
+    "yaw": 0.202,
+    "pitch": 0.128,
+    "phase": 1,
+    "room": null,
+    "level": 0
+  },
+  "bamboo": {
+    "x": 34.2,
+    "z": 128.19,
+    "yaw": 0.202,
+    "pitch": 0.052,
+    "phase": 1,
+    "room": null,
+    "level": 0
+  },
+  "mums": {
+    "x": -37.8,
+    "z": 128.19,
+    "yaw": 0.202,
+    "pitch": 0.044,
+    "phase": 1,
+    "room": null,
+    "level": 0
+  },
+  "garden": {
+    "x": 106,
+    "z": 102,
+    "yaw": 0,
+    "pitch": 0.053,
+    "phase": 1,
+    "room": null,
+    "level": 0
+  },
+  "bridge": {
+    "x": 90,
+    "z": 92.5,
+    "yaw": 1.21,
+    "pitch": 0.02,
+    "phase": 1,
+    "room": null,
+    "level": 0
+  },
+  "plaza": {
+    "x": 0,
+    "z": 24,
+    "yaw": 0,
+    "pitch": 0.094,
+    "phase": 2,
+    "room": null,
+    "level": 0
+  }
+}

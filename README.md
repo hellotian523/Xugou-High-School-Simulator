@@ -1,10 +1,10 @@
 # 徐中时光 · 徐沟中学 3D 校园模拟器
 
-[![从徐沟中学南校门进入游戏 · 点击在线游玩](preview/south-gate.png)](https://hellotian523.github.io/Xugou-High-School-Simulator/)
+[![从徐沟中学南校门进入游戏 · 点击在线游玩](preview/remodel-gate.jpg)](https://hellotian523.github.io/Xugou-High-School-Simulator/)
 
 **[在线游玩](https://hellotian523.github.io/Xugou-High-School-Simulator/)**　·　[下载离线版](https://github.com/hellotian523/Xugou-High-School-Simulator/raw/refs/heads/main/index.html)　·　[Gitee 国内镜像](https://gitee.com/tian523/xugou-high-school-simulator)　·　[校园漫游](#校园漫游)　·　[操作指南](#操作指南)　·　[历史版本](https://github.com/hellotian523/Xugou-High-School-Simulator/tags)
 
-> 点击校门图片即可在线游玩，单文件约 16 MB。推荐使用支持 WebGL 2 的 Chrome 或 Edge。网页版和本地离线版的存档相互独立。
+> 点击校门图片即可在线游玩，单文件约 17 MB。推荐使用支持 WebGL 2 的 Chrome 或 Edge。网页版和本地离线版的存档相互独立。
 >
 > 离线游玩只需保存一个 `index.html` 文件。若下载时出现一页代码，按 **Ctrl + S** 另存为 `index.html`，确认文件名末尾没有 `.txt`，双击打开即可。
 
@@ -12,13 +12,20 @@
 
 《徐中时光》是一款以山西省太原市清徐县徐沟中学为原型的非官方校园模拟游戏。你可以跟着高一（6）班的课表度过开学前三天，也可以打开地图，走一遍记忆里的上学路。
 
-## V11.1 · 校门、林荫路与同学合照
+## V11.1 · 核心建筑群重绘
 
-[查看 V11 和 V11.1 的六组同机位实机对比](preview/v11-1-compare.jpg)
+[查看更新前后的四组同机位实机对比](preview/remodel-core-before-after.jpg)
 
-在南门按 **C** 切到第一人称，可以看到门柱旁新加的两块校训石牌。穿过校门，看双钟塔的表盘、主楼玻璃幕墙和中楼雨棚。按 **T** 换到晚自习，看看亮灯后的窗户。校训石牌和装饰细节是游戏里的设计。
+本轮重画南校门、双钟塔办公楼、中楼两翼、北楼实验楼、高三区、田径场、主路、庭院与金河红楼，并同步重做这些建筑原有的可进入空间。对照图左列是更新前，右列是重绘版，均为本地 1280 × 800 画面。
 
-按 **M** 找到桃李园，沿树下的小路走一段，再按 **F** 从上方看树冠。944 棵树保留原来的位置，远近视角沿用同一套主枝，近看能分辨树根、枝梢和疏密不同的叶簇。
+| 对照图 | 内容 |
+| --- | --- |
+| [校园主景](preview/remodel-core-before-after.jpg) | 南门、双钟楼、中楼 2421 班、田径场和金河中庭 |
+| [可进入空间](preview/remodel-core-interiors-before-after.jpg) | 办公楼沙盘、中楼外廊、地理教室、北楼教室与实验室、金河红楼 |
+| [建筑与道路](preview/remodel-core-details-before-after.jpg) | 校训石、北楼、主路、红楼南立面、主席台与升旗台 |
+| [庭院与范围核对](preview/remodel-grounds-before-after.jpg) | 梅兰竹菊、小花园、廊桥和下沉广场 |
+
+`preview/remodel-cameras.json` 保存 25 个固定机位。重新生成机位画面可运行 `node test-views.cjs`。
 
 | 叶小满的校服与书包 | 林荫路上的秋色 |
 | --- | --- |
@@ -197,7 +204,7 @@ node test-play.cjs candidate.html
 node test.cjs candidate.html
 ```
 
-场景检查覆盖 609 条室内路线和 288 条室外路线，核对双穹顶位置、北楼梯和连廊净空、两翼 24 个班号、折返楼梯的踏步高度、讲台和艺术馆舞台的实际网格，也检查道路、主席台、泳池边界及 134 个分段的选取、碰撞和复原。模型检查包括近景与鸟瞰的树木数量、人物顶点和法线、鞋底高度、合照后手臂复位及小橘抬头。规则测试检查计时、连击、星级、无尽失误、奖励、投篮轨迹和存档读取。
+场景检查覆盖 613 条室内路线和 288 条室外路线，核对双穹顶位置、北楼梯和连廊净空、两翼 24 个班号、折返楼梯的踏步高度、讲台和艺术馆舞台的实际网格，也检查道路、主席台、泳池边界及 134 个分段的选取、碰撞和复原。模型检查包括近景与鸟瞰的树木数量、人物顶点和法线、鞋底高度、合照后手臂复位及小橘抬头。规则测试检查计时、连击、星级、无尽失误、奖励、投篮轨迹和存档读取。
 
 浏览器脚本在断网环境测试三天剧情、13 处室内、进出楼、旧存档恢复、球幕星图、试奏、截图、书法交互、横竖屏和模拟触控。`test-play.cjs` 另测七项课余玩法、四种挑战、暂停、重开、跨模式存档隔离和通关后收集。可用环境变量 `CHROME` 指定浏览器路径。运行 `npm test` 会对根目录的 `index.html` 和当前源码执行上述检查。
 
@@ -209,10 +216,10 @@ node test.cjs candidate.html
 - [校园模型](modeling/campus.blend)包含南校门、伸缩门、校名与校训立体字、校训石、窗框、空调外机、两种路灯、花盆和植株、长椅、课桌椅和书包。游戏按名称读取[导出的部件](modeling/campus.glb)，以米为单位放到场景里。中楼东翼四层共用 264 套课桌椅的网格，西翼三、四层共用 96 套。共享的桌椅只在所在楼层显示。
 - [红楼模型](modeling/jinhe.blend)含主体结构、楼板、窗洞、门厅、楼梯、栏杆和拱形顶。游戏加载[导出的 GLB](modeling/jinhe.glb)，在 [jinhe.js](jinhe.js) 中应用材质与校名，在 [jinhe-interior.js](jinhe-interior.js) 中布置室内家具和碰撞范围。
 - [艺术馆模型](modeling/arts.blend)包含门柱、立体馆名、剧院座椅、幕布、舞台灯、钢琴、大提琴、画架等 18 个部件。[GLB](modeling/arts.glb) 导入后分别由 [arts.js](arts.js)、[auditorium.js](auditorium.js) 和 [art-interior.js](art-interior.js) 组装外立面、剧场和教学空间。座椅与扶手共用网格，编号共用一张贴图。
-- [室内设施模型](modeling/fixtures.blend)包含实验台、制图桌、吊灯、风扇、挂钟、健身单车、转椅和叠被等 15 个部件。[导出的 GLB](modeling/fixtures.glb) 共 10,548 个三角面。教室与实验楼共用门窗构件，室内设施随首次进入各楼加载。
+- [室内设施模型](modeling/fixtures.blend)包含实验台、制图桌、吊灯、风扇、绿框圆钟、健身单车、转椅、书挡、笔筒和叠被等 19 个部件。[导出的 GLB](modeling/fixtures.glb) 共 12,320 个三角面。教室与实验楼共用门窗构件，室内设施随首次进入各楼加载。
 - [天文天象馆模型](modeling/astronomy.blend)包含天象仪、折射望远镜和后倾座椅。[导出的 GLB](modeling/astronomy.glb) 共 14,396 个三角面。座椅复用同一套网格，球幕、穹顶和通道由 [astronomy.js](astronomy.js) 组装。
 - 项目内的 [blender-skills](https://github.com/EL4CTEO/blender-skills/tree/164b01d081a3a45920402b527c0dddb4b02a3b14) 采用 MIT 许可，位置为 `.agents/skills`。本次选用 blender-core、blender-environment-kits 和 blender-asset-qa。许可见[项目副本](.agents/blender-skills-LICENSE.txt)。
-- 只构建游戏无需安装 Blender。重建模型使用 Python 3.13 和 `bpy==5.3.1`，立体字使用 [Ma Shan Zheng](https://github.com/google/fonts/tree/main/ofl/mashanzheng)（[SIL OFL 1.1](https://github.com/google/fonts/blob/main/ofl/mashanzheng/OFL.txt)）。把字体下载到下列命令指定的位置。每次生成请使用新目录。
+- 只构建游戏无需安装 Blender。重建模型使用 Python 3.13 和 `bpy==5.3.1`，立体字使用 [Ma Shan Zheng](https://github.com/google/fonts/tree/main/ofl/mashanzheng) 与 [Iansui](https://github.com/google/fonts/tree/main/ofl/iansui)（[SIL OFL 1.1](https://github.com/google/fonts/blob/main/ofl/mashanzheng/OFL.txt)）。把两种字体下载到下列命令指定的位置。每次生成请使用新目录。
 
 ```powershell
 python modeling/campus.py MaShanZheng-Regular.ttf candidate-model/campus
@@ -223,7 +230,7 @@ python modeling/astronomy.py candidate-model/astronomy
 python modeling/check.py candidate-model/campus/campus.blend candidate-model/jinhe/jinhe.blend candidate-model/arts/arts.blend candidate-model/fixtures/fixtures.blend candidate-model/astronomy/astronomy.blend
 ```
 
-运行 `python modeling/check.py` 可直接检查仓库内的五套源模型，再将对应的 GLB 导回空场景核对。纹理坐标按材质的实际铺贴尺寸重复使用，相接构件保留独立顶点和隐蔽面。另做光照贴图烘焙时需展开独立的 UV。
+运行 `python modeling/check.py` 可直接检查仓库内的五套源模型，其中三套是本轮核心重绘，再将对应的 GLB 导回空场景核对。纹理坐标按材质的实际铺贴尺寸重复使用，相接构件保留独立顶点和隐蔽面。另做光照贴图烘焙时需展开独立的 UV。
 
 </details>
 

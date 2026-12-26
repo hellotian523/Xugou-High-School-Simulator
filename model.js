@@ -390,7 +390,8 @@ export function workshop(root,materials){
     instances.clear()
     root.traverse(o=>{
       if(!o.isMesh||o.isInstancedMesh||o.userData.mobile)return
-      const k=o.material.id+'-'+o.castShadow
+      // GLTFLoader and the Node scene checker can allocate the same numeric ID.
+      const k=o.material.uuid+'-'+o.castShadow
       if(!groups.has(k))groups.set(k,[])
       groups.get(k).push(o)
     })

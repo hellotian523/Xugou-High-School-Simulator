@@ -102,8 +102,8 @@ export async function createCampus(canvas,progress,quality=true){
   const halo=new T.SpriteMaterial({...additive,opacity:.77})
   const splash=new T.MeshBasicMaterial({...additive,opacity:.36})
   const lampPlane=new T.PlaneGeometry(16,16)
-  for(const [x,y,z] of [...env.lamps,[-5.89,5.64,202.34],[5.89,5.64,202.34],
-    [-14.86,5.14,185.29],[14.86,5.14,185.29],[49,3.42,-95.9],[80.04,3.64,25.1],[123,4.11,-88.37]]){
+  for(const [x,y,z] of [...env.lamps,[-3.67,5.12,201.865],[3.67,5.12,201.865],
+    [-8.47,4.95,201.865],[8.47,4.95,201.865],[49,3.42,-95.9],[80.04,3.64,25.1],[123,4.11,-88.37]]){
     const sprite=new T.Sprite(halo)
     sprite.position.set(x,y,z);sprite.scale.set(6,5,1)
     const pool=new T.Mesh(lampPlane,splash)

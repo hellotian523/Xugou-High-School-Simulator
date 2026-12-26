@@ -3,7 +3,7 @@ import math
 import sys
 from pathlib import Path
 import bpy
-from modules import Part, surface, finish
+from modules import Part, surface, finish, xyz
 
 out = Path(sys.argv[1]).resolve()
 out.mkdir(parents=True, exist_ok=False)
@@ -17,6 +17,8 @@ for key, color in {
     "cushion": 0xe5551b, "wheel": 0xfbb21e, "tub": 0x278966, "valve": 0x096bc1,
     "tray": 0xbac4cc, "denim": 0x59799c, "linen": 0xe7e5d2, "pipe": 0x757e88,
     "clockGreen": 0x124640, "clockRim": 0x9b8158, "head": 0xf4f8ff,
+    "curtain": 0x173e76, "tieback": 0x112b52, "salmon": 0xd48b74,
+    "jade": 0x75adab, "paper": 0xf6edda, "ocean": 0x446587,
 }.items():
     surface(key, color)
 for name, metal, rough in [("tray", .81, .25), ("benchTop", .14, .27),
@@ -216,6 +218,65 @@ def teaching():
     p.place(4.94, 2, -1.38)
 
 
+def study():
+    p = Part("Bookends")
+    p.box(0, .006, 0, .216, .012, .184, "ocean")
+    for d in (-1, 1):
+        p.box(d*.099, .071, 0, .009, .136, .142, "ocean")
+    for i, key in enumerate(["jade", "salmon", "ocean", "linen", "jade", "denim", "salmon"]):
+        x = (i-3)*.026
+        h, d = .204+(i*37 % 73)/1000, .151+.011*(i % 3)
+        p.box(x, h/2+.01, 0, .024, h, d, key)
+        p.box(x, h+.008, 0, .019, .009, d-.009, "paper")
+        p.box(x, h-.048, d/2, .015, .057, .003, "paper")
+    p.place(-.71, 0, 2.35)
+
+    p = Part("PenCup")
+    p.lathe(0, 0, 0, [(0, .039), (.102, .047), (.112, .044)], "jade", 12)
+    p.lathe(0, 0, 0, [(.111, .041), (.114, .041)], "rubber", 12)
+    for i, key in enumerate(["ocean", "salmon", "valve", "linen", "black", "denim"]):
+        x, z = .031*math.cos(i*math.pi/3), .031*math.sin(i*math.pi/3)
+        p.tube((x*.81, .106, z*.81), (x*1.47, .162+.013*(i*3 % 5), z*1.47), .005, key, 6)
+    p.place(-.36, 0, 2.35)
+
+    p = Part("DeskFan")
+    p.lathe(0, 0, 0, [(0, .082), (.018, .077), (.028, .039)], "enamel", 16)
+    p.box(0, .11, -.026, .026, .176, .023, "pipe")
+    p.lathe(0, .199, 0, [(-.054, .074), (-.036, .108), (.015, .108),
+                         (.016, .101), (.018, .099)], "ocean", 24, (0, 0, 1))
+    p.lathe(0, .199, 0, [(.012, .11), (.03, .106), (.031, .101), (.009, .097)], "enamel", 24, (0, 0, 1))
+    for i in range(24):
+        a = i*math.tau/24
+        p.beam((.018*math.sin(a), .199+.018*math.cos(a), .045),
+               (.104*math.sin(a), .199+.104*math.cos(a), .028), .003, .003, "enamel")
+    p.tube((0, .199, .016), (0, .199, .051), .022, "pipe", 12)
+    p.place(.07, 0, 2.35)
+
+
+def curtain():
+    p = Part("WindowDrape")
+    # Two layers meet at the hems. The pleats narrow into the tieback at waist height.
+    n = 21
+    count = n*2
+    for y, width, depth in [(0, .162, .037), (.81, .069, .019), (1.26, .149, .03), (2.38, .244, .046)]:
+        start = len(p.vertices)
+        for side in (1, -1):
+            for i in (range(n) if side == 1 else reversed(range(n))):
+                t = i/(n-1)
+                p.vertices.append(xyz((2*t-1)*width, y, depth*math.sin(t*10*math.pi)+.005*side))
+        if start:
+            for i in range(count):
+                a, b = start+i, start+(i+1) % count
+                p.faces.append((a-count, b-count, b, a))
+    for i in range(n-1):
+        a, b = i, count-1-i
+        p.faces.append((a, b, b-1, a+1))
+        p.faces.append((start+a, start+a+1, start+b-1, start+b))
+    p.keys = ["curtain"]*len(p.faces)
+    p.board(0, .81, 0, .166, .065, .074, .018, "tieback")
+    p.place(1.38, 0, 2.35)
+
+
 def accessories():
     p = Part("LunchTin")
     p.board(0, .004, 0, .244, .173, .008, .014, "tray")
@@ -257,5 +318,7 @@ cycle(True)
 multi_gym()
 seating()
 teaching()
+study()
+curtain()
 accessories()
 finish(out, "fixtures")

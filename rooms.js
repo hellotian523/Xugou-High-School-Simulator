@@ -15,7 +15,7 @@ export function livingInterior(b,block,key,seated,solids){
   const h=hall?4.05:books?3.61:key==='office'?3.36:key==='dorm'?3.04:3.45
   const lamp=new T.MeshStandardMaterial({color:0xf5f8ff,emissive:0xfffaf0,emissiveIntensity:1.37})
   const glass=new T.MeshStandardMaterial({color:0xdaf3fb,roughness:.14,metalness:.28,transparent:true,opacity:.132,depthWrite:false,side:T.DoubleSide})
-  function windows(x,z,yaw,width,n,bottom=.93,top=h-.41){
+  function windows(x,z,yaw,width,n,bottom=.93,top=h-.41,mullions=frame){
     group(x,0,z,yaw,()=>{
       const interval=width/n,open=interval*.84,high=top-bottom,y=bottom+high/2
       box(0,bottom/2,0,width,bottom,.19,m.plaster)
@@ -28,8 +28,8 @@ export function livingInterior(b,block,key,seated,solids){
         if(i===n)break
         const cx=xx+interval/2
         plane(cx,y,-.029,open,high,glass)
-        for(const u of [-.5,-1/6,1/6,.5])box(cx+u*open,y,0,.052,high,.077,frame)
-        for(const f of [0,.71,1])box(cx,bottom+f*high,.011,open,.06,.08,frame)
+        for(const u of [-.5,-1/6,1/6,.5])box(cx+u*open,y,0,.052,high,.077,mullions)
+        for(const f of [0,.71,1])box(cx,bottom+f*high,.011,open,.06,.08,mullions)
         box(cx,y-.145,.059,.047,.103,.043,edge)
         shade(cx,.13,interval*1.35,.7)
       }

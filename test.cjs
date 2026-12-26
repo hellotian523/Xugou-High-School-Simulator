@@ -221,18 +221,20 @@ async function test() {
       assert.deepEqual([recovered.x,recovered.z],places[10].slice(2,4))
       assert.deepEqual(recovered.items,['water'])
       assert.deepEqual(recovered.log,['旧存档'])
-      // A desk or wall added by an update may cover an old indoor save.
-      await page.addInitScript(key=>{
-        if(sessionStorage.getItem('indoor-restored'))return
-        const prior=JSON.parse(localStorage.getItem(key))
-        localStorage.setItem(key,JSON.stringify({...prior,room:'east',x:-12,z:0,level:3}))
-        sessionStorage.setItem('indoor-restored','1')
-      },storageKey)
-      await page.reload();await ready()
-      const safe=await state()
-      assert.equal(safe.room,'east')
-      assert.deepEqual([safe.x,safe.z,safe.level],[...rooms.east.views.entry.slice(1,3),0])
-      for(const k of ['items','stats','day','slot','log'])assert.deepEqual(safe[k],recovered[k])
+      // Legacy indoor positions now occupied by a wall or the relocated Jinhe exhibit.
+      for(const [room,x,z,level] of [['east',-12,0,3],['jinhe',-10.79,-7.59,0]]){
+        await page.addInitScript(({key,room,x,z,level})=>{
+          if(sessionStorage.getItem(room+'-restored'))return
+          const prior=JSON.parse(localStorage.getItem(key))
+          localStorage.setItem(key,JSON.stringify({...prior,room,x,z,level}))
+          sessionStorage.setItem(room+'-restored','1')
+        },{key:storageKey,room,x,z,level})
+        await page.reload();await ready()
+        const safe=await state()
+        assert.equal(safe.room,room)
+        assert.deepEqual([safe.x,safe.z,safe.level],[...rooms[room].views.entry.slice(1,3),0])
+        for(const k of ['items','stats','day','slot','log','flags','club'])assert.deepEqual(safe[k],recovered[k])
+      }
       await close()
       for(const [name,door,room] of [
         ['中楼','走进中楼东翼','east'],['北楼','走进高三教学区','senior'],['学生公寓','走进医务室','clinic'],

@@ -53,7 +53,7 @@ function relief(){
 }
 
 export function southGate(b,env){
-  const {box,group,m,part,shade,plane,cylinder}=b
+  const {box,group,m,part,shade,plane,cylinder,sign}=b
   const z=201,span=1.099
   const block=(x,z,w,d)=>env.block(x*span,z,w*span,d)
   const crest=relief()
@@ -62,8 +62,8 @@ export function southGate(b,env){
     for(const d of [-1,1]){
       group(0,0,0,d<0?PI:0,()=>{
         for(const [i,letter] of [...'徐沟中学'].entries()){
-          const x=(i-1.5)*1.62
-          calligraphy(b,letter,x,6.21-.006*x*x,1.098,1.13,1.176)
+          const x=(i-1.5)*1.75
+          calligraphy(b,letter,x,6.37-.005*x*x,1.098,1.05,1.115)
         }
       })
       for(const [x,r,height] of [[5.36,.465,7.76],[11.23,.429,7.17]]){
@@ -74,16 +74,16 @@ export function southGate(b,env){
         shade(d*x,.79,2.7,2.6,.027)
         block(d*x,z+.79,2*r,2*r)
       }
-      // Paired stone tablets fit the solid street-facing panels of the guardrooms.
-      const post=d*8.096
-      box(post,1.996,.954,1.064,3.132,.089,m.granite,.035)
-      box(post,1.996,1.003,.942,3.016,.041,m.bronze)
-      box(post,1.996,1.028,.879,2.953,.039,m.strata)
-      for(const [i,letter] of [...(d<0?'厚德笃志':'博学敏思')].entries())
-        calligraphy(b,letter,post,2.983-i*.659,1.142,.49,.544)
-      box(post,3.945,.277,3.064,.092,1.956,m.trim,.023)
-      box(post,3.819,.976,2.94,.056,.126,m.bronze)
-      for(const u of [-1,1])box(post+u*1.282,1.992,.95,.093,3.541,.129,m.limestone)
+      for(const x of [3.34,7.71])part('Lantern',d*x,5.6-.47*(x/11.86)**2,.865).scale.x=1/span
+      group(d*5.053,2.588,-1.71,-d*PI/2,()=>{
+        box(0,0,0,2.16,.476,.085,0x142840)
+        sign('门 卫 室',0,0,.048,1.42,.379,'#fff0c8')
+      })
+      for(const x of [5.66,7.58,9.5]){
+        cylinder(d*x,.383,1.728,.101,.752,m.black)
+        for(const y of [.55,.684])cylinder(d*x,y,1.728,.103,.072,0xf6b632)
+        block(d*x,z+1.728,.221,.221)
+      }
       box(d*18.61,1.44,-.197,16.96,2.88,.66,m.limestone)
       box(d*18.61,2.88,-.197,17,.112,.78,m.trim)
       box(d*18.61,.225,-.197,17,.45,.752,m.granite)
@@ -97,18 +97,33 @@ export function southGate(b,env){
         box(x,.241,.873,.605,.097,.761,m.trim)
         box(x,3.818,.91,.601,.091,.917,m.trim)
       }
-      block(d*17.76,z,22.28,2.72)
-      block(d*8.44,z-1.39,3.07,3.05)
-      part('Concertina',d*3.71,0,-.42,d<0?PI:0)
-      shade(d*5.14,-.42,5.245,1.43,.029)
+      block(d*18.57,z,17.44,2.72)
+      block(d*7.614,z-1.72,4.91,3.96)
+      block(d*7.95,z+.569,4.228,.785)
+      part('Concertina',d*1.39,0,-.42,d<0?PI:0)
+      shade(d*3.155,-.42,6.527,1.43,.029)
       shade(d*8.45,-.95,7.73,7.42,.028)
-      block(d*5.14,z-.42,2.88,.58)
+      block(d*3.17,z-.42,3.83,.68)
     }
-    for(const s of [-1,1])box(0,.021,-.42+s*.21,13.35,.012,.042,m.steel)
+    box(-7.925,3.212,.987,3.94,.993,.112,0x112440)
+    for(const y of [2.78,3.647])box(-7.925,y,1.049,3.83,.027,.016,m.gold)
+    sign('徐沟派出所',-7.925,3.4,1.052,2.598,.36,'#ffefc8')
+    sign('徐沟中学校警务室',-7.925,3.021,1.052,3.42,.366,'#ffefc8')
+    for(const x of [6.961,7.306])box(x,2.01,.98,.303,1.933,.103,m.gold,.013)
+    for(const s of [-1,1])box(0,.021,-.42+s*.21,10.33,.012,.042,m.steel)
   }).scale.x=span
 }
 export function streetApron({box,m}){
   // Entrance apron, curb and the marking of the public street beyond.
+  const yellow=0xe4a527
+  for(const d of [-1,1]){
+    box(0,.022,205.5+d*2.25,21,.005,.102,yellow)
+    box(d*10.5,.022,205.5,.102,.005,4.5,yellow)
+    for(let x=-12;x<=12;x+=1.5){
+      const lo=Math.max(-2.25,-10.5-x),hi=Math.min(2.25,10.5-x)
+      box(x+(lo+hi)/2,.022+d*.001,205.5+d*(lo+hi)/2,(hi-lo)*Math.SQRT2,.004,.055,yellow).rotation.y=-d*PI/4
+    }
+  }
   box(0,-.054,221,1390,.116,26,m.asphalt)
   for(let x=-234;x<=234;x+=9){
     for(const a of [216,225])box(x,.017,a,4.27,.007,.123,0xebe8db)

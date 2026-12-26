@@ -83,9 +83,16 @@ export function sections(env){
         .map(([a,b,c,d])=>[Math.max(lo,a),b,Math.min(c,hi),d])
       const area=r=>(r[2]-r[0])*(r[3]-r[1])
       const best=walls.sort((a,b)=>area(b)-area(a))[0]
-      const x=(lo+hi)/2,z=best?(best[1]+best[3])/2:spots[key].z
+      const z=best?(best[1]+best[3])/2:spots[key].z
+      let x=(lo+hi)/2
       beam.set(new T.Vector3(x,80,z),down)
-      const roof=beam.intersectObjects(site.meshes,false)[0]
+      let roof=beam.intersectObjects(site.meshes,false)[0]
+      // A recessed guardroom can leave the centre of its slice in open air.
+      if(best&&(!roof||roof.point.y<=.15)){
+        x=(best[0]+best[2])/2
+        beam.ray.origin.x=x
+        roof=beam.intersectObjects(site.meshes,false)[0]
+      }
       const h=roof?.point.y||10
       const part={id:key+'-'+i,name:name??spots[key].name.split(' · ')[0],site,i,x,z,h,lo,hi,walls,
         depth:best?best[3]-best[1]:2,group:new T.Group()}

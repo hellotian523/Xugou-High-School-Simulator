@@ -3,9 +3,9 @@ import {labRooms} from './campus.js'
 import {windowBay} from './classroom.js'
 import {drawn} from './model.js'
 import {flagMap} from './plaza.js'
-import {schoolFitout} from './classes.js'
+import {schoolFitout,galleryFinish} from './classes.js'
 
-const {PI}=Math, paint=0x93bdb5,trim=0x497576,green=0x214a40
+const {PI}=Math, paint=0x478d80,trim=0x40575b,green=0x214a40
 
 export function microscope({box,rod,cylinder,m},x,z){
   box(x,.835,z,.219,.072,.278,m.cream,.016)
@@ -61,16 +61,13 @@ export function labInterior(b,block,{windows,desk,book,lamp,glass}){
   box(0,-.076,7.23,7.62,.152,1.12,floor)
   box(0,3.547,.48,59.55,.194,14.72,m.plaster)
   windows(0,-6.642,0,59.23,15,1.04,2.987)
-  const {partition,entrance,doors}=schoolFitout(b,block,glass)
+  const {partition,entrance,doors}=schoolFitout(b,block,glass,paint)
   for(const d of [-1,1]){
     partition(d*29.668,0,.18,13.38)
     partition(d*16.71,1.43,.16,10.29)
     partition(d*3.81,2.01,.16,11.55)
   }
-  for(let i=-7;i<=7;i++){
-    box(i*3.86,3.383,-5.17,1.241,.123,.229,m.trim)
-    box(i*3.86,3.316,-5.17,1.176,.033,.164,lamp)
-  }
+  group(0,0,-5.178,0,()=>galleryFinish(b,59.11,2.689,lamp))
   for(const z of [-1.7,1.47,4.64]){
     box(0,3.394,z,1.24,.122,.281,m.trim)
     box(0,3.326,z,1.18,.034,.214,lamp)
@@ -108,15 +105,12 @@ export function labInterior(b,block,{windows,desk,book,lamp,glass}){
       box(5.178,3.198,0,.185,.544,12.89,m.plaster)
       box(5.04,.94,0,.34,.074,12.89,m.trim)
       box(5.081,.456,0,.025,.894,12.89,paint)
+      rod([4.85,3.142,-6.304],[4.85,3.142,6.304],.024,m.steel)
       for(const z of [-4.291,0,4.291]){
         for(const d of [-1,1])box(5.178,1.926,z+d*1.724,.185,2.007,.844,m.plaster)
         plane(5.116,1.931,z,2.54,1.938,glass,[0,-PI/2,0])
-        group(.58,0,z,PI,()=>windowBay(b,0,0,i===1?0x9c3535:i===3?0x678276:undefined))
-        for(const x of [-3.04,0,3.04]){
-          for(const side of [-1,1])rod([x+.507*side,3.217,z],[x+.507*side,3.451,z],.01,m.steel)
-          box(x,3.192,z,1.272,.081,.171,m.trim)
-          for(const d of [-1,1])box(x,3.134,z+d*.052,1.179,.044,.039,lamp)
-        }
+        group(.58,0,z,PI,()=>windowBay(b,0,i===1?0x9c3535:i===3?0x678276:undefined))
+        for(const x of [-3.04,0,3.04])part('LouvreLight',x,3.097,z)
       }
       for(const x of [-2.23,2.23])for(const z of [-2.23,2.23])part('Fan',x,2.985,z)
       if(!i)return instruments(stop)
@@ -129,25 +123,37 @@ export function labInterior(b,block,{windows,desk,book,lamp,glass}){
         box(d*1.587,2.98,-6.251,2.248,.442,.103,m.steel)
         sign(d===1?'求 实 创 新':'团 结 勤 奋',d*1.587,2.98,-6.182,2.176,.389,'#a12721','#f4efdd','STKaiti')
       }
-      if(tech||i===3){
-        plane(0,1.865,-6.172,3.261,1.414,tech?sketch:leaf)
-        if(tech){
-          box(0,2.613,-6.123,3.41,.081,.082,m.black)
-          rod([0,3.388,-2.47],[0,2.984,-2.47],.036,m.steel)
-          box(0,2.911,-2.47,.429,.17,.36,m.cream,.027)
-          cylinder(.077,2.901,-2.661,.052,.06,m.black).rotation.x=PI/2
-        }
+      if(tech){
+        box(0,1.817,-6.172,5.481,1.484,.028,0xfcf3d6)
+        plane(0,1.818,-6.151,3.103,1.443,sketch)
+        box(0,2.613,-6.123,5.61,.081,.082,m.black)
+        box(0,1.078,-6.114,5.52,.04,.051,m.black)
+        rod([0,3.447,-2.47],[0,2.984,-2.47],.036,m.steel)
+        box(0,2.911,-2.47,.429,.17,.36,m.cream,.027)
+        cylinder(.077,2.901,-2.661,.052,.06,m.black).rotation.x=PI/2
+      }else if(i===3){
+        plane(0,1.865,-6.172,3.261,1.414,leaf)
       }
-      if(chem){
+      if(tech||chem){
         box(3.689,1.284,-6.312,1.286,2.566,.116,trim)
         box(3.689,1.132,-6.232,1.146,2.259,.055,0x597779)
         box(3.689,1.671,-6.193,.91,.932,.019,0x819b9d)
         box(3.689,2.39,-6.222,1.164,.182,.082,0x91a5a7)
         box(3.271,1.046,-6.149,.14,.031,.084,m.steel)
       }
-      if(chem)part('WetBench',0,0,-4.4,PI)
+      if(chem){
+        part('WetBench',0,0,-4.4,PI)
+        sign('实 验 记 录',-.52,2.279,-6.183,1.57,.23,'#f5dfa7')
+        for(const [k,label] of ['序号','现象','记录'].entries()){
+          sign(label,-1.431+k*1.389,1.941,-6.185,.596,.174)
+          box(-2.118+k*1.389,1.703,-6.182,.011,.72,.009,m.cream)
+        }
+        for(let j=0;j<4;j++)box(-.035,1.354+j*.24,-6.184,4.163,.011,.008,m.trim)
+      }
       else{
         desk(0,-4.4,2.75,.788)
+        part('Bookends',-1.053,.793,-4.457)
+        part('PenCup',.852,.793,-4.476)
         box(0,.341,-4.066,2.641,.682,.059,0xced7d5)
         if(tech){
           box(0,1.061,-4.4,.457,.334,.062,m.black)
@@ -165,8 +171,11 @@ export function labInterior(b,block,{windows,desk,book,lamp,glass}){
           else if(tech)for(const s of [-1,1]){
             const u=x+s*.911
             part('ITBench',u,0,v)
-            plane(u+.509,1.057,v-.01,.403,.314,sketch)
-            if(row%2===0)box(u-.231,.761,v+.026,.297,.003,.211,m.cream)
+            if((row+s*d)%3===0)plane(u+.509,1.057,v-.01,.403,.314,sketch)
+            if(row%2===0){
+              box(u-.231,.761,v+.026,.297,.003,.211,m.cream)
+              part('PenCup',u-.696,.76,v-.183)
+            }
           }else{
             desk(x,v,3.193,.81)
             for(let j=-1;j<=1;j++){
@@ -174,8 +183,9 @@ export function labInterior(b,block,{windows,desk,book,lamp,glass}){
               box(x+j*1.036+.275,.814,v+.092,.174,.041,.129,trim)
             }
           }
-          const count=chem?4:tech?2:3
-          for(let j=0;j<count;j++)part('LabStool',x+(j-(count-1)/2)*(chem?.814:tech?1.812:1.02),0,v+.595)
+          const count=tech||chem?4:3
+          for(let j=0;j<count;j++)part('LabStool',x+(j-(count-1)/2)*(chem?.814:tech?.911:1.02),0,v+.595)
+          if(!tech)sign((row*2+(d<0?1:2))+' 组',x,.591,v+.418,.277,.101,'#f6faf6','#235d60')
           stop(x,v+.193,tech?3.635:3.221,1.212)
           shade(x,v+.17,5.142,2.08)
         }
@@ -196,6 +206,7 @@ export function labInterior(b,block,{windows,desk,book,lamp,glass}){
     for(let j=-2;j<=2;j++){
       const x=j*1.807
       box(x,1.204,-6.079,1.773,2.408,.49,m.wood)
+      sign(['力学','热学','电学','光学','声学'][j+2],x,.332,-5.822,.738,.18,'#fff5ce','#39545d')
       box(x,1.453,-5.825,1.646,1.78,.03,0xeee6d4)
       for(let n=0;n<4;n++){
         const y=.565+n*.439

@@ -23,6 +23,9 @@ for key, color in {
     "scarlet": 0xd02526, "coral": 0xff6041,
     "strata": 0xd5cabc, "patina": 0x433d35,
     "satin": 0xbfc6c6, "trim": 0xf5f4ef, "gold": 0xc9a066,
+    "silk": 0xe32217, "binding": 0x961a13, "fringe": 0xffb022,
+    "plinth": 0x85473a, "blossom": 0xffc8be, "jadeBamboo": 0x427b62,
+    "orchid": 0x629abb, "brass": 0xe3bf69,
     "canvas": 0x354960, "denim": 0x415872, "webbing": 0x1a283b, "flask": 0x517d92, "leather": 0xc58c54,
 }.items():
     surface(key, color)
@@ -33,10 +36,10 @@ def entrance():
     box = gate.box
 
     def low(x):
-        return 5.34-.35*(x/11.86)**2
+        return 5.6-.47*(x/11.86)**2
 
     def high(x):
-        return 7.08-.96*(x/11.86)**2
+        return 7.15-.83*(x/11.86)**2
 
     # The fascia is a single skin from the soffit to the cap. Only the wings are slotted.
     def course(a, b, bottom, top, half_depth, key):
@@ -78,41 +81,54 @@ def entrance():
             ring(height-.133, height-.056, r+.012, "coping")
             ring(height-.071, height, r+.023, "limestone")
 
-        # Outer pylon and guardroom. The street elevation is stone, the returns look into campus.
-        box(d*9.76, 3.84, -.18, .58, 7.24, 2.86, "limestone")
-        box(d*9.76, .166, -.18, .651, .332, 2.924, "granite")
-        box(d*9.76, 7.448, -.18, .62, .091, 2.91, "coping")
-        box(d*8.096, 2.01, .037, 2.843, 3.66, 1.647, "seam")
-        for i in range(3):
+        # Stone elevation to the street, glazed returns along the sliding gate.
+        box(d*7.95, 2.01, .52, 4.184, 3.66, .65, "seam")
+        for i in range(5):
             for j in range(4):
-                box(d*(7.148+i*.934), .575+j*.929, .871, .925, .921, .098, "limestone")
-        box(d*8.08, .121, .045, 2.918, .222, 1.81, "granite")
-        box(d*8.083, 3.857, .046, 2.913, .096, 1.827, "coping")
-        box(d*8.44, 2.198, -1.39, 3.07, 3.996, 3.05, "limestone")
-        box(d*8.44, .148, -1.39, 3.143, .256, 3.12, "granite")
-        box(d*8.44, 4.158, -1.39, 3.227, .123, 3.294, "seam")
-        box(d*8.44, 4.256, -1.39, 3.45, .136, 3.48, "coping")
+                box(d*(6.27+i*.84), .575+j*.929, .871, .831, .921, .098, "limestone")
+        box(d*7.95, .121, .569, 4.228, .222, .785, "granite")
+        box(d*7.95, 3.857, .569, 4.241, .096, .808, "coping")
+        box(d*7.614, 1.54, -1.71, 4.828, 2.68, 3.86, "limestone")
+        box(d*7.614, .148, -1.71, 4.89, .256, 3.92, "granite")
+        box(d*7.614, 2.97, -1.71, 5.064, .247, 4.08, "frame")
+        box(d*7.614, 3.133, -1.71, 5.188, .085, 4.19, "coping")
         for end in (False, True):
             def sash(u, y, v, w, h, depth, key):
                 if end:
-                    box(d*(8.44+u), y, -2.915-v, w, h, depth, key)
+                    box(d*(7.614+u), y, -3.64-v, w, h, depth, key)
                 else:
-                    box(d*(6.905-v), y, -1.84+u, depth, h, w, key)
-            L = 2.582 if end else 1.732
-            sash(0, 2.51, .017, L+.12, 1.671, .055, "black")
-            sash(0, 2.51, .052, L, 1.59, .036, "glass")
-            sash(0, 1.675, .067, L+.264, .077, .277, "coping")
-            for y in (1.728, 2.934, 3.298):
-                sash(0, y, .073, L+.067, .052, .132, "steel")
-            for i in range(4):
-                sash((i/3-.5)*L, 2.51, .064, .052, 1.602, .107, "frame")
-            for j in range(5):
-                sash(0, 3.014+j*.049, .085, L-.021, .024, .052, "frame")
-        for x in (7.141, 8.081, 9.021):
-            box(d*x, 3.711, -2.948, .61, .361, .111, "frame")
-            for j in range(6):
-                box(d*x, 3.581+j*.052, -3.011, .538, .016, .067, "steel")
+                    box(d*(5.2-v), y, -1.71+u, depth, h, w, key)
+            L = 4.45 if end else 3.54
+            sash(0, 1.745, .017, L+.12, 1.84, .055, "black")
+            sash(0, 1.751, .052, L, 1.746, .036, "glass")
+            sash(0, .839, .067, L+.264, .077, .277, "coping")
+            for y in (.891, 1.308, 2.239, 2.613):
+                sash(0, y, .073, L+.067, .052, .132, "frame")
+            for i in range(6):
+                sash((i/5-.5)*L, 1.745, .064, .052, 1.78, .107, "frame")
     gate.place()
+
+
+def lantern():
+    lamp = Part("Lantern")
+    lamp.lathe(0, 0, 0, [(-.18, .019), (.02, .019)], "black", 8)
+    lamp.lathe(0, 0, 0, [(-.24, .261), (-.19, .273), (-.151, .154)], "fringe")
+    # Pinch the silk along the sixteen ribs, retaining a continuous closed skin.
+    start = len(lamp.vertices)
+    lamp.lathe(0, 0, 0, [(-.61+.42*math.sin(i*.27), .628*math.cos(i*.27))
+                         for i in range(-4, 5)], "silk", 64)
+    for i in range(start, len(lamp.vertices), 4):
+        v = lamp.vertices[i]
+        v.x *= .947
+        v.y *= .947
+    lamp.lathe(0, 0, 0, [(-1.071, .129), (-1.034, .174), (-1.014, .261),
+                          (-.951, .278)], "fringe", 32)
+    lamp.lathe(0, 0, 0, [(-1.003, .271), (-.98, .281)], "binding", 32)
+    for i in range(12):
+        a = i*math.tau/12
+        lamp.lathe(.094*math.cos(a), 0, .094*math.sin(a),
+                   [(-1.423, .022), (-1.14, .019), (-1.059, .022)], "fringe", 6)
+    lamp.place(3.34, 5.56, .865)
 
 
 def folding_gate():
@@ -128,7 +144,7 @@ def folding_gate():
             box(.016, 1.107+.052*j, side*.35, .154-.033*abs(j-1), .02, .011, "enamel")
         for j in range(5):
             box(.016, .457+.058*j, side*.339, .146, .018, .028, "steel")
-    for j in range(14):
+    for j in range(18):
         x = .164+j*.205
         box(x, 1.412, 0, .055, .057, .437, "steel")
         box(x, .273, 0, .053, .045, .408, "frame")
@@ -145,7 +161,7 @@ def folding_gate():
                 unit.tube((x-.205, .756, d*.193), (x-.205, .756, d*.294), .028, "frame", 8)
             for y in (.304, 1.204):
                 unit.tube((x, y, d*.193), (x, y, d*.289), .023, "frame", 8)
-    unit.place(4, 0, 3)
+    unit.place(1.39, 0, -.42)
 
 def classroom():
     desk, chair = Part("Desk"), Part("Chair")
@@ -308,9 +324,14 @@ def monument():
     for i in range(n):
         block.faces.append((top-n+i, top-n+(i+1) % n, top))
     block.keys = ["strata"]*len(block.faces)
+    block.board(0, -.127, 0, 5.68, 2.24, .208, .041, "granite")
+    block.board(0, -.021, 0, 5.49, 2.13, .062, .03, "seam")
+    block.place(0, .231, -7)
 
+    block = Part("Ribbon")
     def path(t):
-        return xyz(1.522*sin(t), 2.49+.778*sin(2*t)-.372*sin(t)-.217*cos(2*t), .389*cos(t))
+        h = 1.65+1.21*cos(t)-.68*sin(t)-.59*cos(2*t)*(1+cos(t))+.22*sin(2*t)
+        return xyz(2.087*sin(t), h, .47*cos(t)+.34*sin(2*t))
 
     start = len(block.vertices)
     steps = 144
@@ -318,15 +339,24 @@ def monument():
         t = tau*i/steps
         tangent = (path(t+.001)-path(t-.001)).normalized()
         normal = tangent.cross(xyz(0, 0, 1)).normalized()
-        angle = t+1.62
+        angle = t+.62
         u = cos(angle)*normal + sin(angle)*tangent.cross(normal)
         v = tangent.cross(u)
         for x, y in [(-.222, -.073), (.222, -.073), (.233, -.062), (.233, .062),
                      (.222, .073), (-.222, .073), (-.233, .062), (-.233, -.062)]:
-            block.vertices.append(path(t)+1.21*x*u+1.32*y*v)
+            block.vertices.append(path(t)+1.62*x*u+1.48*y*v)
         strip(start+8*i, start+8*((i+1) % steps), 8)
     block.keys.extend(["patina"]*(8*steps))
-    block.place(0, 0, -7)
+    bottom = min(p.z for p in block.vertices)
+    for p in block.vertices:
+        p.z -= bottom
+    block.board(0, -.378, 0, 6.14, 5.58, .24, .041, "granite")
+    block.box(0, -.216, 0, 5.93, .116, 5.37, "limestone")
+    for x in (-1, 1):
+        for side in (-1, 1):
+            block.box(x*2.413, -.156, side*2.14, 1.096, .017, 1.053, "granite")
+    block.board(0, -.079, 0, 4.17, 2.27, .18, .039, "granite")
+    block.place(0, .498, -12.63)
 
 
 def facade_parts():
@@ -462,18 +492,125 @@ def backpack():
     bag.place(-4, .004, 3.5)
 
 
+def courtyard_art():
+    from math import cos, sin, tau
+
+    def pedestal(name):
+        p = Part(name)
+        p.board(0, .132, 0, 2.72, 2.12, .264, .035, "plinth")
+        return p
+
+    # Folded strips with a tapered rectangular section, closed at both ends.
+    def band(p, key, path, width, thickness, steps):
+        first = len(p.vertices)
+        p.faces.append(tuple(reversed(range(first, first+4))))
+        for i in range(steps+1):
+            t = i/steps
+            pt, side = path(t)
+            tangent = (path(t+.001)[0]-path(t-.001)[0]).normalized()
+            normal = tangent.cross(side).normalized()
+            along = normal.cross(tangent)
+            start = len(p.vertices)
+            for a, b in [(-1, -1), (1, -1), (1, 1), (-1, 1)]:
+                p.vertices.append(pt+along*(a*width(t)/2)+normal*(b*thickness/2))
+            if i:
+                for j in range(4):
+                    a, b = start+j, start+(j+1) % 4
+                    p.faces.append((a-4, b-4, b, a))
+        p.faces.append(tuple(range(start, start+4)))
+        p.keys.extend([key]*(4*steps+2))
+
+    p = pedestal("Chrysanthemum")
+    p.lathe(0, .25, 0, [(0, .335), (.247, .33), (.27, .36)], "plinth")
+    for layer, count in enumerate([19, 17, 14, 11, 8]):
+        for i in range(count):
+            a = tau*i/count+.51*layer
+
+            def petal(t):
+                r = .307-.058*layer + (1.094-.131*layer)*t**2
+                y = .51+(1.47+.574*layer+.138*sin(5*a+layer))*t-(.884+.292*layer)*t**3
+                return xyz(r*cos(a), y, r*sin(a)), xyz(-sin(a), 0, cos(a))
+            band(p, "brass", petal, lambda t: .037+.117*sin(math.pi*t), .028, 15)
+    p.place(-6, 0, 10)
+
+    p = pedestal("Orchid")
+    p.lathe(0, .25, 0, [(0, .441), (.105, .405)], "steel")
+    for j in range(3):
+        height = 4.49-.765*j
+
+        def ribbon(t):
+            a = tau*(t*.89+j/3)
+            r = .224+.221*sin(t*math.pi)
+            x = r*cos(a)-.159*sin(6*t)
+            return xyz(x, .336+t*height, r*sin(a)), xyz(cos(a), 0, sin(a))
+        band(p, "orchid", ribbon, lambda t: .028+.189*(1-t**4), .067, 44)
+        if j == 0:
+            anchor = ribbon((2.715-.336)/height)[0]
+            p.tube((anchor.x, anchor.z, -anchor.y), (0, 2.715, 0), .032, "steel")
+    p.lathe(0, 2.715, 0, [(.26*sin(i*.281), .26*cos(i*.281)) for i in range(-5, 6)], "brass")
+    p.place(-2, 0, 10)
+
+    p = pedestal("Bamboo")
+    for x1, y1, x2, y2, z in [(-1.25, .247, -.121, 2.86, .07), (-.65, .247, .098, 2.78, -.07),
+                               (.274, .247, .484, 2.625, .04), (1.2, .247, .8, 2.49, -.08),
+                               (-1.597, 2.731, -.11, 3.31, .06), (-1.265, 2.151, -.095, 2.83, -.06),
+                               (-.485, 3.014, .905, 2.422, 0), (-.163, 2.799, -.124, 3.315, -.02)]:
+        p.prism([xyz(x, y, z-.071) for x, y in
+                 [(x1-.023, y1), (x1+.023, y1), (x2+.097, y2), (x2-.097, y2)]],
+                xyz(0, 0, .142), "jadeBamboo")
+    p.place(2, 0, 10)
+
+    p = pedestal("Plum")
+    p.lathe(0, .249, 0, [(0, .47), (.104, .47), (.125, .433)], "enamel")
+    p.beam((0, .319, 0), (1.236, 1.511, 0), .172, .244, "enamel")
+    p.beam((.089, .298, -.032), (-.612, 1.145, -.032), .19, .271, "enamel")
+    for x, y in [(-.144, 3.514), (.16, 3.896)]:
+        p.prism([xyz(x+dx, h, -.051) for dx, h in [(-.116, 1), (.116, 1), (.021, y), (-.021, y)]],
+                xyz(0, 0, .097), "enamel")
+    n = 100
+    first = len(p.vertices)
+    for k, (r, z, key) in enumerate([(.03, .351, "blossom"), (.75, .316, "blossom"),
+                                      (.88, .304, "coral"), (1, .256, "enamel"), (1, .045, "enamel")]):
+        for i in range(n):
+            a = i*tau/n
+            radius = r*(.51+.49*(.5+.5*cos(5*a+1.832))**.325)
+            p.vertices.append(xyz(radius*cos(a)-.282, 1.648+radius*sin(a), z))
+            if k:
+                u, v = first+k*n+i, first+k*n+(i+1) % n
+                p.faces.append((u-n, u, v, v-n))
+                p.keys.append(key)
+    p.faces += [tuple(range(first, first+n)), tuple(reversed(range(first+4*n, first+5*n)))]
+    p.keys.extend(["brass", "enamel"])
+    for i in range(5):
+        a = i*tau/5
+        p.lathe(.168*cos(a)-.282, 1.648+.168*sin(a), .337,
+                [(0, .022), (.074, .023), (.105, .061), (.138, .038)], "brass", 10, (0, 0, 1))
+    p.place(6, 0, 10)
+
+
 def letters():
     font = bpy.data.fonts.load(str(font_file))
-    for i, char in enumerate("徐沟中学金河厚德笃志博敏思"):
+    stand = Part("LetterRack")
+    stand.box(0, .715, 0, 12.69, 1.43, .147, "frame")
+    stand.place(0, 0, 6)
+    for i, char in enumerate(dict.fromkeys("徐沟中学金河厚德笃志博敏思为学生一生奠基为民族未来负责")):
         part = glyph(font, char)
         if i < 4:
-            part.place((i-1.5)*1.61, 6.205, .982)
-        else:
+            part.place((i-1.5)*1.75, 6.37, .982)
+        elif i < 13:
             part.place((8-i)*1.105, 6.205, -.982, math.pi)
+        else:
+            part.place((i-18)*1.063, .724, 6.065)
     bpy.data.fonts.remove(font)
+    # The three roof characters in the athletics photos use traditional forms.
+    sport_font = bpy.data.fonts.load(str(font_file.with_name("Iansui-Regular.ttf")))
+    for i, char in enumerate("體育場"):
+        glyph(sport_font, char).place((1-i)*3.8, .724, 5.935, math.pi)
+    bpy.data.fonts.remove(sport_font)
 
 
 entrance()
+lantern()
 folding_gate()
 classroom()
 bench()
@@ -483,5 +620,6 @@ facade_parts()
 streetlight(False)
 streetlight(True)
 backpack()
+courtyard_art()
 letters()
 finish(out, "campus")

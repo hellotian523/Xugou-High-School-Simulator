@@ -75,19 +75,22 @@ function football(b){
   const {m,box,rod,plane}=b
   const rand=seeded(132)
   const turf=drawn(1360,2100,(c,w,h)=>{
-    for(let i=0;i<18;i++){
-      c.fillStyle=i%2===0?'#538641':'#367450'
-      c.fillRect(0,i*117,w,117.5)
+    for(let i=0;i<22;i++){
+      c.fillStyle=i%2===0?'#73983f':'#305d3f'
+      c.fillRect(0,i*h/22,w,h/22+.6)
     }
     for(let i=0;i<309000;i++){
       c.fillStyle=rand()<.5?'#d6eaa52c':'#12362d45'
       c.fillRect(rand()*w,rand()*h,1+rand()*1.7,1+rand()*3)
     }
-    c.strokeStyle='#ebeada';c.fillStyle='#f6f5ea';c.lineWidth=3.8
+    c.strokeStyle='#f6faf4';c.fillStyle='#f6f5ea';c.lineWidth=4.8
     c.strokeRect(2,2,w-4,h-4);c.fillRect(0,h/2-2,w,4)
     c.beginPath();c.arc(w/2,h/2,183,0,PI*2);c.stroke()
     c.beginPath();c.arc(w/2,h/2,7.5,0,PI*2);c.fill()
     for(let i=0;i<2;i++){
+      for(const d of [-1,1]){
+        c.beginPath();c.arc(d<0?0:w,0,20,d<0?0:PI/2,d<0?PI/2:PI);c.stroke()
+      }
       c.translate(w/2,0)
       c.strokeRect(-403,0,806,330);c.strokeRect(-183,0,366,110)
       c.beginPath();c.arc(0,220,5.2,0,PI*2);c.fill()
@@ -119,53 +122,136 @@ function football(b){
   }
 }
 
+function mural(b){
+  const map=drawn(2048,384,(c,w,h)=>{
+    c.fillStyle='#f6f1e7';c.fillRect(0,0,w,h)
+    for(const [i,color] of ['#69add2','#2878b4','#8cc9cf'].entries()){
+      c.fillStyle=color;c.beginPath();c.moveTo(770,95+68*i)
+      c.bezierCurveTo(1040,265+48*i,1190,14+76*i,1490,140+67*i)
+      c.quadraticCurveTo(1780,283+i*46,w,172+35*i)
+      c.bezierCurveTo(1620,387,1390,57+i*66,1111,234+i*42)
+      c.quadraticCurveTo(963,313+31*i,770,95+68*i);c.fill()
+    }
+    c.lineCap='round';c.lineJoin='round'
+    for(const [x,y,s,color] of [[102,267,.67,'#5b94b9'],[209,252,.88,'#699e66'],[1739,213,1.48,'#bf4354'],[1916,241,.9,'#e79e42']]){
+      c.save();c.translate(x,y);c.scale(s,s);c.fillStyle=c.strokeStyle=color
+      c.beginPath();c.arc(31,-100,13,0,2*PI);c.fill()
+      for(const [width,path] of [[27,[[19,-73],[-13,-19]]],[14,[[-54,-42],[-17,-76],[38,-42],[71,-76]]],[19,[[-94,-15],[-50,9],[-12,-21],[42,-10],[24,45]]]]){
+        c.lineWidth=width;c.beginPath()
+        for(const [u,v] of path)c.lineTo(u,v)
+        c.stroke()
+      }
+      c.restore()
+    }
+    c.fillStyle='#155390';c.font='italic bold 87px "Microsoft YaHei", sans-serif'
+    c.fillText('生命不息',317,158);c.fillText('运动不止',395,259)
+  })
+  b.plane(0,4.29,-3.296,17.12,3.21,new T.MeshStandardMaterial({map}))
+}
+
 function bleachers(b,env){
   const {box,rod,group,m,sign}=b
   const west=field.x-51.877,east=field.x+51.8
+  const palette=[0x99cee4,0xf1c36e,0xf197a6]
+  const yellow=palette[1]
+  function tier(x,width,rows,index){
+    const color=palette[index%3],front=rows*.329
+    for(let k=0;k<rows;k++){
+      const y=(k+1)*.316,z=front-(k+.5)*.658
+      box(x,y/2,z,width,y,.658,color)
+      box(x,y-.021,z+.328,width,.042,.021,color)
+    }
+    box(x,rows*.158+.376,-front-.117,width,rows*.316+.752,.226,yellow)
+    box(x,rows*.316+.782,-front-.118,width,.061,.259,yellow)
+  }
   group(west,0,field.z,PI/2,()=>{
-    const palette=[0xf1b7bf,0xf6dcaa,0xafcedc,0xffdaaa,0xeab0b3]
+    const wall=0xffde8b
     for(const d of [-1,1]){
-      for(let j=0;j<5;j++){
-        const x=d*(13.35+j*8.459)
-        for(let k=0;k<11;k++){
-          box(x,.171+k*.157,3.313-k*.657,8.413,.342+k*.314,.669,palette[(j+(d>0?2:0))%5])
-          box(x,.322+k*.314,3.593-k*.657,8.338,.06,.14,m.trim)
-        }
-        box(x,1.752,-3.599,8.463,3.496,.431,m.facade)
-        box(x,3.731,-3.396,8.5,.607,.399,0xf4d793)
+      for(let j=0;j<6;j++)tier(d*(13.6+j*6.8),6.8,11,j)
+      for(let k=0;k<15;k++){
+        const h=(k+1)*.172,z=3.51-k*.296
+        box(d*9.55,h/2,z,1.3,h,.296,wall)
+        if(k%3===0)box(d*10.12,h+.455,z,.041,.911,.041,m.steel)
+      }
+      for(const y of [.57,.92])rod([d*10.12,y+.129,3.588],[d*10.12,y+2.609,-.68],.034,m.steel)
+      box(d*9.55,1.29,-2.213,1.3,2.58,2.864,wall)
+      const x=d*5.27
+      box(x,1.138,3.675,1.322,2.276,.073,0x587080)
+      box(x,1.116,3.725,1.219,2.232,.045,0x87b4cf)
+      box(x-.479,1.018,3.781,.06,.292,.085,m.steel)
+      for(const u of [1.87,7.57]){
+        box(d*u,1.951,3.683,1.836,.773,.085,m.trim)
+        box(d*u,1.951,3.735,1.714,.687,.047,m.wallGlass)
+        for(let i=-5;i<=5;i++)box(d*u+i*.148,1.95,3.788,.022,.711,.028,m.steel)
+        box(d*u,1.918,3.803,1.733,.023,.03,m.steel)
       }
     }
-    box(0,1.218,0,17.847,2.436,7.3,m.cream)
-    box(0,2.478,0,18.271,.233,7.599,m.facade)
-    box(0,3.977,-3.468,17.732,3.003,.31,m.facade)
-    sign('厚德笃志   博学敏思',0,4.23,-3.279,11.66,1.38,'#355989','','STKaiti')
-    for(let i=-4;i<=4;i++)box(i*2.029,2.946,.13,1.641,.846,.594,m.wood)
-    for(const d of [-1,1])for(const Z of [-3.23,2.923]){
-      box(d*8.694,3.998,Z,.276,3.249,.296,m.terracotta)
-      rod([d*8.694,4.689,Z],[d*7.797,5.52,Z],.072,m.steel)
+    box(0,1.218,0,17.8,2.436,7.3,wall)
+    box(0,2.461,0,17.868,.25,7.599,0xbf4940)
+    box(0,2.58,0,17.891,.069,7.612,wall)
+    box(0,4.322,-3.468,17.732,3.562,.31,m.plaster)
+    mural(b)
+    for(let k=0;k<3;k++){
+      const y=2.618+k*.151,z=.92-k*1.293
+      if(k)box(0,2.612+k*.076,z,17.29,k*.152,1.286,wall)
+      for(let i=-10;i<=10;i++){
+        const x=i*.796
+        box(x,y+.232,z,.1,.464,.114,m.steel)
+        box(x,y+.452,z,.569,.093,.483,0x265b7a)
+        box(x,y+.68,z-.233,.569,.392,.091,0x265b7a).rotation.x=-.113
+      }
     }
-    box(0,5.766,0,20.174,.611,8.194,0x922039)
-    sign('徐 沟 中 学　·　秋 季 运 动 会',0,5.77,4.111,13.37,.612,'#fff4d9')
-    for(let i=0;i<4;i++)calligraphy(b,'徐沟中学'[i],(i-1.5)*3.51,6.989,.394,1.414,1.616,true)
-    for(const d of [-1,1])for(let i=0;i<3;i++)box(d*4.14,.913,3.668+i*.037,3.655,1.681,.066,i===2?m.wallGlass:m.steel)
+    box(0,3.012,3.193,4.71,.799,.914,m.plush,.023)
+    for(const d of [-1,1])for(const z of [-3.3,1.863]){
+      box(d*8.71,4.279,z,.299,3.426,.372,wall)
+      rod([d*8.71,5.013,z],[d*7.685,5.973,z],.075,m.black)
+    }
+    box(0,6.119,0,23.214,.238,8.194,0x337eae)
+    box(0,5.949,0,23.208,.109,8.19,0x74787e)
+    for(let i=-4;i<=4;i++)box(i*2.605,5.846,0,.164,.318,8.204,m.black)
+    for(let i=-4;i<=4;i++)box(0,5.856,i*.892,23.163,.108,.116,m.black)
+    box(0,5.974,4.127,23.213,.759,.105,0xb41e29)
+    sign('徐 沟 中 学　金 河 中 学　秋 季 田 径 运 动 会',0,5.968,4.19,19.13,.663,'#fff4e9')
+    for(let i=-31;i<=31;i++)box(i*.366,6.257,0,.045,.049,8.196,0x448ab7)
+    for(let i=-1;i<=1;i++)calligraphy(b,'體育場'[i+1],i*6.97,7.431,2.966,2.053,2.324,true)
   })
-  env.block(west,field.z,7.63,103)
-  for(const d of [-1,1]){
-    for(let k=0;k<6;k++)box(east-1.75+k*.71,.199+k*.308,field.z+27*d,.72,.397,52.15,m.facade)
-    box(east+2.022,1.063,field.z+27*d,.391,2.126,52.43,m.masonry)
-  }
-  env.block(east,field.z,4.44,106.8)
-  box(east-.59,4.377,field.z,7.136,.279,25.13,0x3e82a8)
-  for(let j=0;j<6;j++)box(east+1.904,2.308,field.z-10+4*j,.214,4.491,.126,m.steel)
+  env.block(west,field.z,7.71,102)
+  group(east,0,field.z,-PI/2,()=>{
+    for(const d of [-1,1]){
+      for(let i=0;i<6;i++)tier(d*(9.3+i*8),8,7,i)
+      env.block(east+.112,field.z+29.3*d,4.846,48)
+    }
+    // Flag plinth with stairs to the track and each side, leaving two through paths.
+    box(0,.341,0,4.32,.682,2.448,m.sandstone)
+    box(0,.701,0,4.399,.065,2.534,m.limestone)
+    for(const side of [-1,0,1])group(side*2.16,0,side?0:1.224,side*PI/2,()=>{
+      for(let k=1;k<=4;k++)box(0,.073*k,1.26-.28*k,1.487,.146*k,.28,m.limestone)
+      for(const d of [-1,1])box(.788*d,.398,.56,.118,.148,1.325,m.masonry).rotation.x=.545
+    })
+    b.cylinder(0,.769,0,.192,.075,m.steel)
+    b.cylinder(0,7.763,0,.085,14,m.steel,.044)
+    b.ball(0,14.83,0,.092,m.gold)
+    rod([.106,1.424,0],[.063,14.7,0],.009,m.trim)
+  })
+  env.block(east,field.z,2.54,4.4)
+  env.block(east-1.79,field.z,1.14,1.71)
+  for(const d of [-1,1])env.block(east,field.z+d*2.72,1.71,1.14)
 }
 
 export function stadium(b,env){
   const {x,z,r,half,width,lanes}=field
   const {m,box,rod,cylinder}=b
-  const red=surfacing(0xbf5d4d)
+  const red=surfacing(0xb5443c)
   const fieldTurf=surfacing(0x458055)
   fieldTurf.userData.tile=4.62
   box(x,-.011,z,96,.06,180,fieldTurf).castShadow=false
+  const apron=surfacing(0xb44c45)
+  for(const d of [-1,1]){
+    const curve=new T.CircleGeometry(r-.183,112,d<0?0:PI,PI)
+    const {uv,position}=curve.attributes
+    for(let i=0;i<uv.count;i++)uv.setXY(i,position.getX(i)/5,position.getY(i)/5)
+    b.put(curve,apron,x,.043,z+d*half,[-PI/2,0,0],false)
+  }
   oval(b,x,z,r,half,width,lanes,red)
   football(b)
   bleachers(b,env)
@@ -192,9 +278,8 @@ function fenceTexture(){
   map.wrapS=map.wrapT=T.RepeatWrapping
   return new T.MeshStandardMaterial({map,side:T.DoubleSide,alphaTest:.35,roughness:.77})
 }
-export function basket(b,x,z,yaw,board){
+export function basket(b,x,z,yaw,board,color=0x2b6459){
   const {m,box,rod,put}=b
-  const color=0x2b6459
   b.group(x,board?-.054:0,z,yaw,()=>{
     box(0,.35,-1.44,.99,.636,2.11,color)
     box(0,1.938,-.961,.221,2.899,.212,color)
@@ -240,24 +325,35 @@ export function courts(b,env){
     })
     env.block(x,z,yaw?.108:length,yaw?length:.108)
   }
-  const northCourts=[-52,-34,-16]
-  for(const [z,centers] of [[-91,northCourts],[-125,northCourts],[-159,northCourts],
-    [115.5,[-103]],[149.5,[-103]],[147,[-152,-134]]]){
-    for(const x of centers){
-      box(x,.018,z,17.988,.062,33.972,green).castShadow=false
+  function basketball(cx,cz,across=false,postColor){
+    b.group(cx,0,cz,across?PI/2:0,()=>{
+      if(!across)box(0,.018,0,17.988,.062,33.972,green).castShadow=false
       for(const d of [-1,1]){
-        stripe(x+d*7.5,z,.078,28)
-        stripe(x,z+d*14,15,.076)
-        box(x,.049,z+d*11.1,4.909,.015,5.797,rubber)
-        stripe(x,z+d*8.2,4.899,.075)
-        for(const e of [-1,1])stripe(x+e*2.45,z+d*11.1,.075,5.8)
-        basket(b,x,z+d*14,d>0?PI:0)
-        env.block(x,z+d*15.39,1.1,2.192)
-        put(new T.RingGeometry(6.696,6.781,64,1,d>0?0:PI,PI),m.trim,x,.063,z+d*12.375,[-PI/2,0,0],false)
-        put(new T.RingGeometry(1.77,1.847,48),m.trim,x,.065,z+d*8.2,[-PI/2,0,0],false)
+        stripe(d*7.5,0,.078,28)
+        stripe(0,d*14,15,.076)
+        box(0,.049,d*11.1,4.909,.015,5.797,rubber)
+        stripe(0,d*8.2,4.899,.075)
+        for(const e of [-1,1])stripe(e*2.45,d*11.1,.075,5.8)
+        basket(b,0,d*14,d>0?PI:0,null,postColor)
+        if(across)env.block(cx+d*15.39,cz,2.192,1.1)
+        else env.block(cx,cz+d*15.39,1.1,2.192)
+        put(new T.RingGeometry(6.696,6.781,64,1,d>0?0:PI,PI),m.trim,0,.063,d*12.375,[-PI/2,0,0],false)
+        put(new T.RingGeometry(1.77,1.847,48),m.trim,0,.065,d*8.2,[-PI/2,0,0],false)
       }
-      stripe(x,z,15,.079)
-      put(new T.RingGeometry(1.77,1.847,48),m.trim,x,.065,z,[-PI/2,0,0],false)
+      stripe(0,0,15,.079)
+      if(across)put(new T.CircleGeometry(1.79,48),rubber,0,.053,0,[-PI/2,0,0],false)
+      put(new T.RingGeometry(1.77,1.847,48),m.trim,0,.065,0,[-PI/2,0,0],false)
+    })
+  }
+  for(const z of [-91,-125,-159])for(const x of [-52,-34,-16])basketball(x,z)
+  for(const z of [129,147,165])basketball(-148.45,z,true)
+  for(const z of [114.7,132.7])basketball(-106.04,z,true,0x2c558b)
+  for(const z of [151,160,169]){
+    for(const d of [-1,1]){
+      stripe(-106.04,z+3.05*d,13.4,.068)
+      stripe(-106.04+6.7*d,z,.068,6.1)
+      stripe(-106.04+1.98*d,z,.068,6.1)
+      stripe(-106.04+4.34*d,z,4.72,.068)
     }
   }
   for(const [row,Z] of [-189,-213,-235].entries()){
@@ -324,9 +420,10 @@ export function sportsHall(b,env,z,title){
 }
 export function west(b,env){
   const {box}=b
-  const green=surfacing(0x407d68)
+  const green=surfacing(0x477b60)
   green.userData.tile=5.206
-  box(-134,-.011,147,86,.061,96,green)
-  oval(b,-143,147,18.18,20.34,1.155,6,surfacing(0xb46653))
-  for(let j=-3;j<=3;j++)box(-103+j*2.214,.06,175,1.761,.022,15.11,0x568756)
+  box(-133.64,-.011,147,88.31,.061,96,green)
+  box(-133.64,-.021,97.41,88.31,.082,3.18,b.m.asphalt).castShadow=false
+  oval(b,-148.45,147,18.18,20.34,1.155,6,surfacing(0xa4433d))
+  for(let j=-3;j<=3;j++)box(-106.04+j*2.214,.034,182,1.761,.027,15.11,0x568756)
 }

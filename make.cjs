@@ -28,6 +28,7 @@ const licenses=[
   read('./assets/EZ-Tree-LICENSE.txt'),
   'PBR textures and skies: Poly Haven (CC0), https://polyhaven.com/',
   '3D lettering: Ma Shan Zheng (OFL 1.1), https://github.com/google/fonts/tree/main/ofl/mashanzheng',
+  'Stadium lettering: Iansui (OFL 1.1), https://github.com/google/fonts/tree/main/ofl/iansui',
   'Land outlines: Natural Earth (public domain), https://www.naturalearthdata.com/'
 ].join('\n')
 function publish(bundle){

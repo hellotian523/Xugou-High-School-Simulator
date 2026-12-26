@@ -12,13 +12,14 @@ export async function jinheSchool(root,env,m){
   const building=new T.Group()
   const b=workshop(building,m)
   const clay=m.terracotta.clone(),roof=m.granite.clone()
-  clay.color.setHex(0xa14c46)
+  clay.color.setHex(0x973b34)
   roof.color.setHex(0x54524e)
   const glass=new T.MeshStandardMaterial({color:0xd1edf1,metalness:.14,roughness:.1,
     transparent:true,opacity:.103,depthWrite:false})
   const vault=glass.clone()
-  vault.opacity=.29
-  const paint={clay,roof,lite:glass,skylight:vault,handrail:0x6b402c,blue:0x337a93,spine:0x78939b,joint:0x485a63}
+  vault.opacity=.168
+  const paint={clay,roof,lite:glass,skylight:vault,plaster:m.facade,handrail:0x282b30,
+    blue:0x337a93,spine:0x87888b,joint:0x393d42}
   scene.updateMatrixWorld()
   scene.traverse(o=>{
     if(!o.isMesh)return
@@ -35,6 +36,8 @@ export async function jinheSchool(root,env,m){
     for(let j=0;j<5;j++)b.cylinder(xx,.51+j*3.4,side*20.484,.085,.082,m.steel,.085,10)
   }
   for(const side of [-1,1]){
+    for(const [j,level] of [[1,2],[2,1],[2,2],[3,1],[3,3]])
+      b.part('Condenser',side*(9.6*j+(j===3?0:3.2)),level*jinheHeight+.568,20.649)
     b.box(3.996*side,1.53,20.448,.488,1.921,.112,m.granite)
     const title=side<0?'金河中学':'教学楼'
     for(const [i,c] of [...title].entries())
@@ -55,10 +58,12 @@ export async function jinheSchool(root,env,m){
   // The shell stays in place indoors. Only the distant window reflections are exchanged.
   const glazing=new T.Group()
   const cover=workshop(glazing,m)
+  cover.box(0,1.488,18.73,7.005,2.973,.069,m.wallGlass)
   for(let level=0;level<4;level++){
     for(const side of [-1,1])for(let i=-1;i<=1;i++)
       cover.box(9.6*side+i*3.2,2+level*jinheHeight,20.163,2.126,2.15,.022,m.panes[(i+level+(side<0?2:1))%4])
-    if(level)cover.box(0,2+level*jinheHeight,20.636,8.266,2.15,.022,m.panes[level])
+    if(level)for(const d of [-1,1])
+      cover.box(d*2.4,2+level*jinheHeight,20.636,2.913,2.15,.022,m.panes[level])
   }
   cover.bake()
   glazing.position.set(x,y,z)

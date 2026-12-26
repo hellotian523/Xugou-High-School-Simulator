@@ -49,7 +49,7 @@ export function entranceHall(b,key,lamp,block){
   }
   function wall(x,z,w,d,y,h){
     box(x,y+h/2,z,w,h,d,m.plaster)
-    box(x,y+.566,z,w+.018,1.132,d+.018,hall?m.facade:office?m.wood:paint)
+    box(x,y+.566,z,w+.018,1.132,d+.018,hall||office?m.facade:paint)
     box(x,y+1.146,z,w+.036,.033,d+.036,metal)
     box(x,y+.069,z,w+.042,.138,d+.042,stone)
   }
@@ -87,15 +87,36 @@ export function entranceHall(b,key,lamp,block){
     return
   }
   if(office){
-    landing(2.14,0,4.28,14.63,low,3.68)
+    box(2.14,low-.078,0,4.28,.156,14.63,m.tile)
+    box(2.14,3.421,0,4.28,.167,14.63,m.plaster)
+    // Double-height hall with a recessed upper gallery around the stair opening.
+    function rail(x,z,length,angle){
+      group(x,0,z,angle,()=>{
+        box(0,-.102,-.379,length,.246,.86,m.facade)
+        box(0,-.232,.038,length,.056,.073,stone)
+        for(const y of [.076,.943])box(0,y,0,length,.067,.069,metal)
+        box(0,1.016,0,length,.081,.11,0x594439)
+        const n=Math.ceil(length/.159)
+        for(let i=0;i<=n;i++)box((i/n-.5)*length,.511,0,.028,.978,.033,0x405853)
+      })
+    }
     for(const d of [-1,1]){
       wall(.144,d*4.409,.17,5.814,low,3.68)
       wall(4.28,d*4.41,.184,5.821,low,3.68)
       wall(2.17,d*7.286,4.293,.166,low,3.68)
+      box(2.14+d*2.051,1.642,0,.166,3.472,14.63,m.facade)
+      box(2.14,1.642,d*7.256,4.28,3.472,.165,m.facade)
+      rail(2.14+d*1.286,0,14.5,-d*pi/2)
+      rail(2.14,d*6.416,2.565,d>0?pi:0)
+      for(const z of [-5.17,-2.592,0,2.592,5.17]){
+        const x=2.14+d*.931
+        box(x,3.297,z,.282,.079,.282,metal)
+        box(x,3.247,z,.227,.03,.227,lamp)
+      }
       plant(.75,d*6.654)
     }
     door(.059,0,pi/2,3,3.68)
-    board('← 校史展廊　　教师办公 ↑',4.167,low+3.02,0,-pi/2,2.806)
+    board('← 校史　　办公 ↑　　沙盘 →',4.167,low+3.02,0,-pi/2,2.806)
   }else if(books){
     plant(-15.807,-4.037)
     landing(-17.77,-2.946,5.35,3.452,low,3.751)
@@ -147,7 +168,7 @@ export function entranceHall(b,key,lamp,block){
         box(mid,(base+y)/2+h*.5,z,length+.001,h+delta+.084,.16,m.plaster)
         const closed=!books||j<flights-1||d===1
         if(closed)wall((b+c)/2,z,c-b,.16,y,h)
-        for(const [dy,thick,color] of [[.578,1.155,office?m.wood:paint],[1.156,.036,metal],[.067,.142,stone]]){
+        for(const [dy,thick,color] of [[.578,1.155,office?m.facade:paint],[1.156,.036,metal],[.067,.142,stone]]){
           const trim=box(mid,base+delta/2+dy,z,length,thick,.185,color)
           trim.geometry.applyMatrix4(new T.Matrix4().makeShear(delta/length,0,0,0,0,0))
         }

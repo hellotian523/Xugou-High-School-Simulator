@@ -185,7 +185,10 @@ def glyph(font, char, key="enamel"):
     part = Part("Glyph"+str(ord(char)))
     left, right = min(v.co.x for v in bm.verts), max(v.co.x for v in bm.verts)
     low, high = min(v.co.y for v in bm.verts), max(v.co.y for v in bm.verts)
-    assert len(bm.verts) > 32 and min(right-left, high-low) > .3, char
+    if char == "一":
+        assert len(bm.verts) >= 8 and right-left > .3 and .025 < high-low < .3, char
+    else:
+        assert len(bm.verts) > 32 and min(right-left, high-low) > .3, char
     for v in bm.verts:
         x, y, z = v.co
         part.vertices.append(xyz((x-left)/(right-left)-.5, (y-low)/(high-low)-.5, z+.06))

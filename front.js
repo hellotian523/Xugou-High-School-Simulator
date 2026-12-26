@@ -37,36 +37,32 @@ function tower(b,x,z,hands,env){
   const {m,box,rod,ball,group,cylinder}=b
   const side=Math.sign(x)
   group(x,0,z,0,()=>{
-    box(0,10.365,-2.53,4.54,20.73,6,m.terracotta)
-    box(0,20.85,-2.53,4.82,.24,6.2,0x86392e)
-    box(0,16.363,-2.53,4.706,.152,6.19,m.granite)
-    box(0,16.477,-2.53,4.844,.101,6.29,m.trim)
-    box(0,20.618,-2.53,4.758,.097,6.173,m.granite)
-    box(0,21.035,-2.53,5.02,.143,6.451,m.trim)
-    box(0,8.01,.511,3.39,15.77,.14,m.facade)
-    for(let i=0;i<4;i++){
-      const y=2.36+3.69*i
-      box(0,y,.606,3.6,2.13,.11,m.wallGlass)
-      for(const d of [-1,0,1])box(.78*d,y,.677,.059,2.17,.088,m.steel)
+    box(0,9.09,-2.53,4.54,18.18,6,m.terracotta)
+    box(0,18.284,-2.53,4.76,.211,6.19,0x8d4539)
+    box(0,18.417,-2.53,4.88,.085,6.31,m.granite)
+    box(0,6.997,.497,1.879,13.982,.15,m.facade)
+    for(let i=0;i<5;i++){
+      const y=1.836+2.766*i
+      box(0,y,.606,1.756,.889,.117,m.wallGlass)
+      for(const d of [-1,0,1])box(.85*d,y,.677,.051,.915,.088,m.steel)
+      box(0,y-.484,.684,1.849,.077,.186,m.trim)
     }
-    for(const d of [-1,1])box(d*1.727,8.24,.71,.61,16.48,.384,m.terracotta)
-    box(0,15.74,.70,3.04,.93,.274,m.facade)
+    for(const d of [-1,1])box(d*1.574,6.96,.607,1.325,13.92,.342,m.terracotta)
+    box(0,.28,.642,4.539,.56,.32,m.granite)
     for(const angle of [0,side*PI/2]){
-      group(0,18.46,-1.76,angle,()=>{
+      group(0,16,-1.76,angle,()=>{
         box(0,0,2.33,3.69,3.7,.205,m.granite)
         box(0,0,2.461,3.41,3.44,.09,m.trim)
-        cylinder(0,0,2.504,1.658,.057,m.bronze,1.637,64).rotation.x=PI/2
-        cylinder(0,0,2.532,1.566,.015,m.trim,1.566,64).rotation.x=PI/2
         for(let j=0;j<60;j++){
           const a=j*PI/30
-          box(1.396*sin(a),1.396*cos(a),2.551,j%5?.026:.096,j%5?.124:.28,.02,m.black).rotation.z=-a
+          box(1.433*sin(a),1.433*cos(a),2.53,j%5?.022:.091,j%5?.091:.279,.022,m.black).rotation.z=-a
         }
         for(const [face,length,r] of [[2.642,.87,.097],[2.692,1.31,.058]]){
           hands.push(group(0,0,face,0,()=>{
             rod([0,-.18,0],[0,length,0],r,m.black,r*.53).userData.mobile=true
           }))
         }
-        ball(0,0,2.74,.11,m.red)
+        ball(0,0,2.74,.11,m.black)
       })
     }
   })
@@ -90,18 +86,21 @@ function mainWing(b,d,env){
       for(const [y,h,depth] of [[3.86,.27,.89],[11.84,.27,1.04],[15.84,.39,1.13],[16.13,.104,1.32]])
         box(0,y,0,w+.37,h,depth,m.facade)
       box(0,15.94,-6.05,w+.42,.31,12.96,m.facade)
-      box(0,16.13,-6.15,w-.32,.09,11.69,m.masonry)
+      box(0,16.13,-6.14,w-.12,.09,11.94,0x417ca5)
       const n=j?5:6,step=w/n
       for(let i=0;i<n;i++){
         const x=(i+.5-n/2)*step
-        box(x,7.747,.168,step-.21,7.41,.32,m.metalPanel)
+        box(x,6.139,.168,step-.207,10.97,.32,m.metalPanel)
         for(let k=0;k<4;k++){
           const y=[2.073,5.633,9.85,13.84][k]
-          glazing(b,x,y,k===0?.068:.38,step-(k===3?.99:.794),k===3?2.27:2.24,(i*5+k+j+2*d+4)%4)
+          if(k===3&&j&&x*d>1){
+            box(x,y,.38,step+.038,3.134,.115,m.wallGlass)
+            for(const a of [-.5,0,.5])box(x+step*a,y,.507,.085,3.16,.181,m.trim)
+          }else glazing(b,x,y,.38,step-(k===3?.96:.587),k===3?2.23:2.457,(i*5+k+j+2*d+4)%4)
         }
-        for(const sign of [-1,1])
-          box(x+sign*(step*.5-.13),7.89,.481,.232,7.7,.447,m.terracotta)
-        box(x,13.988,.38,step-.139,.064,.09,m.steel)
+        box(x-step/2,6.121,.486,.487,11.455,.541,m.terracotta)
+        box(x-step/2,13.914,.382,.301,3.383,.426,m.facade)
+        box(x,7.7,.355,step-.504,.111,.141,m.steel)
       }
       for(const y of [3.79,7.68,11.57,15.59])box(0,y,-12.3,w+.26,.19,.63,m.facade)
       group(0,0,-12.27,PI,()=>{
@@ -110,7 +109,7 @@ function mainWing(b,d,env){
       for(let i=0;i<2;i++){
         const x=(i-.5)*w*.47
         const text=d>0?'博学敏思':'厚德笃志'
-        calligraphy(b,text[d>0?2*j+i:2-2*j+i],x,17.57,.045,2.22,2.435,true)
+        calligraphy(b,text[d>0?2*j+i:2-2*j+i],x,17.465,.045,2.105,2.245,true)
       }
     })
     for(let i=0;i<Math.ceil(w/2);i++){
@@ -137,19 +136,21 @@ function mainWing(b,d,env){
 // Layered limestone. A rounded superellipse gives the face enough flat area
 // for the inscription while the strata carry through to the sides.
 export function monument(b,env){
-  const {m,box,group,ball,shade}=b
+  const {m,group,ball,shade}=b
   const z=184.48
   group(0,0,z,0,()=>{
-    box(0,.104,0,5.68,.208,2.24,m.granite,.033)
-    box(0,.21,0,5.49,.062,2.13,m.masonry,.019)
     shade(0,0,9.1,4.55,.025)
-    b.part('Monument',0,.231,0)
+    b.part('Monument',0,.196,0).scale.y=.85
     for(const [i,char] of [...'厚德笃志博学敏思'].entries()){
       const x=(i-3.5)*.438+(i<4?-.117:.117)
-      b.part('Glyph'+char.codePointAt(0),x,1.391,.856).scale.set(.348,.353,.42)
+      b.part('Glyph'+char.codePointAt(0),x,1.182,.856).scale.set(.348,.353,.42)
     }
   })
   env.block(0,z,5.71,2.26)
+  const plinth=178.85
+  b.part('Ribbon',0,.558,plinth).scale.set(1.11,1.12,1)
+  shade(0,plinth,10,9,.029)
+  env.block(0,plinth,6.815,5.58)
   for(const d of [-1,1]){
     planter(b,d*3.445,z,true,.018,1.3)
     for(let i=0;i<8;i++){
@@ -159,7 +160,8 @@ export function monument(b,env){
       shade(x,z+1.264,.976,.79,.021)
       env.block(x,z+1.264,.382,.382)
     }
-    for(let i=0;i<8;i++)planter(b,11.19*d,152+i*3.196)
+    for(let i=0;i<6;i++)planter(b,(7.62+i*2.66)*d,149.4)
+    lamp(b,env,d*14.86,185.29,true)
   }
 }
 
@@ -188,15 +190,14 @@ export function officeSide(b,env,d=1){
           glazing(b,x,y,.31,2.512,1.9,(i+3*f+3+d)%4)
         }
       }
-      for(const y of [1.39,3.764,5.02,7.79,11.48,13.29])
-        box(d*14.078,y,1.17,16.24,.543,1.23,m.facade)
+      for(const y of [1.19,3.33,4.918,8.18,12.22,13.626])
+        box(d*14.078,y,1.013,16.24,y===13.626?.722:.487,.926,m.facade)
       for(let j=0;j<=5;j++){
         const x=d*(6.238+j*3.16)
-        box(x,6.776,1.51,.817,13.552,1.04,m.facade)
+        box(x,6.856,1.364,.897,13.712,1.037,m.facade)
         box(x,.242,1.51,.862,.484,1.076,m.granite)
         box(x,.529,1.51,.894,.091,1.103,m.trim)
-        box(x,13.252,1.51,.906,.136,1.116,m.granite)
-        box(x,13.46,1.45,1.049,.214,1.24,m.trim)
+        box(x,13.563,1.344,.947,.198,1.12,m.trim)
         shade(x,1.75,2.47,2)
         env.block(x,Z+1.45,.891,1.14)
       }
@@ -215,7 +216,7 @@ export function officeSide(b,env,d=1){
       env.block(X,Z-7.3,19.27,15.42)
       for(let j=0;j<2;j++){
         const text=d>0?'中学':'徐沟'
-        calligraphy(b,text[j],d*(d>0?13.5+5.82*j:19.32-5.82*j),21.137,.027,2.664,2.812,true)
+        calligraphy(b,text[j],d*(d>0?13.5+5.82*j:19.32-5.82*j),20.955,.027,2.481,2.655,true)
       }
   })
 }
@@ -229,22 +230,22 @@ export function office(b,env){
     // Keep the variation within each bay on one texture, behind the metal mullions.
     const panes=drawn(1000,700,c=>{
       const sky=c.createLinearGradient(0,0,0,700)
-      sky.addColorStop(0,'#335470');sky.addColorStop(.48,'#91b1c8')
-      sky.addColorStop(.79,'#60819b');sky.addColorStop(1,'#2d4556')
+      sky.addColorStop(0,'#39434e');sky.addColorStop(.48,'#64707b')
+      sky.addColorStop(.79,'#566372');sky.addColorStop(1,'#303a44')
       c.fillStyle=sky;c.fillRect(0,0,1000,700)
       for(let i=0;i<10;i++)for(let j=0;j<7;j++){
         const x=i*100,y=j*100
-        c.fillStyle=(i+j*3)%4===0?'#bad8ec36':'#091f3442'
+        c.fillStyle=(i+j*3)%4===0?'#ced8dc10':'#091f341a'
         c.fillRect(x,y,100,100)
-        c.fillStyle='#1226387e';c.fillRect(x,y,100,14)
-        c.fillStyle='#dae4d95d';c.fillRect(x+21,y+18,57,3)
+        c.fillStyle='#1226385e';c.fillRect(x,y,100,9)
+        c.fillStyle='#dae4d93c';c.fillRect(x+21,y+18,57,2)
         if((i+j)%3===1){
-          c.fillStyle='#b9ced026'
+          c.fillStyle='#b9ced015'
           for(let k=0;k<5;k++)c.fillRect(x+4+6*k,y+19,3,81)
         }
       }
     })
-    const glass=new T.MeshStandardMaterial({map:panes,color:0x93adc0,metalness:.35,roughness:.19,emissiveMap:panes})
+    const glass=new T.MeshStandardMaterial({map:panes,color:0xc5cbd2,metalness:.39,roughness:.25,emissiveMap:panes})
     glass.userData.brightness=.24
     m.panes.push(glass)
     box(0,10.428,.104,11.67,12.047,.557,glass)
@@ -252,14 +253,14 @@ export function office(b,env){
     for(let i=0;i<=7;i++){
       const y=4.45+i*1.702
       box(0,y,.437,11.84,.065,.104,0x172029)
-      if(i%2)box(0,y+.047,.493,11.84,.029,.069,m.steel)
+      if(i%2)box(0,y+.047,.493,11.84,.022,.069,0x414a52)
     }
     for(let i=-4;i<=4;i+=4)for(const y of [8.005,11.42,14.82]){
       const light=box(i*1.156,y,.483,1.06,.367,.086,m.glass)
       light.rotation.x=-.21
     }
-    box(0,6.125,.538,11.84,1.12,.302,m.led)
-    sign('厚 德 笃 志　　 博 学 敏 思',0,6.143,.694,10.61,.786,'#f54538','','Microsoft YaHei',true)
+    box(0,5.432,.538,11.84,.93,.302,m.led)
+    sign('厚 德 笃 志　　 博 学 敏 思',0,5.442,.694,10.61,.693,'#f54538','','Microsoft YaHei',true)
     box(0,4.517,1.58,13.03,.584,4.37,m.facade)
     box(0,4.874,1.558,13.37,.142,4.69,m.trim)
     box(0,4.717,3.773,13.087,.085,.066,m.granite)
@@ -270,9 +271,14 @@ export function office(b,env){
     for(const d of [-1,1]){
       if(d<0)box(d*5.69,2.116,-7.392,.28,4.232,14.774,m.granite)
       else for(const side of [-1,1])box(5.69,2.116,-7.33+side*4.44,.28,4.232,5.94,m.granite)
-      box(d*4.28,2.097,.045,2.774,4.18,.167,m.wallGlass)
-      for(const a of [2.91,4.309,5.569])box(d*a,2.097,.177,.084,4.18,.148,m.steel)
-      box(d*4.28,2.934,.174,2.81,.089,.155,m.steel)
+      box(d*3.667,2.097,.045,3.717,4.18,.167,m.window)
+      for(const a of [1.84,2.99,4.134,5.473])box(d*a,2.097,.177,.084,4.18,.148,m.steel)
+      box(d*3.66,2.934,.174,3.758,.099,.155,m.steel)
+      box(d*4.265,2.091,.313,.658,4.182,.662,m.facade)
+      box(d*4.265,.135,.313,.734,.27,.709,m.granite)
+      cylinder(d*4.817,.342,1.189,.276,.632,0x254065)
+      for(const y of [.074,.636])cylinder(d*4.817,y,1.189,.303,.074,m.black)
+      env.block(d*4.817,Z+1.189,.59,.59)
       for(let i=0;i<5;i++){
         if(d===1&&i===2)continue
         box(d*5.513,2.194,-1.69-i*2.82,.087,3.671,2.73,m.facade)
@@ -280,37 +286,38 @@ export function office(b,env){
         box(d*5.388,1.958,-1.69-i*2.82,.087,1.345,1.77,m.cream)
         group(d*5.319,1.99,-1.69-i*2.82,-d*PI/2,()=>sign('厚德笃志博学敏思徐中'[i+d*2+3],0,0,0,.923,.97,'#3f2d21','','STXingkai'))
       }
-      env.block(d*4.29,Z+.06,2.83,.24)
+      env.block(d*3.658,Z+.065,3.723,.28)
+      env.block(d*4.265,Z+.313,.734,.709)
       env.block(d*5.54,Z-7.28,.45,14.36)
     }
     for(const x of [2.787,4.901])rod([x,3.73,1.21],[x,4.234,1.21],.018,m.steel)
     box(3.844,3.49,1.21,2.814,.547,.11,0x7a2821)
     sign('办公楼入口　↗',3.844,3.49,1.271,2.568,.41,'#fff2c9')
-    box(0,3.626,.021,5.98,1.082,.174,m.glass)
-    box(0,3.061,.126,6,.11,.222,m.steel)
+    box(0,3.571,.021,3.67,1.19,.174,m.window)
+    box(0,2.942,.126,3.711,.127,.222,m.steel)
+    for(const d of [-1,0,1])box(d*1.223,3.57,.162,.061,1.19,.106,m.steel)
+    box(0,2.952,.291,.422,.157,.114,m.black)
     for(const z of [-2,-5,-8,-11,-14]){
       box(0,4.057,z,2.41,.072,.445,m.light)
       for(const x of [-3.6,3.6])box(x,4.083,z,1.19,.048,.293,m.light)
     }
     box(0,.01,-6.41,11.04,.02,17,m.tile)
-    box(0,19.629,-4.018,12.65,6.533,10.07,m.facade)
-    for(let i=-6;i<=6;i++){
-      box(i*1.019,19.767,1.057,.058,6.607,.102,m.steel)
-      if(Math.abs(i)>1)box(i*1.019,19.767,1.126,.096,6.609,.112,m.facade)
+    box(0,19.629,-4.018,15.55,6.533,10.07,m.metalPanel)
+    box(0,19.641,1.059,5.208,6.444,.183,m.facade)
+    for(const d of [-1,1]){
+      box(6.824*d,19.646,1.051,2.067,6.413,.161,m.wallGlass)
+      for(let i=0;i<5;i++){
+        const x=d*(2.746+i*1.397)
+        box(x,19.651,1.212,.188,6.449,1.053,m.facade)
+        box(x,19.651,1.746,.213,6.449,.075,m.trim)
+      }
     }
-    for(let i=0;i<7;i++)box(0,16.493+i*1.039,1.039,12.79,.035,.058,m.steel)
-    for(const d of [-1,1])for(let i=0;i<3;i++){
-      const x=d*(7.47+i*1.598)
-      cylinder(x,21.218,.326,.135,4.028,m.steel,.124,16)
-      cylinder(x,22.941,.326,.194,.22,m.trim)
-      cylinder(x,18.206,.326,.091,2.77,m.trim,.094,12)
-    }
-    box(0,23.142,-3.412,22.689,.304,13.792,m.facade)
-    box(0,23.367,-3.412,23.056,.146,14.04,m.steel)
-    box(0,23.444,-3.412,23.124,.086,14.157,m.trim)
-    for(let i=-11;i<=11;i++)box(i,22.95,-3.4,.063,.164,13.76,m.steel)
-    cylinder(0,19.527,1.197,1.397,.243,m.steel,1.397,64).rotation.x=PI/2
-    plane(0,19.527,1.336,2.86,2.86,badge())
+    box(0,22.998,-3.917,18.123,.269,11.881,m.facade)
+    box(0,23.169,-3.917,18.461,.097,12.11,m.steel)
+    box(0,23.284,-3.917,18.75,.161,12.482,m.trim)
+    for(let i=-4;i<=4;i++)box(i*2,22.852,1.068,.086,.129,1.934,m.steel)
+    cylinder(0,19.527,1.218,1.286,.243,m.steel,1.286,64).rotation.x=PI/2
+    plane(0,19.527,1.354,2.633,2.633,badge())
     // Fine silhouette of the rooftop mast, visible just to the right of the crest.
     for(let i=0;i<3;i++){
       const a=i*PI*2/3

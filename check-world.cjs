@@ -24,6 +24,14 @@ async function check(){
   const materials=surfaces(tex)
   const env=await makeWorld(group,materials,async()=>{},false)
   assert(materials.sashes.length>0)
+  for(const [part,height] of [['Drape',7.91],['WindowDrape',2.38]]){
+    const box=new T.Box3()
+    for(const [geometry] of materials.parts.get(part)){
+      geometry.computeBoundingBox()
+      box.union(geometry.boundingBox)
+    }
+    assert(Math.abs(box.max.y-box.min.y-height)<.03,part+' height')
+  }
   const enamel=materials.parts.get('Glyph'+'徐'.codePointAt(0))[0][1].color
   assert(enamel.r>4*Math.max(enamel.g,enamel.b),'enamel must export red')
   let triangles=0,meshes=0
@@ -259,6 +267,31 @@ async function check(){
       assert(!free(13.528,-3.842)&&!free(.327,-2.863)&&!free(6.725,-3.876))
       assert(free(-2.19,3.244)&&free(8.72,2.41),'clinic doors')
     }
+    if(key==='office'){
+      assert(!free(2.159,3.97),'campus model has a case')
+      for(const x of [.934,3.455])for(let z=2.29;z<5.51;z+=.09)assert(free(x,z),'aisle beside scale model')
+      assert.equal(floorAt(key,2.159,1.538),.13)
+    }
+    if(key==='east'){
+      const set=root.getObjectByName('EastDesks')
+      for(const key of ['Bookends','DeskFan','PenCup'])assert(set.getObjectByName(key)?.count>1,key+' desk detail')
+      for(const [name,count] of [['WindowDrape',120],['WallClock',20],['LouvreLight',180]])
+        assert.equal(root.getObjectByName(name)?.count,count,'middle building '+name)
+      const {eastBays}=exportsForTest.exports
+      const down=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0),0,.6)
+      root.updateMatrixWorld(true)
+      for(const [cx,w] of eastBays)for(let level=0;level<4;level++){
+        const left=cx-w/2,y=level*jinheHeight
+        for(const dx of [.97,2.51]){
+          down.ray.origin.set(left+dx,y+.43,1.42+2.127)
+          const hit=down.intersectObject(root,true)[0]
+          const floor=floorAt(key,left+dx,1.42+2.127,level)-room.site[1]
+          assert(Math.abs(floor-y-(dx<2?.158:0))<.001&&Math.abs(hit?.point.y-floor)<.005,'platform at '+[left,level])
+        }
+        for(const x of [left+1.802,left+w-1.045])for(let z=-5.5;z<=(x<cx?-.74:5.59);z+=.11)
+          assert(free(x,z,level),'blocked east class door '+[x,level,z])
+      }
+    }
     if(key==='senior'){
       const down=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0),0,.6)
       root.updateMatrixWorld(true)
@@ -281,7 +314,7 @@ async function check(){
       for(let x=-28;x<28;x+=.1)assert(free(x,-5.19),'north gallery at '+x)
     }
     if(key==='labs'){
-      for(const [name,n] of [['WetBench',11],['ITBench',20],['Fan',16]])
+      for(const [name,n] of [['WetBench',11],['ITBench',20],['LabStool',110],['Fan',16],['LouvreLight',36]])
         assert(root.getObjectsByProperty('name',name).every(part=>part.count===n)&&root.getObjectByName(name),name)
     }
     if(key==='pool'||key==='gym'){
@@ -327,6 +360,22 @@ async function check(){
     if(key==='jinhe'){
       assert.equal(floors.length,4)
       assert(free(0,0,0)&&!free(0,0,1),'atrium floor and void')
+      const markings=root.children.find(o=>o.material?.name==='Badminton')
+      assert(markings,'indoor court surface')
+      root.updateMatrixWorld(true)
+      const floorBounds=new T.Box3().setFromObject(markings)
+      for(let x=-13.61;x<=13.61;x+=.269)for(let z=-6.4;z<=7;z+=.213){
+        assert(free(x,z)&&!free(x,z,3),'badminton court free of furniture')
+        assert(floorBounds.containsPoint(new T.Vector3(x,floorBounds.max.y,z)),'inside court')
+      }
+      assert(Math.abs(floorBounds.max.y)<.014,'court floor height')
+      for(let i=0;i<4;i++){
+        for(const x of [-13.064,-6.136,6.136,13.064])
+          for(let z=10.64;z<12.5;z+=.066)assert(free(x,z,i),'classroom door '+[x,z,i])
+        const ray=new T.Raycaster(new T.Vector3(6.684,i*jinheHeight+1.87,15.72),new T.Vector3(-1,0,0))
+        assert.equal(ray.intersectObject(root)[0]?.object.material,materials.geometryLesson,'red school board '+i)
+      }
+      assert(!free(-8.5,-7.602)&&free(-8.5,-6.4),'exhibition at side')
       assert(!free(21,-1,0)&&!free(21,1,3),'closed top and bottom return flights')
       for(let i=0;i<3;i++)for(const z of [-.105,-.006,0,.028,.109]){
         const level=i+(z<0?1:0)
@@ -377,43 +426,137 @@ async function check(){
   assert.equal(schoolHeight(...rooms.school.views.hall.slice(1,3)),wing.floor)
   group.updateMatrixWorld(true)
   const facadeRay=new T.Raycaster(new T.Vector3(),new T.Vector3(0,0,1))
-  for(const [key,x] of [['senior',-16],['labs',16]])for(const y of [15.24,15.54,16.22]){
-    facadeRay.ray.origin.set(x,y,50)
-    const hits=facadeRay.intersectObject(env.shells[key])
+  for(const x of [-16,0,16]){
+    facadeRay.ray.origin.set(x,16.75,50)
+    const hits=facadeRay.intersectObject(group)
     assert(hits[0]?.object.material.isMeshBasicMaterial&&hits[1]?.object.material===materials.red,
-      'unobstructed lettering and board on '+key+' at '+y)
+      'unobstructed central motto at '+x)
   }
-  const asphalt=[],stands=[]
+  const enamelMaterial=materials.parts.get('Glyph'+ '徐'.codePointAt(0))[0][1]
+  for(const [key,d] of [['senior',-1],['labs',1]])for(let i=-3;i<=3;i++){
+    let visible=false
+    for(let dx=-.87;dx<1&&!visible;dx+=.145)for(let dy=-1;dy<=1&&!visible;dy+=.125){
+      facadeRay.ray.origin.set(39.28*d+i*5.726+dx,17.13+dy,50)
+      visible=facadeRay.intersectObject(env.shells[key])[0]?.object.material===enamelMaterial
+    }
+    assert(visible,'raised roof letter '+key+' '+i)
+  }
+  const stepRay=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0),0,1.1)
+  for(let z=51;z<56.3;z+=.047){
+    stepRay.ray.origin.set(0,1,z)
+    assert(Math.abs(stepRay.intersectObject(group)[0]?.point.y-groundHeight(0,z))<.074,'north staircase '+z)
+    test('north through hall',0,z)
+  }
+  const asphalt=[],stands=[],tiers=[0x99cee4,0xf1c36e,0xf197a6]
   group.traverse(o=>{
     if(!o.isMesh)return
     if(o.material===materials.asphalt)asphalt.push(o)
-    if([0x922039,0x3e82a8].includes(o.material.color?.getHex()))stands.push(o)
+    if([0x337eae,...tiers].includes(o.material.color?.getHex()))stands.push(o)
   })
   const ray=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0))
+  for(const [name,x,z,h] of [['Plum',-36,79.31,3.896],['Orchid',36,79.31,4.83],
+                            ['Chrysanthemum',-36,119.55,2.596],['Bamboo',36,119.55,3.315]]){
+    const parts=materials.parts.get(name),bounds=new T.Box3()
+    for(const [geometry] of parts){
+      geometry.computeBoundingBox()
+      bounds.union(geometry.boundingBox)
+    }
+    assert(Math.abs(bounds.min.y)<.005&&Math.abs(bounds.max.y-h)<.11,'sculpture size '+name)
+    ray.ray.origin.set(x+1.168,2,z+.859)
+    const plinth=ray.intersectObject(group)[0]
+    assert(plinth?.object.material===parts[0][1]&&Math.abs(plinth.point.y-.303)<.005,'plinth '+name)
+    ray.ray.origin.set(x+4.5,2,z)
+    assert(ray.intersectObject(group)[0]?.object.material===materials.lawn,'separate lawn material '+name)
+    assert(env.solids.some(([a,b,c,d])=>a<x&&x<c&&b<z&&z<d),'sculpture collision '+name)
+    for(const d of [-1,1])for(let t=-6;t<=6;t+=.09){
+      test(name+' side path',x+2.19*d,z+t)
+      if(Math.abs(t)<2.2)test(name+' cross path',x+t,z+2.37*d)
+    }
+  }
   const gateMats=new Set(['Gate','Concertina'].flatMap(key=>materials.parts.get(key).map(([,m])=>m)))
   const gate=[]
   group.traverse(mesh=>{if(mesh.isMesh&&gateMats.has(mesh.material))gate.push(mesh)})
-  for(const x of [-3,0,3])for(const z of [200.58,201.46]){
+  for(const x of [-1,0,1])for(const z of [200.58,201.46]){
     ray.ray.origin.set(x,9,z)
     const hits=ray.intersectObjects(gate,false).filter(h=>h.point.y>.1)
     assert(hits.some(o=>o.point.y>6.8)&&hits.every(o=>o.point.y>5),'gate clearance at '+x)
+    test('south gate opening',x,z)
   }
   for(const d of [-1,1]){
-    const x=field.x+d*51.6
+    ray.ray.origin.set(d*1.54,9,200.58)
+    assert(ray.intersectObjects(gate,false).some(h=>h.point.y>1.45&&h.point.y<1.7),'sliding gate motor')
+    for(const [x,z] of [[1.54,200.58],[4.95,200.58],[6.2,198.14]])
+      assert(env.solids.some(([a,b,c,e])=>a<d*x&&d*x<c&&b<z&&z<e),'gate barrier '+d*x)
+  }
+  for(const d of [-1,1]){
+    const x=field.x+d*51.86
+    const centres=d<0?[13.6,20.4,27.2,34,40.8,47.6]:[9.3,17.3,25.3,33.3,41.3,49.3]
+    for(const side of [-1,1])for(const [j,dz] of centres.entries()){
+      const z=field.z+side*dz
+      ray.ray.origin.set(x,10,z)
+      const hit=ray.intersectObjects(stands,false)[0]
+      assert(hit?.point.y>.5&&hit.point.y<4,'tier at '+[x,z])
+      assert.equal(hit.object.material.color.getHex(),tiers[j%3],'painted tier '+[x,z])
+      assert(env.solids.some(([a,b,c,e])=>a<x&&x<c&&b<z&&z<e),'stand collision')
+    }
     ray.ray.origin.set(x,10,field.z)
     const hit=ray.intersectObjects(stands,false)[0]
-    assert.equal(hit?.object.material.color.getHex(),d===-1?0x922039:0x3e82a8,'stadium roof')
-    assert(env.solids.some(([a,b,c,e])=>a<x&&x<c&&b<field.z&&field.z<e),'stand collision')
-    if(d<0)assert(Math.abs(spots.dorm.x-x)>Math.abs(spots.dorm.x-field.x),'podium away from dorm')
+    if(d<0){
+      assert.equal(hit?.object.material.color.getHex(),0x337eae,'west stadium roof')
+      assert(Math.abs(spots.dorm.x-x)>Math.abs(spots.dorm.x-field.x),'podium away from dorm')
+      const face=new T.Raycaster(new T.Vector3(),new T.Vector3(-1,0,0),0,8)
+      for(const side of [-1,1]){
+        face.ray.origin.set(x+6,1.29,field.z+side*5.27)
+        assert.equal(face.intersectObject(group)[0]?.object.material.color.getHex(),0x87b4cf,'stage door')
+      }
+      for(let j=-1;j<=1;j++){
+        let visible=false
+        for(let dy=-.64;dy<=.64&&!visible;dy+=.11){
+          face.ray.origin.set(x+6,7.23+dy,field.z+j*6.97)
+          visible=face.intersectObject(group)[0]?.object.material===enamelMaterial
+        }
+        assert(visible,'stadium roof letter '+j)
+      }
+    }else{
+      assert(!hit,'no canopy over the east stands')
+      ray.ray.origin.set(field.x+51.8,20,field.z)
+      assert(ray.intersectObject(group)[0]?.point.y>12,'east flagpole')
+      assert(env.solids.some(([a,b,c,e])=>a<x&&x<c&&b<field.z&&field.z<e),'flag base collision')
+      for(const side of [-1,1])for(let i=-4;i<=4;i+=.12)
+        for(const dz of [3.95,4.4,4.87])test('beside the flag base',x+i,field.z+side*dz)
+    }
   }
-  for(const [x,z0,z1] of [[75.545,-60.74,189],[89.073,-261.11,-60.74]]){
-    for(let z=z0;z<z1;z+=.25)for(const dx of [-3,0,3]){
+  for(const [x,z0,z1] of [[75.545,-60.74,189],[89.073,-261.11,-60.74],[-78,-85,189],[0,-270,-56]]){
+    const radius=x===0?4.72:3
+    for(let z=z0;z<z1;z+=.25)for(const dx of [-radius,0,radius]){
       test('road',x+dx,z)
       ray.ray.origin.set(x+dx,1,z)
       assert(ray.intersectObjects(asphalt,false).length,'missing asphalt at '+x+', '+z)
     }
     for(const [lx,,lz] of env.lamps)assert(Math.abs(lx-x)>3.91||lz<z0||lz>z1,'lamp in road '+lx+', '+lz)
+    for(const [u,v,r] of env.hedges)assert(v<z0||v>z1||Math.abs(u-x)>radius+r*.5,'hedge in road '+u+', '+v)
   }
+  for(let x=-80;x<79;x+=.25)for(const dz of [-1.81,0,1.81]){
+    const z=48.97-2.49*T.MathUtils.smoothstep(Math.abs(x),50,60)+dz
+    test('north arcade bend',x,z)
+    ray.ray.origin.set(x,.73,z)
+    assert(ray.intersectObjects(asphalt,false).length,'north road surface '+x)
+  }
+  for(const [cx,cz,w] of [[-78,-82,5.85],[-78,-29,6.4],[-78,13,6.4],[0,-160,10],[89.073,-67.55,5.96]])
+    for(let x=cx-w;x<=cx+w;x+=.206)for(const dz of [-.758,0,.758])test('crosswalk',x,cz+dz)
+  // The west sidewalk turns along the arcade wall. The garden paving begins at |x| = 20.
+  for(let x=-90;x<=-69.65;x+=.18)for(const dz of [-1,0,1])test('Jinhe crosswalk',x,97.41+dz)
+  for(let z=81;z<=117;z+=.18)for(const x of [-70.55,-69.65])test('west sidewalk',x,z)
+  for(const dir of [-1,1])for(let r=12;r<70;r+=.275){
+    const z=174-2.85*Math.cos((Math.max(r,20)-20)*.282)
+    for(const dz of [-.85,0,.85])test('front garden path',dir*r,z+dz)
+  }
+  for(const [x,rows] of [[-148.45,[129,147,165]],[-106.04,[114.7,132.7]]])
+    for(const z of rows)for(const d of [-1,1]){
+      test('Jinhe court',x+d*13.9,z)
+      const u=x+d*15.39
+      assert(env.solids.some(([a,b,c,e])=>a<u&&u<c&&b<z&&z<e),'Jinhe hoop')
+    }
   // Include the two metres of pavement at each end of the painted crossing.
   for(const [x,z,size] of env.hedges){
     if(Math.abs(z+52.7)<1.3+size)assert(Math.abs(x-75.545)>7.713/2+2+size,'hedge in art crossing at '+x+', '+z)

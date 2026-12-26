@@ -4,7 +4,8 @@ import {lamp,bench} from './details.js'
 import {spots} from './campus.js'
 
 const {PI,sin,cos}=Math
-const crossings=[[75.545,-52.7],[89.073,-68.8],[75.545,spots.arts.z],[75.545,25.1]]
+const crossings=[[-78,-82],[-78,spots.gym.z],[-78,spots.pool.z],[-78,97.41],[0,-160],
+  [75.545,-52.7],[89.073,-67.55],[75.545,spots.arts.z],[75.545,spots.books.z]]
 function road(b,x,z,w,d,curbs=true){
   const {box,m}=b
   box(x,-.043,z,w,.111,d,m.asphalt).castShadow=false
@@ -23,6 +24,17 @@ function road(b,x,z,w,d,curbs=true){
       box(x+w/2*side,.033,(start+end)/2,.248,.083,end-start,m.facade)
     }
   }
+}
+
+function pavedStrip(b,from,to,y,width,material,centre){
+  const g=new T.PlaneGeometry(to-from,width,Math.ceil(to-from),1)
+  const {position:p,uv}=g.attributes
+  for(let i=0;i<p.count;i++){
+    const x=p.getX(i)+(from+to)/2
+    p.setY(i,p.getY(i)-centre(x))
+    uv.setXY(i,x/material.userData.tile,p.getY(i)/material.userData.tile)
+  }
+  b.put(g,material,(from+to)/2,y,0,[-PI/2,0,0],false)
 }
 function hedge(b,env,x,z,n,step,dir,scale=1){
   const rand=seeded((x+.371*z)*632.2)
@@ -122,6 +134,7 @@ function flowerbed(b,x,z,w,d,phase,hedgeDepth=0){
 
 function parterres(b,env){
   const {m,box,group,cylinder,sign,shade}=b
+  const path=x=>174-2.85*cos((Math.abs(x)-20)*.282)
   for(const d of [-1,1]){
     // Parallel spurs with curved paths to either side of the sculpture.
     const right=d>0
@@ -141,23 +154,20 @@ function parterres(b,env){
         box((a+c)/2,.177,174+side*11.427,c-a,.337,.287,m.sandstone)
       }
     }
-    hedge(b,env,d*20.621,164,10,2.053,true,1.992)
-    flowerbed(b,d*17.317,176.338,3.26,12.35,d>0?1:0)
+    hedge(b,env,d*20.621,164,3,2.053,true,1.863)
+    hedge(b,env,d*20.621,174.265,5,2.053,true,1.863)
+    flowerbed(b,d*17.317,177.752,3.26,9.5,d>0?1:0)
     flowerbed(b,d*18.44,166.626,2.23,5.216,d>0?2:4)
-    for(let i=0;i<42;i++){
-      const x=(21.031+i*(right?2.763:1.143))*d
-      if(right&&Math.abs(x-75.545)<5.6)continue
-      const z=174.447+2.902*sin(i*.333)
-      const path=box(x,.098,z,right?3.135:1.737,.064,2.42,m.stone)
-      path.rotation.y=-.283*cos(i*.333)*d
-    }
+    for(const [a,c] of right?[[20,71.67],[79.42,138]]:[[-70,-20]])
+      pavedStrip(b,a,c,.084,2.762,m.stone,path)
     for(let i=0;i<(right?4:2);i++){
       const x=right&&i===2?67.2:(26+i*23.8)*d
-      bench(b,x,171.35,0,.073)
-      env.block(x,171.35,2.137,.612)
-      lamp(b,env,x+1.697*d,179.276)
+      const z=path(x)-2.94
+      bench(b,x,z,0,.073)
+      env.block(x,z,2.137,.612)
+      lamp(b,env,x+1.697*d,path(x+1.697*d)+2.48)
     }
-    group(d*25.74,0,161.44,0,()=>{
+    group(d*14.62,0,177.752,-d*PI/2,()=>{
       for(const s of [-1,1])cylinder(4.121*s,1.535,0,.094,3.07,m.steel)
       box(0,1.875,0,8.416,2.331,.172,m.metalPanel)
       box(0,3.147,0,8.91,.169,1.148,m.steel)
@@ -168,7 +178,9 @@ function parterres(b,env){
         for(let j=0;j<6;j++)box(i*1.57,2.167-j*.154,.159,1.116,.037,.019,j?0x7b8489:0xa83d31)
       }
     })
-    env.block(d*25.74,161.44,8.47,.315)
+    env.block(d*14.62,177.752,.315,8.47)
+    env.block(d*17.317,177.752,3.26,9.5)
+    env.block(d*18.44,166.626,2.23,5.216)
     for(let k=0;k<3;k++)env.tree(d*(31.36+5.474*k),196.862,6.985+2.48*k)
     for(let k=0;k<7;k++)env.tree(d*(45.6+5.566*k),197.48,11.473+1.429*(k%3),true)
     for(let i=0;i<7;i++){
@@ -188,23 +200,34 @@ export function streets(b,env){
   const {m,box}=b
   // End at the cross streets' edges so neither the kerbs nor a second surface span the junction.
   const north=-60.74-9.517/2,south=-60.74+9.517/2
+  const crossZ=48.97,endZ=46.48,depth=4.815
   function section(x,w,a,c){road(b,x,(a+c)/2,w,c-a)}
   section(-78,8.36,-86,north)
-  section(-78,8.36,south,48.97-4.815/2)
-  section(-78,8.36,48.97+4.815/2,186.29)
-  section(75.545,7.713,south,48.97-4.815/2)
-  section(75.545,7.713,48.97+4.815/2,186.29)
-  section(89.073,7.56,-261.11+6.23/2,north)
-  road(b,151.5,-33.923,8.188,458)
-  road(b,0,-163,10.963,234)
+  for(const [x,w] of [[-78,8.36],[75.545,7.713]]){
+    section(x,w,south,endZ-depth/2)
+    section(x,w,endZ+depth/2,186.29)
+  }
+  const top=-261.11+6.23/2
+  section(89.073,7.56,top,north)
+  section(151.5,8.188,top,north)
+  section(151.5,8.188,south,195.077)
+  section(0,10.963,-280,-261.11-6.23/2)
+  section(0,10.963,top,north)
+  section(0,10.963,south,-46.26)
   road(b,0,-60.74,354,9.517,false)
-  road(b,-1.39,48.97,161.58,4.815,false)
-  road(b,78,-261.11,157.884,6.23,false)
+  // Bend away from both arcade towers, keeping the centre aligned to the steps.
+  pavedStrip(b,-82.18,79.4,.0125,depth,m.asphalt,x=>crossZ-(crossZ-endZ)*T.MathUtils.smoothstep(Math.abs(x),50,60))
+  for(let j=-2;j<=2;j++)box(0,.018,crossZ+j*.884,4.17,.009,.486,0xe9e7d9).castShadow=false
+  road(b,75.702,-261.11,162.366,6.23,false)
   road(b,-214,-33.44,20.437,497.286,false)
   road(b,244,-36.16,17.612,489.146,false)
-  for(let i=-5;i<7;i++)box(4+i*10,.021,-60.749,4.433,.012,.116,0xe6ded1)
+  for(let i=-17;i<=17;i++){
+    if([0,-78,75.545,89.073,151.5].some(x=>Math.abs(i*10-x)<7.8))continue
+    box(i*10,.021,-60.74,4.433,.012,.116,0xe6ded1).castShadow=false
+  }
   for(const [x,z] of crossings){
-    for(let j=-4;j<=4;j++)box(x+j*.8,.018,z,.42,.009,2.6,0xe9e7d9).castShadow=false
+    const n=x===0?6:4
+    for(let j=-n;j<=n;j++)box(x+j*.8,.018,z,.42,.009,2.6,0xe9e7d9).castShadow=false
   }
   for(const z of [-260,-217,-172,-123,-82]){
     lamp(b,env,6.72,z)
@@ -218,24 +241,29 @@ export function streets(b,env){
   parterres(b,env)
   avenue(b,env,-181,-264,65,7.048,true,11.1)
   avenue(b,env,-172,-79,12,7.04,false,10.2,false)
-  avenue(b,env,-65.786,-254,25,6.991,true,12.816)
-  avenue(b,env,-4.421,-241,23,7.156,true,10.441)
-  avenue(b,env,9.172,-251,27,6.938,true,11.676,false)
+  for(const z of [-254,-112])avenue(b,env,-65.786,z,4,6.991,true,11.13)
+  avenue(b,env,-6.15,-241,11,7.156,true,10.441)
+  avenue(b,env,-6.15,-155,11,7.156,true,10.441)
+  avenue(b,env,9.172,-251,13,6.938,true,11.676,false)
+  avenue(b,env,9.172,-153.868,13,6.938,true,11.676,false)
   avenue(b,env,-168,-270,24,6.563,false,10.873)
   avenue(b,env,13,-269,27,6.894,false,12.367)
   avenue(b,env,-86.916,-45,2,8.881,true,10.486)
-  avenue(b,env,-86.916,-18.357,22,8.881,true,10.486)
+  avenue(b,env,-86.916,-18.357,13,8.881,true,10.486)
+  avenue(b,env,-86.916,105.977,8,8.881,true,10.486)
   avenue(b,env,-71.328,61,14,7.987,true,10.428)
   env.tree(80.481,-55.05,9.619)
   // Leave the portico, the west approach and the view of the sign clear.
   env.tree(80.481,-49.36,8.98,true)
   avenue(b,env,80.481,-17.058,2,8.788,true,9.619)
   avenue(b,env,80.481,.518,16,8.788,true,9.619,false)
-  avenue(b,env,144.597,-140.714,32,10.113,true,12.41)
+  avenue(b,env,144.597,-140.714,8,10.113,true,12.41)
+  avenue(b,env,144.597,-49.697,23,10.113,true,12.41)
   avenue(b,env,132.466,-48.849,22,9.17,true,9.109,false)
   avenue(b,env,206.319,-247,58,7.461,true,12.813)
   for(const [x,z,w,d] of [[175,3,71.68,91.24],[170,174,59,41],[195,-161,19,175],
-    [-66,-168,4.22,186],[-87,103,4.72,166],[10,-161,4.05,171],[138,64,11,169]]){
+    [-66,-217.85,4.22,80.3],[-66,-168,4.22,12.6],[-66,-121.9,4.22,72.8],
+    [-87,103,4.72,166],[10,-205,4.05,86],[10,-117,4.05,82],[138,64,11,169]]){
     box(x,.003,z,w,.1,d,m.lawn).castShadow=false
   }
   for(const x of [155.947,165.71,179.337,188.191,199.273])avenue(b,env,x,-36.77,10,8.588,true,11.434,false)
@@ -246,13 +274,14 @@ export function streets(b,env){
         if(Math.hypot(x,z)>47.8)env.tree(x,z,8.887+i*.791)
       }
     }
-    flowerbed(b,d*60,50,9.66,2.827,3)
+    flowerbed(b,d*59.05,52.033,8.36,2.827,3)
+    env.block(d*59.05,52.033,8.36,2.827)
     // Keep the hedge and flowers inside one raised bed, south of the crossing.
     flowerbed(b,d*60,-49.25,9.66,3.9,3,1.8)
     hedge(b,env,d*60-3.8,-50.3,9,.95,false,.99)
     env.block(d*60,-49.25,9.66,3.9)
-    hedge(b,env,d*11,-84,20,1.76,false,1.61)
   }
+  hedge(b,env,11,-84,20,1.76,false,1.61)
   flowerbed(b,92.53,105.709,11,2.716,0)
   flowerbed(b,116.68,102.736,9,2.533,2)
   for(let j=0;j<4;j++){

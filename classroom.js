@@ -1,11 +1,11 @@
 import * as T from 'three'
 import {wing,rooms,upperWest,westBays} from './campus.js'
-import {schoolFlights,chalkboard} from './classes.js'
+import {schoolFlights,chalkboard,galleryFinish,classPlate} from './classes.js'
 import land from './land.json'
 import {drawn,seeded} from './model.js'
 
 const {PI,sin,cos}=Math
-const skirt=0x72a399, trim=0x426461, enamel=0x48657b
+const skirt=0xe5ddc9, trim=0x40575b, enamel=0xd4d5d0
 
 export function teachingInterior(b,block,board,upperBlock,upperBoard){
   const {box,group,m,sign,rod,cylinder,ball}=b
@@ -83,12 +83,10 @@ export function teachingInterior(b,block,board,upperBlock,upperBoard){
       box(-4.498,.957,origin,.497,.067,10.33,m.tile)
       box(-4.416,.075,origin,.081,.15,10.33,m.granite)
       rod([-4.272,3.154,origin-5.096],[-4.272,3.154,origin+5.096],.028,m.steel)
-      for(let j=0;j<4;j++)windowBay(b,origin+(j-1.5)*2.534,j)
+      for(let j=0;j<4;j++)windowBay(b,origin+(j-1.5)*2.534)
       for(const x of [-2.82,0,2.82])for(const k of [-1,0,1]){
         const z=origin+k*3.07
-        for(const d of [-1,1])cylinder(x+d*.476,3.404,z,.008,.22,m.steel)
-        box(x,3.278,z,1.283,.093,.248,0xbec6c5)
-        for(const d of [-1,1])rod([x-.589,3.21,z+.064*d],[x+.589,3.21,z+.064*d],.023,m.light)
+        b.part('LouvreLight',x,3.135,z)
       }
       for(const k of [-1,1]){
         const z=origin+1.65*k
@@ -137,14 +135,18 @@ export function teachingInterior(b,block,board,upperBlock,upperBoard){
   }
 }
 
-export function windowBay(b,z,i,color){
+export function windowBay(b,z,color){
   const {box,m,put}=b
   box(-4.599,1.927,z-1.215,.24,2.001,.159,m.facade)
   box(-4.599,1.927,z+1.215,.24,2.001,.154,m.facade)
-  for(const j of [-1,0,1])box(-4.499,1.916,z+j*1.14,.085,1.947,.062,m.trim)
-  for(const y of [1.017,2.474,2.887])box(-4.499,y,z,.085,.069,2.333,m.trim)
+  for(const j of [-1,0,1])box(-4.499,1.916,z+j*1.14,.085,1.947,.062,trim)
+  for(const y of [1.017,2.474,2.887])box(-4.499,y,z,.085,.069,2.333,trim)
   for(let j=-5;j<=5;j++)box(-4.661,1.824,z+j*.205,.017,1.608,.019,m.steel)
   for(const d of [-1,1]){
+    if(!color){
+      b.part('WindowDrape',-4.27,.764,z+d*.948,PI/2)
+      continue
+    }
     const cloth=new T.PlaneGeometry(.53,2.383,24,9),v=cloth.attributes.position
     for(let p=0;p<v.count;p++){
       const u=v.getX(p)/.53+.5, y=v.getY(p)
@@ -152,7 +154,7 @@ export function windowBay(b,z,i,color){
       v.setXYZ(p,.068*cos(u*9*PI)+.146*pull,y+.023*cos(u*PI*9),d*(.65+u*.52+pull*.26*(1-u)))
     }
     cloth.computeVertexNormals()
-    const fabric=b.mat(color??(i===2?0x264d82:0x365886))
+    const fabric=b.mat(color)
     fabric.side=T.DoubleSide
     put(cloth,fabric,-4.247,1.931,z)
     box(-4.08,1.638,z+d*1.047,.19,.077,.306,0x334368)
@@ -165,7 +167,7 @@ function hallWall(b,block,z,title){
   const {box,m,group,sign,rod}=b
   for(const [u,l] of [[-4.773,.794],[0,6.017],[4.773,.794]]){
     box(4.546,1.744,z+u,.172,3.494,l,m.plaster)
-    box(4.54,.491,z+u,.218,.982,l,skirt)
+    box(4.54,.491,z+u,.218,.982,l,m.facade)
     box(4.54,.071,z+u,.24,.142,l,m.granite)
     block(4.54,z+u,.206,l)
   }
@@ -187,6 +189,10 @@ function hallWall(b,block,z,title){
     block(4.742,gate+1.307*d,.088,1.248)
   }
   const name=title||(z===0?'高一（6）班':z>0?'美术教室':z< -15?'物理教室':'地理教室')
+  if(title){
+    group(4.873,0,z+2.712,-PI/2,()=>classPlate(b,title.slice(0,4)))
+    return
+  }
   box(5.085,2.667,z+2.712,1.117,.324,.086,0x174779)
   for(const d of [-1,1])sign(name,5.085,2.667,z+2.712+d*.048,1.036,.255,'#ffffff','#1e506f').rotation.y=d>0?0:PI
 }
@@ -248,12 +254,12 @@ function gallery(b,block,level){
   box(6.306,3.543,-3.69,3.868,.11,59.334,m.facade)
   box(8.105,.358,-3.69,.248,.716,59.34,m.facade)
   box(8.105,.741,-3.69,.33,.075,59.34,m.granite)
-  for(let j=0;j<3;j++)rod([8.112,.857+j*.153,-33.3],[8.112,.857+j*.153,25.93],.029,m.steel)
+  group(6.31,0,-3.69,-PI/2,()=>galleryFinish(b,59.28,3.34,m.light))
+  rod([8.112,1.129,-33.3],[8.112,1.129,25.93],.056,0x426859)
   for(let i=-8;i<=6;i++){
     const z=i*3.956-1.21
     box(8.056,1.7,z,.386,3.412,.431,m.facade)
-    box(6.31,3.311,z,3.589,.212,.362,m.plaster)
-    box(6.31,3.165,z,1.183,.081,.238,m.light)
+    box(6.31,3.387,z,3.589,.184,.362,m.plaster)
     for(let j=1;j<=3;j++)box(8.109,.966,z+j*.976,.051,.437,.045,m.steel)
   }
   const row=upperWest[level]
@@ -333,6 +339,9 @@ function physics(b,block,swings){
     for(let j=0;j<3;j++){
       const X=d*2.112,z=-21.54+j*1.985
       table(X,z,2.421,.802)
+      b.part('PenCup',X-.935,.897,z-.213)
+      box(X-.596,.91,z+.095,.31,.027,.181,m.trim)
+      for(let k=0;k<6;k++)box(X-.596,.924,z+.039+.021*k,.274,.002,.004,trim)
       box(X,1.029,z-.226,.692,.269,.271,0xb7c6cd,.018)
       box(X-.106,1.034,z-.087,.361,.152,.016,0x193033)
       for(const s of [-1,1]){
@@ -434,6 +443,8 @@ function studio(b,block){
       plane(0,1.236,.029,.672,.84,sketches[2*j+(d>0?1:0)]).rotation.x=-.214
       box(0,1.662,-.053,.126,.057,.038,m.steel)
       box(0,.704,.141,.905,.046,.153,m.wood)
+      b.part('PenCup',.324,.728,.158).scale.setScalar(.837)
+      for(let k=0;k<3;k++)rod([.122,.741+k*.008,.155],[.293,.741+k*.008,.169],.005,m.desk)
       for(let k=0;k<4;k++)box(-.319+.09*k,.737,.182,.075,.027,.046,[0x872817,0x194964,0xf3d05b,m.trim][k])
       box(0,.416,.838,.388,.05,.388,m.desk,.014)
       for(const a of [-1,1])for(const t of [-1,1])box(a*.154,.196,.838+t*.154,.038,.392,.038,m.wood)
@@ -525,6 +536,10 @@ function geography(b,block){
       const z=-12.312+i*.824
       box(x-side*.581,.419,z,.037,.676,.758,m.desk)
       box(x-side*.628,.607,z,.064,.033,.186,m.steel)
+      group(x-side*.61,.681,z,-side*PI/2,()=>{
+        box(0,0,0,.548,.152,.028,0x344e50)
+        sign(['经纬网','地轴倾角','昼夜变化','山脊','山谷','鞍部'][i],0,0,.016,.492,.111,'#fff4c9')
+      })
       if(i<3)globe(x,.862,z,.167+(i%3)*.052)
       else{
         box(x,.967,z,.842,.222,.72,0xe9bd52)

@@ -1,11 +1,50 @@
 import * as T from 'three'
-import {eastClasses,eastBays,seniorBays,rostrum,jinheHeight,rooms} from './campus.js'
+import {eastClasses,eastBays,eastDoorInsets,seniorBays,rostrum,jinheHeight,rooms} from './campus.js'
 import {drawn,seeded,workshop} from './model.js'
 import {flagMap} from './plaza.js'
 import {planter} from './details.js'
 
-const {PI}=Math,paint=0x93bdb5,trim=0x497576,green=0x214a40
-const covers=[0x326886,0x995247,0xb29761,0x469384,0x8791ab,0x344769]
+const {PI}=Math,paint=0xe5dcc6,trim=0x40545b,green=0x214a40
+const covers=[0x527689,0xb68172,0xc6ae82,0x72a6a1,0x94a2b3,0x4b6081]
+
+// Local +X follows the gallery. The classroom doors are on the +Z side.
+export function galleryFinish(b,length,width,lamp){
+  const {m,box,rod,cylinder}=b
+  m.galleryFloor??=new T.MeshStandardMaterial({roughness:.73,map:drawn(512,512,(c,w,h)=>{
+    const random=seeded(2421)
+    c.fillStyle='#c2b6a6';c.fillRect(0,0,w,h)
+    c.fillStyle='#8da798';c.strokeStyle='#696f66';c.lineWidth=2
+    c.beginPath();c.moveTo(0,256);c.lineTo(256,58);c.lineTo(512,256);c.lineTo(256,454);c.closePath();c.fill();c.stroke()
+    for(let i=0;i<37000;i++){
+      c.fillStyle=i%2?'#fff6e852':'#33281d35'
+      c.fillRect(random()*w,random()*h,2,2)
+    }
+  })})
+  const n=Math.round(length/3.88),step=length/n
+  const floor=b.plane(0,.008,0,length,width,m.galleryFloor,[-PI/2,0,0])
+  m.galleryFloor.map.wrapS=T.RepeatWrapping
+  for(let i=0;i<4;i++)floor.geometry.attributes.uv.setX(i,i%2*n*2)
+  const rack=width/2-.453
+  for(let i=-1;i<=1;i++)rod([-length/2,3.117,rack+i*.134],[length/2,3.117,rack+i*.134],.054,0xdedbd0,.054,10)
+  for(let i=0;i<n;i++){
+    const x=(i+.5)*step-length/2
+    box(x,3.04,rack,.067,.055,.47,m.steel)
+    for(const d of [-1,1])box(x,3.243,rack+d*.212,.047,.386,.041,m.steel)
+    cylinder(x,3.394,0,.189,.121,trim)
+    cylinder(x,3.306,0,.158,.081,lamp,.164)
+  }
+}
+
+export function classPlate(b,number){
+  const {box,group,m,sign}=b
+  box(0,2.129,0,.065,.995,.285,0x122840)
+  for(const d of [-1,1]){
+    box(0,2.127+d*.396,.174,.049,.033,.167,m.steel)
+    group(d*.036,2.129,0,d*PI/2,()=>{
+      for(const [i,ch] of [...number+'班'].entries())sign(ch,0,.369-.184*i,0,.181,.191,'#fffcf0')
+    })
+  }
+}
 
 // The north and middle blocks share the door and window module.
 export function schoolFitout(b,block,glass,skirt=paint){
@@ -26,33 +65,75 @@ export function schoolFitout(b,block,glass,skirt=paint){
     box(x,2.989,7.763,7.511,.949,.14,m.plaster)
     sign('安全出口',x,2.79,7.669,1.044,.253,'#ffffff','#1b7851','Microsoft YaHei',true).rotation.y=PI
   }
-  function doors(cx,width,title,sideLights=false){
-    const end=.964,offset=width/2-end-.838
-    const span=width-2*(end+1.676)
+  function doors(cx,width,title,sideLights=false,insets=[1.802,1.802]){
+    const [front,rear]=insets.map(n=>n-.838),mid=cx+(front-rear)/2
+    const span=width-front-rear-2*1.676
     if(sideLights){
-      box(cx,.553,-3.73,span,1.106,.154,skirt)
-      box(cx,3.188,-3.73,span,.524,.154,m.plaster)
-      box(cx,1.112,-3.73,span,.047,.264,m.trim)
-      box(cx,2.022,-3.73,span,1.812,.028,glass)
-      for(let i=-3;i<=3;i++)box(cx+i*span/6,2.012,-3.73,.058,1.829,.088,m.trim)
-      box(cx,2.491,-3.73,span,.052,.087,m.trim)
-      block(cx,-3.73,span,.234)
-    }else partition(cx,-3.73,span,.154)
+      box(mid,.553,-3.73,span,1.106,.154,skirt)
+      box(mid,3.188,-3.73,span,.524,.154,m.plaster)
+      box(mid,1.112,-3.73,span,.047,.264,m.trim)
+      box(mid,2.022,-3.73,span,1.812,.028,glass)
+      for(let i=-3;i<=3;i++)box(mid+i*span/6,2.012,-3.73,.058,1.829,.088,trim)
+      box(mid,2.491,-3.73,span,.052,.087,trim)
+      block(mid,-3.73,span,.234)
+    }else partition(mid,-3.73,span,.154)
     for(const d of [-1,1]){
+      const end=d<0?front:rear
       partition(cx+d*(width-end)/2,-3.73,end,.154)
-      const x=cx+d*offset
-      box(x,2.975,-3.73,1.676,.95,.158,m.plaster)
+      const x=cx+d*(width/2-end-.838)
+      box(x,3.181,-3.73,1.676,.538,.158,m.plaster)
+      box(x,2.715,-3.73,1.674,.417,.053,m.window)
       for(const a of [-1,1])box(x+a*.791,1.246,-3.73,.084,2.506,.207,trim)
       box(x,2.474,-3.73,1.676,.092,.218,trim)
-      box(x,2.791,-3.852,1.401,.311,.11,trim)
-      sign(title,x,2.791,-3.915,1.293,.226,'#fffbe9').rotation.y=PI
-      box(x+d*.699,1.202,-3.027,.076,2.404,1.408,trim)
+      box(x,2.92,-3.73,1.676,.054,.213,trim)
+      if(/^24\d\d/.test(title)){
+        if(d===-1)b.group(x-1.081,0,-4.043,0,()=>classPlate(b,title.slice(0,4)))
+      }else{
+        box(x,2.791,-3.852,1.401,.311,.11,trim)
+        sign(title,x,2.791,-3.915,1.293,.226,'#fffbe9').rotation.y=PI
+      }
+      box(x+d*.699,1.202,-3.027,.076,2.404,1.408,m.trim)
       box(x+d*.655,1.68,-3.027,.027,.684,.908,0xadc8ce)
       box(x+d*.61,1.023,-2.601,.114,.028,.183,m.steel)
       block(x+d*.699,-3.027,.091,1.407)
     }
   }
   return {partition,entrance,doors}
+}
+
+// A local lesson slide, including the desktop behind the presentation window.
+export function lessonScreen(b,x,y,z,w,geometry=false){
+  const {m,box,plane}=b
+  const map=m[geometry?'geometryLesson':'lesson']??=new T.MeshBasicMaterial({toneMapped:false,map:drawn(960,540,(c,W,H)=>{
+    const blue=c.createLinearGradient(0,0,W,H)
+    blue.addColorStop(0,'#064aaf');blue.addColorStop(.53,'#1686dc');blue.addColorStop(1,'#103b99')
+    c.fillStyle=blue;c.fillRect(0,0,W,H)
+    const icons=['#9de6f5','#f6cb69','#93d49b','#f5f8ed']
+    for(let i=0;i<17;i++){
+      const x=18+Math.floor(i/9)*52,y=13+i%9*56
+      c.fillStyle=icons[i%4];c.fillRect(x,y,24,23)
+      c.fillStyle='#fafbfd';c.fillRect(x-3,y+27,31,3)
+    }
+    c.fillStyle='#102960';c.fillRect(0,516,W,24)
+    for(let i=0;i<9;i++){c.fillStyle=icons[i%4];c.fillRect(13+i*32,520,16,16)}
+    if(geometry){
+      c.fillStyle='#ffffff';c.font='bold 52px Microsoft YaHei, sans-serif';c.fillText('数学课堂',376,279)
+      c.font='25px Microsoft YaHei, sans-serif';c.fillText('直角三角形的应用',383,333)
+      return
+    }
+    c.fillStyle='#f6f8fa';c.fillRect(196,82,616,356)
+    c.fillStyle='#18376f';c.fillRect(196,82,616,25)
+    c.fillStyle='#d7b065';c.fillRect(263,226,466,4)
+    c.fillStyle='#182f59';c.font='bold 46px Microsoft YaHei, sans-serif';c.fillText('三角函数复习',262,195)
+    c.font='29px Georgia';c.fillText('y = sin x',268,306)
+    c.strokeStyle='#37547e';c.lineWidth=3;c.beginPath()
+    c.moveTo(429,322);c.lineTo(761,322);c.moveTo(479,248);c.lineTo(479,401);c.stroke()
+    c.strokeStyle='#c04734';c.lineWidth=5;c.beginPath()
+    for(let u=-37;u<261;u++)c.lineTo(479+u,322-56*Math.sin(u*PI/120))
+    c.stroke()
+  })})
+  box(x,y,z,w+.084,w*9/16+.083,.064,m.black)
+  plane(x,y,z+.035,w,w*9/16,map)
 }
 
 export function chalkboard(kind){
@@ -179,7 +260,7 @@ export function lessons(b,block,key,{windows,desk,book,lamp,glass},seated){
   const print=schoolBooks(seats),detail=seeded(143)
   for(let level=0;level<(east?4:1);level++)group(0,level*jinheHeight,0,0,()=>{
     const stop=level?()=>{}:block
-    const {partition,entrance,doors}=schoolFitout(b,stop,glass,east?paint:0xede0bf)
+    const {partition,entrance,doors}=schoolFitout(b,stop,glass,east?m.facade:0xede0bf)
     function slab(x0,x1,z0,z1){
       box((x0+x1)/2,-.135,(z0+z1)/2,x1-x0,.27,z1-z0,floor)
     }
@@ -201,16 +282,18 @@ export function lessons(b,block,key,{windows,desk,book,lamp,glass},seated){
       partition(d*29.67,0,.18,13.47)
       partition(portal+d*(east?4:3.81),2.016,.16,11.568)
     }
-    for(let j=-7;j<=7;j++)light(j*3.85,-5.178,0)
+    group(0,0,-5.178,0,()=>galleryFinish(b,59.11,2.689,lamp))
     for(const z of [-2.84,3.02,5.97])light(portal,z,0)
     if(east){
       box(0,.439,-6.639,59.32,.878,.205,m.facade)
       box(0,.897,-6.639,59.33,.071,.283,m.tile)
-      for(const y of [1.054,1.212])rod([-29.63,y,-6.594],[29.63,y,-6.594],.027,m.steel)
+      rod([-29.63,1.152,-6.594],[29.63,1.152,-6.594],.057,0x426859)
       for(let i=-15;i<=15;i++){
         const x=i*1.91
-        if(i%2===0)box(x,1.724,-6.563,.357,3.45,.375,m.facade)
-        else rod([x,.924,-6.594],[x,1.213,-6.594],.023,m.steel)
+        if(i%2===0){
+          box(x,1.724,-6.563,.437,3.45,.461,m.facade)
+          box(x,3.34,-5.2,.455,.227,2.637,m.facade)
+        }else rod([x,.924,-6.594],[x,1.15,-6.594],.033,m.steel)
       }
       for(const d of [-1,1])partition((start-8.17)/2,d*1.863,-8.17-start,.13)
       partition(-8.173,0,.164,3.82)
@@ -218,7 +301,7 @@ export function lessons(b,block,key,{windows,desk,book,lamp,glass},seated){
       const row=eastClasses[level]
       box(-10.81,1.769,1.955,4.498,1.417,.071,m.steel)
       box(-10.81,1.769,1.987,4.37,1.301,.05,trim)
-      sign('中楼东翼　'+(level+1)+'F',-10.81,2.025,2.018,3.17,.431,'#f6ecc3')
+      sign('竹苑　中楼东翼　'+(level+1)+'F',-10.81,2.025,2.018,3.17,.431,'#f6ecc3')
       sign('← '+row[0]+'　　 '+row.slice(1).join('　')+' →',-10.81,1.494,2.019,4.073,.279)
       sign('← 楼梯 · 北廊',-12.39,2.856,1.977,1.857,.345,'#ffffff','#286163')
       planter(b,-8.859,2.566,false,.009,1.139)
@@ -257,19 +340,16 @@ export function lessons(b,block,key,{windows,desk,book,lamp,glass},seated){
       const title=east?eastClasses[level][j]+' 班':label
       if(j&&Math.abs(left-portal)>4.05)partition(left,1.42,.152,10.338)
       const seniorRoom=!east&&j<2
-      doors(cx,width,title,seniorRoom)
-      windows(cx,6.644,PI,width,3)
+      // Align the rear door with the clear aisle behind the last row of chairs.
+      doors(cx,width,title,seniorRoom||east,east?eastDoorInsets:undefined)
+      windows(cx,6.644,PI,width,3,.896,2.939,trim)
       for(const dx of [-1,0,1]){
         const x=cx+dx*width/3
         for(const z of [-1.42,1.42,4.336]){
-          if(seniorRoom)part('LouvreLight',x,3.097,z)
+          if(seniorRoom||east)part('LouvreLight',x,3.097,z)
           else light(x,z,PI/2)
         }
-        for(const d of [-1,1]){
-          const u=x+d*width*.124
-          box(u,1.961,6.349,.294,2.273,.112,seniorRoom?0x163b83:j%2?m.denim:0x819a99)
-          for(let i=-1;i<=1;i++)box(u+i*.094,1.961,6.276,.043,2.28,.079,seniorRoom?0x12295f:j%2?m.canvas:0x637f7e)
-        }
+        for(const d of [-1,1])part('WindowDrape',x+d*width*.125,.733,6.338)
         rod([x-width*.158,3.116,6.338],[x+width*.158,3.116,6.338],.022,m.steel)
         box(x,.435,6.338,width*.192,.581,.175,m.trim)
         for(let i=-6;i<=6;i++)box(x+i*width*.014,.441,6.239,.026,.535,.035,0x9ea8a7)
@@ -278,25 +358,32 @@ export function lessons(b,block,key,{windows,desk,book,lamp,glass},seated){
       if(!seniorRoom)for(const d of [-1,1])for(const s of [-1,1])part('Fan',cx+width*.174*d,2.983,1.42+s*1.48)
       group(left,0,1.42,PI/2,()=>{
         box(0,1.767,.156,5.619,1.606,.128,m.steel)
-        if(seniorRoom)seniorWall(j)
-        else plane(0,1.767,.228,5.515,1.504,boards[(level+j)%2])
+        if(east)middleWall(width,j,level)
+        else if(seniorRoom)seniorWall(j)
+        else plane(0,1.767,.228,5.515,1.504,boards[0])
         box(0,.982,.237,5.716,.058,.178,m.steel)
-        for(const d of [-1,1]){
-          box(1.865*d,2.961,.133,2.289,.444,.035,m.trim)
-          sign(d<0?'厚 德 笃 志':'博 学 敏 思',1.865*d,2.962,.157,2.213,.407,'#a62623','','STKaiti')
+        if(!east){
+          for(const d of [-1,1]){
+            box(1.865*d,2.961,.133,2.289,.444,.035,m.trim)
+            sign(d<0?'厚 德 笃 志':'博 学 敏 思',1.865*d,2.962,.157,2.213,.407,'#a62623','','STKaiti')
+          }
+          plane(0,2.958,.145,.876,.584,flag)
         }
-        plane(0,2.958,.145,.876,.584,flag)
         for(let i=0;i<4;i++)box(.71+i*.11,1.024,.253,.081,.024,.026,i%2?m.cream:m.trim)
         box(-1.313,1.055,.243,.194,.088,.099,m.wood)
-        if(seniorRoom){
+        if(east||seniorRoom){
           const {width,depth,rise}=rostrum
           box(0,rise/2,depth/2,width,rise,depth,m.granite)
           box(0,rise-.015,depth/2,width+.018,.03,depth+.014,m.tile,.006)
           for(const v of [.044,.07])box(0,rise+.001,depth-v,width-.034,.002,.012,m.granite)
         }
-        group(0,seniorRoom?rostrum.rise:0,0,0,()=>{
+        group(0,east||seniorRoom?rostrum.rise:0,0,0,()=>{
           desk(0,1.514,1.832,.706)
           box(0,.372,1.83,1.71,.683,.047,m.wood)
+          for(const d of [-1,1]){
+            box(.826*d,.383,1.514,.066,.759,.68,m.slats)
+            box(.79*d,.39,1.862,.059,.682,.035,m.slats)
+          }
           book(.473,.792,1.614,.194,0x984130)
           book(.475,.821,1.611,.188)
           part('Thermos',-.616,.792,1.411)
@@ -304,8 +391,10 @@ export function lessons(b,block,key,{windows,desk,book,lamp,glass},seated){
         stop(left+1.514,1.42,.705,1.83)
       })
       group(right-.145,0,1.42,-PI/2,()=>{
+        if(east)plane(0,2.945,.04,.864,.576,flag)
         box(0,1.718,0,4.851,1.611,.068,trim)
-        sign(title+'　·　学习园地',0,2.213,.043,2.63,.29,'#fff2cf','','STKaiti')
+        const label=east&&eastClasses[level][j]===2421?'2421 班　·　原 2121 班':title+'　·　学习园地'
+        sign(label,0,2.213,.043,2.63,.29,'#fff2cf','','STKaiti')
         for(let i=-3;i<=3;i++){
           const u=i*.64
           box(u,1.525,.057,.505,.733,.017,i%2?m.trim:0xf8eabd)
@@ -330,6 +419,39 @@ export function lessons(b,block,key,{windows,desk,book,lamp,glass},seated){
       box(0,0,0,1.237,.087,.193,m.trim)
       for(const d of [-1,1])box(0,-.053,d*.047,1.163,.036,.036,lamp)
     })
+  }
+  function middleWall(width,j,level){
+    const review=eastClasses[level][j]===2421
+    if(review||!(j%2)){
+      box(0,1.767,.227,5.53,1.527,.026,0x202529)
+      lessonScreen(b,0,1.768,.265,2.523)
+      sign('复 习　　图 象',-2.067,2.248,.244,1.044,.167,'#f0ead9','','KaiTi')
+      sign('周期　2π',-2.138,1.895,.244,.912,.146,'#e2c987','','KaiTi')
+      for(const [i,title] of ['值日　第三组','语文　背诵','数学　订正'].entries())
+        sign(title,2.078,2.265-i*.249,.244,.982,.138,'#eef1ec','','KaiTi')
+    }else plane(0,1.767,.228,5.515,1.504,boards[(level+j)%2])
+    box(0,2.919,.15,6.178,.551,.054,m.red)
+    sign('争分夺秒用心复习　　勤学苦练争创佳绩',0,2.912,.188,5.938,.406,'#fff4df')
+    if(review){
+      const z=width*.464
+      box(0,2.856,z,5.986,.445,.027,0xab1625)
+      sign('因为梦想　甘心披星戴月　　为了无悔　不惧风雨兼程',0,2.853,z+.019,5.667,.335,'#fff6df')
+      for(const d of [-1,1])rod([2.843*d,3.072,z],[2.843*d,3.45,z],.009,m.steel)
+    }
+    box(-3.64,2.583,.244,.49,.637,.33,m.black)
+    b.cylinder(-3.64,2.572,.41,.158,.048,0x393d46).rotation.x=PI/2
+    for(const x of [-3.76,-3.128]){
+      box(x,1.28,.203,.41,.548,.237,m.trim)
+      box(x,1.317,.33,.302,.183,.032,0x848b87)
+      rod([x,1.554,.218],[x,1.945,.218],.012,m.steel)
+    }
+    wallClock()
+    box(4.003,1.077,.324,.818,2.154,.481,0xd7d9d7)
+    for(const d of [-1,1]){
+      box(4.003+d*.198,1.096,.574,.385,2.052,.037,0xe8eae9)
+      box(4.003+d*.049,1.136,.606,.023,.159,.026,m.steel)
+    }
+    if(!level)block(eastBays[j][0]-width/2+.327,1.42-4.003,.554,.819)
   }
   function seniorWall(j){
     // Side boards, recessed display, clock and pennant as seen in the SDU visit.
@@ -361,20 +483,7 @@ export function lessons(b,block,key,{windows,desk,book,lamp,glass},seated){
       box(d*1.626,3.189,.763,1.765,.022,.114,lamp)
       for(const u of [-.673,.673])rod([d*1.626+u,3.241,.763],[d*1.626+u,3.451,.763],.007,m.steel)
     }
-    box(3.462,1.709,.121,1.138,1.317,.063,0xaaa89f)
-    for(let i=0;i<3;i++){
-      const x=3.215+i*.267,y=i%2?1.454:2.128
-      box(x,y,.164,.236,.327,.011,m.trim).rotation.z=.03*i
-      for(let k=0;k<7;k++)box(x,y+.093-k*.029,.174,.191,.01,.004,0x718382)
-    }
-    part('WallClock',3.375,2.682,.104)
-    for(const i of [0,1]){
-      const hand=group(3.375,2.682,.17+i*.006,0,()=>{
-        rod([0,-.021,0],[0,i?.148:.099,0],i?.004:.007,m.trim).userData.mobile=true
-      })
-      hand.rotation.z=m.clockHands[i]?.rotation.z||0
-      m.clockHands.push(hand)
-    }
+    wallClock()
     rod([3.745,2.745,.163],[4.296,2.745,.163],.017,m.gold)
     for(let i=0;i<28;i++)box(4.017,2.716-i*.021,.164,.526-.018*i,.022,.024,m.red)
     sign('流动红旗',4.017,2.631,.18,.407,.125,'#ffe5a2','','STKaiti')
@@ -386,6 +495,22 @@ export function lessons(b,block,key,{windows,desk,book,lamp,glass},seated){
     rod([-3.682,.761,.141],[-3.291,1.606,.131],.009,m.black)
     box(-3.291,1.601,.118,.173,.099,.05,m.trim)
   }
+  function wallClock(){
+    box(3.23,1.709,.121,.661,1.317,.063,0xaaa89f)
+    for(let i=0;i<3;i++){
+      const x=3.052+i*.166,y=i%2?1.454:2.128
+      box(x,y,.164,.236,.327,.011,m.trim).rotation.z=.03*i
+      for(let k=0;k<7;k++)box(x,y+.093-k*.029,.174,.191,.01,.004,0x718382)
+    }
+    part('WallClock',3.375,2.682,.104)
+    for(const i of [0,1]){
+      const hand=group(3.375,2.682,.17+i*.006,0,()=>{
+        rod([0,-.021,0],[0,i?.148:.099,0],i?.004:.007,m.trim).userData.mobile=true
+      })
+      hand.rotation.z=m.clockHands[i]?.rotation.z||0
+      m.clockHands.push(hand)
+    }
+  }
   function pupils(left,width,occupied){
     const rows=width<10?6:9,spacing=(width-5.086)/(rows-1)
     for(const d of [-1,1])for(const side of [1.194,3.221]){
@@ -396,7 +521,9 @@ export function lessons(b,block,key,{windows,desk,book,lamp,glass},seated){
         seats.part('Desk',x,0,z,PI/2)
         seats.part('Chair',x+.448,0,z,PI/2)
         seats.shade(x+.207,z,1.29,.998)
-        const n=east?Math.floor(random()*4):4+Math.floor(random()*10)
+        const rack=detail()<.31
+        const n=rack?0:east?2+Math.floor(random()*6):4+Math.floor(random()*8)
+        if(rack)seats.part('Bookends',x-.053,.792,z+.177,PI/2+(detail()-.5)*.143)
         for(let k=0;k<n;k++){
           const y=.805+k*.026,u=x-.071+random()*.04,v=z+.15+random()*.024
           const subject=Math.floor(random()*6),angle=(random()-.5)*.173
@@ -405,17 +532,20 @@ export function lessons(b,block,key,{windows,desk,book,lamp,glass},seated){
           seats.box(u+.003,y,v,length+.001,.021,.18,m.cream).rotation.y=angle
           if(k===n-1)print(u,y+.014,v,angle,subject)
         }
-        if(random()<(east?.57:.91)){
+        const item=detail()
+        if(random()<.91){
           const yaw=(detail()-.5)*.11
           seats.box(x+.058,.8,z-.117,.234,.014,.309,m.cream).rotation.y=yaw
           print(x+.058,.808,z-.117,yaw,i%2,true)
           seats.rod([x-.046,.826,z-.232],[x+.111,.826,z-.169],.005,i%2?m.black:m.denim)
-          if(detail()<.36){
+          if(item>.81){
             seats.box(x-.144,.819,z-.092,.069,.054,.189,c===1?m.canvas:m.denim,.021)
             seats.box(x-.144,.847,z-.092,.008,.004,.175,m.steel)
           }
         }
-        if(!east&&random()<.19)seats.part('Thermos',x-.146,.792,z-.264,-PI/2).scale.setScalar(.51+.16*detail())
+        if(item<.075)seats.part('DeskFan',x-.132,.792,z-.121,PI/2+(detail()-.5)*.43).scale.setScalar(.84)
+        else if(item<.41)seats.part('PenCup',x-.14,.792,z-.143)
+        else if(item<.665)seats.part('Thermos',x-.14,.792,z-.236,-PI/2).scale.setScalar(.53+.2*detail())
         if(occupied&&(i*3+(d>0?3:0)+(side>2?2:0)+(c>0?1:0))%7<5&&i<8)seated.push([x+.455,z,-PI/2])
         if(random()<.24)seats.box(x+.656,.485,z,.121,.335,.276,c===1?m.denim:m.canvas,.034)
       }
@@ -426,6 +556,7 @@ export function lessons(b,block,key,{windows,desk,book,lamp,glass},seated){
       const x=cx+2.119*d,z=1.42+s*2.417
       for(const a of [-1,1]){
         desk(x,z+a*.397,2.463,.795)
+          part('PenCup',x-.453,.793,z+a*.172)
         for(const i of [-1,0,1]){
           part('Chair',x+i*.795,0,z+a*1.034,a<0?PI:0)
           book(x+i*.795,.792,z+a*.49,.179,covers[i+2])
@@ -455,6 +586,8 @@ export function lessons(b,block,key,{windows,desk,book,lamp,glass},seated){
       box(x,1.146,z+.036,.483,.286,.011,0x52707e)
       box(x,.806,z+.29,.392,.023,.151,m.black)
       book(x+.658,.792,z+.151,.206)
+      part('Bookends',x+.799,.792,z-.149)
+      part('PenCup',x-.552,.792,z-.187)
       part('Thermos',x-.81,.792,z)
       block(x,z+.326,2.181,1.643)
     }

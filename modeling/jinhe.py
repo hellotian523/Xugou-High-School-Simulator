@@ -15,10 +15,10 @@ assert scene.unit_settings.scale_length == 1
 storey = 3.72
 top = storey * 4
 for key, hexcode in {
-    "clay": 0xb04d44, "facade": 0xece8df, "spine": 0x7b929a, "trim": 0xe2e7e6,
+    "clay": 0x963932, "facade": 0xece8df, "spine": 0x82868a, "trim": 0xe2e7e6,
     "joint": 0x4b5b65, "granite": 0x666564, "steel": 0x99a3a6, "skylight": 0xb9d2d7,
     "blue": 0x387f96, "plaster": 0xeeeae0, "tile": 0xc2bbae, "roof": 0x717371,
-    "window": 0x446579, "lite": 0xaed9df, "handrail": 0x71422f, "black": 0x373b3f
+    "window": 0x446579, "lite": 0xaed9df, "handrail": 0x2c3035, "black": 0x373b3f
 }.items():
     mat = bpy.data.materials.new(key)
     mat.diffuse_color = [((hexcode >> shift & 255)/255)**2.2 for shift in (16, 8, 0)] + [1]
@@ -37,8 +37,8 @@ def sash(unit, x, bottom, width, height, columns, glass):
 def bay(name, width, open_glass=False, center=False):
     module = Module(name)
     box = module.box
-    n = 1 if center else 3
-    aperture = width-1.36 if center else width/3*.65625
+    n = 2 if center else 3
+    aperture = 2.89 if center else width/3*.65625
     sill = .93
     head = 3.07
     finish = "facade" if center else "clay"
@@ -51,11 +51,11 @@ def bay(name, width, open_glass=False, center=False):
             gap/2 if side else gap, head-sill, .29, finish)
     for i in range(n):
         x = ((i+.5)/n-.5)*width
-        sash(module, x, sill, aperture, head-sill, 9 if center else 2,
+        sash(module, x, sill, aperture, head-sill, 3 if center else 2,
              "lite" if open_glass else "window")
-    box(0, .086, .129, width-.063, .172, .258, "spine")
-    box(0, .176, .155, width-.084, .032, .286, "trim")
-    box(0, .022, .264, width-.109, .038, .038, "joint")
+    box(0, .106, .09, width-.063, .212, .18, "spine")
+    box(0, .216, .116, width-.084, .042, .209, "trim")
+    box(0, .022, .189, width-.109, .038, .031, "joint")
     return module
 
 
@@ -68,14 +68,22 @@ end = Module("Blind end")
 end.box(0, top/2, -.145, 9.31, top, .29, "clay")
 end.box(0, .245, .023, 9.31, .49, .046, "granite")
 pier = Module("Vertical fins")
-pier.box(0, top/2, .244, .412, top+.023, .488, "spine")
-pier.box(-.169, top/2, .497, .059, top-.018, .026, "trim")
-pier.box(.156, top/2, .491, .092, top-.035, .014, "joint")
+pier.box(0, top/2, .174, .334, top+.023, .348, "spine")
+pier.box(-.129, top/2, .357, .059, top-.018, .026, "trim")
+pier.box(.117, top/2, .351, .092, top-.035, .014, "joint")
+grille = Module("Ground floor grille")
+for u in range(-7, 8):
+    grille.box(.141*u, 2, .034, .023, 2.094, .031, "trim")
+for h in (.963, 1.696, 2.392, 3.04):
+    grille.box(0, h, .032, 2.164, .037, .053, "trim")
 for row in range(4):
     for i in range(-3, 4):
         closed.place(i*9.6, row*storey, -20.4, math.pi)
         if i:
             (front if abs(i) == 1 else closed).place(i*9.6, row*storey, 20.4)
+            if row == 0:
+                for k in (-1, 0, 1):
+                    grille.place(i*9.6+k*3.2, 0, 20.4)
         elif row:
             middle.place(0, row*storey, 20.875)
     for sign in (-1, 1):
@@ -96,7 +104,7 @@ box(0, 3.188, 21.692, 10.52, .068, .724, "trim")
 box(0, 3.104, 20.256, 9.6, .236, .288, "facade")
 for sign in (-1, 1):
     box(sign*4.622, 1.612, 20.777, .37, 3.241, 1.298, "spine")
-    box(sign*4.58, (top+storey)/2, 20.633, .296, top-storey+.032, .412, "spine")
+    box(sign*4.57, (top+storey)/2, 20.633, .296, top-storey+.032, .412, "spine")
     box(sign*3.866, 1.493, 20.252, 1.14, 2.986, .296, "facade")
     box(sign*2.373, 1.493, 20.204, 1.846, 2.953, .018, "lite")
     for x in (1.449, 2.37, 3.292):
@@ -119,8 +127,9 @@ entrance.place()
 roof = Module("Parapets")
 box = roof.box
 for d in (-1, 1):
-    box(0, top+.551, d*20.416, 67.81, 1.102, .667, "facade")
-    box(0, top+1.141, d*20.432, 67.92, .078, .755, "spine")
+    box(0, top+.483, d*20.445, 67.81, 1.236, .875, "facade")
+    box(0, top+1.141, d*20.432, 67.92, .08, .974, "spine")
+    box(0, top-.176, d*20.627, 67.83, .091, .517, "spine")
     box(d*33.496, top+.551, 0, .72, 1.102, 40.165, "facade")
     box(d*33.496, top+1.141, 0, .81, .078, 40.109, "spine")
     box(0, top-.101, d*14.09, 66.626, .238, 12.18, "roof")
@@ -144,14 +153,15 @@ vault = Module("Cambered rooflight")
 # A circular segment, 16.4 m chord, 3.3 m rise. Ribs are concentric with the glazing.
 radius = (8.2**2+3.3**2)/6.6
 half = math.asin(8.2/radius)
-center = top + .61 + 3.3 - radius
+spring = top + 1.77
+center = spring + 3.3 - radius
 angles = [(i/12-1)*half for i in range(25)]
 
 
 def arc(x, width, r0, r1, key):
     base = len(vault.vertices)
     for t in angles:
-        foot = .085 if key=="trim" and t in (angles[0],angles[-1]) else 0
+        foot = .046 if key == "joint" and t in (angles[0], angles[-1]) else 0
         vault.vertices.extend(xyz(x+d*width/2, center+r*math.cos(t)-foot, r*math.sin(t))
                               for d, r in ((-1,r0), (1,r0), (1,r1), (-1,r1)))
     vault.faces.append(tuple(range(base+3, base-1, -1)))
@@ -166,24 +176,43 @@ def arc(x, width, r0, r1, key):
 
 
 for d in (-1, 1):
-    vault.box(0, top+.31, d*8.13, 32.79, .62, .27, "facade")
-    vault.box(d*16.258, top+.31, 0, .23, .62, 15.99, "facade")
+    # A band of roof-level windows underneath the barrel vault.
+    for y,h in ((top+.248,.496), (spring-.12,.24)):
+        vault.box(0, y, d*8.13, 32.79, h, .35, "facade")
+        vault.box(d*16.258, y, 0, .23, h, 15.91, "facade")
+    for i in range(-6, 7):
+        vault.box(2.7*i, top+1.019, d*8.13, .276, 1.073, .329, "facade")
+    for i in range(-2, 3):
+        vault.box(d*16.258, top+1.019, 2.7*i, .287, 1.073, .296, "facade")
+    vault.box(0, top+1.018, d*8.15, 32.44, 1.064, .019, "lite")
+    vault.box(d*16.27, top+1.018, 0, .018, 1.064, 15.96, "lite")
     for a, b in zip(angles, angles[1:]):
         panel = [xyz(d*16.25, center+radius*math.cos(t), radius*math.sin(t)) for t in (a,b)]
-        panel.extend(xyz(d*16.25, top+.55, radius*math.sin(t)) for t in (b,a))
+        panel.extend(xyz(d*16.25, spring-.06, radius*math.sin(t)) for t in (b,a))
         vault.prism(panel, xyz(d*.05,0,0), "lite")
+    for a in angles[1:-1]:
+        h = center + radius*math.cos(a) - spring
+        vault.box(d*16.263, spring+h/2, radius*math.sin(a), .091, h+.027, .032, "joint")
+    for i in range(1, 5):
+        h = spring + i*.69
+        vault.box(d*16.261, h, 0, .097, .034, 2*math.sqrt(radius**2-(h-center)**2), "joint")
 arc(0, 32.52, radius-.027, radius+.027, "skylight")
-for i in range(-9, 10):
-    x = i*1.8
-    arc(x, .132 if i % 3 == 0 else .069, radius-(.244 if i % 3 == 0 else .091), radius+.064, "trim")
-    if i % 3:
+for i in range(-18, 19):
+    x = i*.9
+    arc(x, .078 if i % 6 == 0 else .042, radius-.065, radius+.044, "joint")
+    if i % 6:
         continue
-    vault.box(x, top+.464, 0, .094, .13, 16.3, "steel")
-    for a in angles[3:-2:3]:
-        h = center + (radius-.09)*math.cos(a)-(top+.464)
-        vault.box(x, top+.464+h/2, (radius-.17)*math.sin(a), .033, h, .037, "steel")
-for a in angles[2:-1:2]:
-    vault.box(0, center+radius*math.cos(a), radius*math.sin(a), 32.61, .093, .098, "steel")
+    arc(x, .072, radius-.494, radius-.421, "joint")
+    joints = []
+    for j, a in enumerate(angles):
+        r = radius - (.018 if j % 2 else .458)
+        joints.append((x, center+r*math.cos(a), r*math.sin(a)))
+    for a, b in zip(joints, joints[1:]):
+        vault.beam(a, b, .033, .035, "joint")
+    for d in (-1, 1):
+        vault.beam((x, spring-.202, d*8.07), (x, spring-.329, d*7.814), .081, .096, "joint")
+for a in angles[1:-1]:
+    vault.box(0, center+radius*math.cos(a), radius*math.sin(a), 32.61, .046, .043, "joint")
 vault.place()
 
 # Stacked ring slabs. The east end is cut for a double-flight stair.
@@ -202,15 +231,17 @@ ground.place()
 
 guards = Module("Gallery balustrade")
 for d in (-1, 1):
-    for w, z, name in [(.127,.096,"plaster"), (.063,1.045,"handrail"), (.034,.853,"steel")]:
+    for w, z, name in [(.116,.055,"facade"), (.07,1.061,"handrail"), (.043,.164,"handrail")]:
         guards.box(0, z, d*8.13, 32.29, w, w, name)
         guards.box(d*16.174, z, 0, w, w, 16.18, name)
-    for i in range(-15,16):
-        guards.box(i*1.054, .515, d*8.13, .046, 1.03, .057, "spine")
-    for i in range(-7,8):
-        guards.box(d*16.174, .514, i*1.064, .057, 1.028, .046, "spine")
-    guards.box(0, .482, d*8.13, 32.32, .711, .023, "lite")
-    guards.box(d*16.174, .482, 0, .02, .709, 16.172, "lite")
+    for i in range(-104,105):
+        post = i % 8 == 0
+        guards.box(i*.154, .556 if post else .604, d*8.13, .061 if post else .029,
+                   1.013 if post else .894, .054 if post else .032, "handrail")
+    for i in range(-52,53):
+        post = i % 8 == 0
+        guards.box(d*16.174, .556 if post else .604, i*.154, .054 if post else .032,
+                   1.013 if post else .894, .061 if post else .029, "handrail")
 for level in range(1,4):
     floors.place(y=level*storey)
     guards.place(y=level*storey)

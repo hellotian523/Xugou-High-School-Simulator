@@ -1,9 +1,68 @@
 import * as T from 'three'
 import {drawn} from './model.js'
-import {rooms} from './campus.js'
+import {rooms,field} from './campus.js'
 import {planter} from './details.js'
 
 const pi=Math.PI,claret=0x7e3026,oak=0x603a29,brass=0xb68a43
+
+function campusModel(b,block,glass){
+  const {box,group,cylinder,plane,ball,m,sign}=b
+  const x=2.159,z=3.97
+  block(x,z,1.823,2.19)
+  group(x,0,z,pi,()=>{
+    box(0,.357,0,1.591,.714,1.942,0x414344)
+    box(0,.686,0,1.735,.069,2.108,oak)
+    box(0,.776,0,1.823,.117,2.19,0xad8153,.016)
+    box(0,.834,0,1.733,.015,2.113,0x83a465)
+    sign('徐沟中学　校园沙盘',0,.514,.797,.918,.108,'#ffedc7')
+    for(const d of [-1,1]){
+      plane(0,1.007,d*1.054,1.736,.343,glass)
+      plane(.867*d,1.007,0,2.11,.343,glass,[0,pi/2,0])
+      box(0,1.177,d*1.054,1.739,.008,.009,0xb5d2d0)
+      box(.867*d,1.177,0,.009,.008,2.11,0xb5d2d0)
+    }
+    plane(0,1.178,0,1.738,2.112,glass,[-pi/2,0,0])
+    // Campus coordinates at 1:250, north at the far end of the case.
+    group(-.051,.842,.123,0,g=>{
+      g.scale.setScalar(.004)
+      const path=0xe2dcca,brick=0xb96a4a,roof=0x5887a6
+      function building(x,z,w,d,h,top=roof){
+        box(x,h/2,z,w,h,d,brick)
+        for(let i=2;i<h-1;i+=4)box(x,i,z,w+.25,1.59,d+.21,0x7d949c)
+        box(x,h,z,w+1.4,1.23,d+1.4,m.trim)
+        box(x,h+.66,z,w-1.3,.41,d-1.3,top)
+      }
+      for(const [x,z,w,d] of [[0,99,16,201],[76,66,9,246],[89,-165,9,212],[-2,-63,346,9],[-2,191,336,8],[-1,86,319,9]])
+        box(x,.23,z,w,.5,d,path)
+      cylinder(0,.62,0,44,1.26,path,44,48)
+      cylinder(0,1.218,0,39,.43,0xb9bbb2,39,48)
+      const {x,z,half,r}=field
+      for(const [y,w,color] of [[.69,r+10,0xbc624a],[1.04,r,0x4a965c]]){
+        box(x,y,z,w*2,.336,half*2,color)
+        for(const d of [-1,1])cylinder(x,y,z+half*d,w,.301,color,w,32)
+      }
+      box(x,1.27,z,64,.11,1.8,m.trim)
+      for(const d of [-1,1]){
+        building(x+d*52,z,9,79,6)
+        building(d*31,141,47,15,16)
+        building(d*54,149,5,6,19,brick)
+        for(const row of [55,101])building(d*37,row,61,13,16)
+        for(let i=0;i<7;i++)ball(d*18,4,158+i*4.52,2.94,0x3b7947,8).scale.y=1.5
+      }
+      building(0,141,15,15,22)
+      for(let j=-3;j<=3;j++)box(j*2,9,149,1,18,1,m.trim)
+      building(-132,84,51,44,17,claret)
+      building(113,38,39,47,16)
+      building(104,-24,43,47,21)
+      building(-123,-13,63,53,15)
+      building(126,-116,55,39,15)
+      for(let i=0;i<4;i++)building(42,-99-36*i,66,16,22)
+      for(const d of [-1,1])box(d*8,3.3,201,2,6.6,3,m.trim)
+      box(0,7,201,27,2.4,4,m.trim)
+    })
+  })
+}
+
 export function officeInterior(b,block,{windows,desk,book,lamp,glass}){
   const {m,box,group,sign,rod,plane,ball,cylinder,shade,put}=b
   const low=.13-rooms.office.site[1]
@@ -64,6 +123,7 @@ export function officeInterior(b,block,{windows,desk,book,lamp,glass}){
     })
   }
   group(0,low,0,0,()=>{
+    campusModel(b,block,glass)
     box(4.28,3.528,0,.22,.367,3.068,m.plaster)
     for(const d of [-1,1]){
       group(2.133,0,d*7.124,d>0?pi:0,()=>{
@@ -74,7 +134,7 @@ export function officeInterior(b,block,{windows,desk,book,lamp,glass}){
         box(0,.862,.231,3.437,.082,.552,m.wood)
       })
       block(2.133,d*6.948,3.832,.556)
-      box(2.14,3.575,d*4.637,1.688,.074,.463,lamp)
+      for(const side of [-1,1])box(2.14+side*1.583,3.602,d*4.637,.354,.074,.354,lamp)
       box(2.14,.004,d*6.204,3.947,.007,.077,oak)
       group(.338,0,d*4.299,pi/2,()=>{
         box(0,1.934,0,3.31,1.668,.071,m.wood)
@@ -82,6 +142,9 @@ export function officeInterior(b,block,{windows,desk,book,lamp,glass}){
         sign('徐沟中学　·　校园速写',0,1.219,.045,2.027,.149,'#ffeabc')
       })
     }
+    box(.507,.212,-3.93,.518,.424,3.745,m.facade)
+    box(.507,.443,-3.93,.566,.054,3.814,0x687879,.016)
+    block(.507,-3.93,.566,3.814)
     group(4.04,0,-4.342,-pi/2,()=>{
       box(0,1.68,0,4.918,2.43,.152,oak)
       box(0,1.686,.084,4.821,2.334,.028,0xede2ca)
@@ -127,14 +190,21 @@ export function officeInterior(b,block,{windows,desk,book,lamp,glass}){
     }
     for(const [x,w] of [[8.141,7.722],[16.556,5.008]]){
       box(x,1.68,d*1.522,w,3.36,.177,m.plaster)
-      box(x,.473,d*1.522,w,.946,.209,m.wood)
-      box(x,.957,d*1.522,w,.045,.242,oak)
+      box(x,.473,d*1.522,w,.946,.209,m.facade)
+      box(x,.957,d*1.522,w,.045,.242,0x476566)
       block(x,d*1.522,w,.2)
     }
     for(const x of [11.997,14.046])box(x,1.233,d*1.534,.102,2.467,.269,oak)
     box(13.02,2.901,d*1.534,2.056,.918,.193,m.plaster)
     box(13.02,2.447,d*1.534,2.156,.132,.268,oak)
-    group(13.02,0,d*1.37,d>0?pi:0,()=>panel(d>0?'教师办公室':'教 研 室',0,2.904,0,1.748,.381))
+    group(13.02,0,d*1.37,d>0?pi:0,()=>{
+      panel(d>0?'教师办公室':'教 研 室',0,2.904,0,1.748,.381)
+      for(const s of [-1,1]){
+        box(s*.963,1.219,-.118,.082,2.42,.102,0x4a595f)
+        box(s*.523,2.224,-.119,.801,.331,.042,glass)
+      }
+      box(0,2.037,-.117,1.95,.06,.107,0x4a595f)
+    })
     for(const x of [6.3,9.86,13.43,17])for(const v of [-1.269,1.269]){
       box(x,3.317,z+v,1.249,.081,.448,m.steel)
       box(x,3.274,z+v,1.183,.016,.378,lamp)
@@ -172,6 +242,8 @@ export function officeInterior(b,block,{windows,desk,book,lamp,glass}){
   // The south office has paired workstations with a clear aisle from the gallery.
   for(const x of [6.681,9.734,16.35])for(const z of [3.614,5.535]){
     desk(x,z,1.644,1.237)
+    box(x,.99,z,.033,.39,1.198,0x708b91)
+    for(const end of [-1,1])box(x,.989,z+end*.595,.047,.417,.03,m.steel)
     block(x,z,1.643,1.248)
     for(const d of [-1,1]){
       const u=x+d*1.179
@@ -246,6 +318,10 @@ export function officeInterior(b,block,{windows,desk,book,lamp,glass}){
     const w=x<11?4.366:3.308
     box(x,.789,-4.403,w,.084,1.748,m.wood,.037)
     box(x,.841,-4.403,w-.236,.02,.295,oak,.01)
+    for(const k of [-1,1]){
+      box(x+k*.263*w,.856,-4.403,.303,.015,.135,0x303638)
+      for(const p of [-1,1])box(x+k*.263*w+.071*p,.866,-4.403,.071,.009,.052,m.steel)
+    }
     for(const d of [-1,1]){
       box(x+.341*d*w,.374,-4.403,.098,.742,1.338,oak)
       const n=x<11?4:3

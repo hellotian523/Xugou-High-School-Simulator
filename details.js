@@ -161,5 +161,7 @@ export function planter(b,x,z,bloom=false,y=.018,size=1){
 export function lamp(b,env,x,z,formal=false){
   b.part(formal?'GlobeCluster':'TwinLamp',x,0,z)
   b.shade(x,z,1.32,1.32,.024)
-  const h=formal?8.33:5.12
+  const base=formal?.6:.454
+  env.block(x,z,base,base)
+  env.lamps.push([x,formal?8.814:5.604,z])
 }
