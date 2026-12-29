@@ -1,3 +1,5 @@
+import {mainCourt,rooms} from './campus.js'
+
 export const topics=[
   ['南门晨光','南校门',5,0,201,7],
   ['穹顶之下','图书馆穹顶',4,89.49,29.29,18],
@@ -33,15 +35,16 @@ export function schoolRecords(s){
   return club
 }
 
-// The hoop in sports.js is 1.589 m in front of its mounting point.
+// Face the north basket. Lateral error increases to the shooter's right.
 export function shotAt(t,offset){
-  const hoop=8-1.589,flight=1.22,v=4.9*flight+(3.05-1.88)/flight
+  const hoop=rooms.gym.spots.gym,flight=1.22,v=4.9*flight+(hoop.y-1.88)/flight
+  const distance=mainCourt.freeThrow-mainCourt.overhang
   const hit=Math.abs(offset)<=.106
   const height=1.88+v*t-4.9*t*t
   if(!hit&&t>flight){
     const u=t-flight
-    return {x:hoop-u*2.12,y:3.05+1.61*u-4.9*u*u,z:offset*(1+3*u),spin:t*6}
+    return {x:hoop.x+offset*(1+3*u),y:hoop.y+1.61*u-4.9*u*u,z:hoop.z+u*2.12,spin:t*6}
   }
-  return {x:hit&&t>flight?hoop:.92+(hoop-.92)*t/flight,
-    y:Math.max(.12,height),z:offset*t/flight,spin:t*6}
+  const f=Math.min(t/flight,1)
+  return {x:hoop.x+offset*f,y:Math.max(.12,height),z:hoop.z+distance*(1-f),spin:t*6}
 }

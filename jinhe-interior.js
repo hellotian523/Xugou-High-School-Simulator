@@ -245,20 +245,22 @@ export function jinheInterior(b,{desk,chair,book,lamp,glass},seated){
     segment(a,end)
   }
   function wings(){
-    function lining(n,span){
+    function lining(n,span,pier=.34){
       const w=n*span
       box(0,.462,0,w,.924,.032,paint)
       box(0,.902,0,w,.056,.14,frame)
       box(0,3.273,0,w,.402,.032,walls)
       for(let i=0;i<=n;i++){
         const edge=i===0?1:i===n?-1:0
-        box((i-n/2+edge*.085)*span,2,0,span*(edge?.17:.34),2.15,.032,walls)
+        box((i-n/2+edge*pier/4)*span,2,0,span*pier/(edge?2:1),2.15,.032,walls)
       }
     }
     group(0,0,-20.1,0,()=>lining(21,3.2))
     for(const s of [-1,1]){
       group(s*24,0,20.1,0,()=>lining(6,3.2))
-      group(s*33.293,0,0,PI/2,()=>lining(9,2.4))
+      if(s<0)group(-33.293,0,0,PI/2,()=>lining(9,2.4))
+      else if(level)group(33.293,0,0,PI/2,()=>lining(5,4.32,1-3.096/4.32))
+      else for(const t of [-1,1])box(33.272,roof/2,t*8.15,.048,roof,5.3,walls)
       for(const t of [-1,1])box(s*33.293,roof/2,t*15.455,.046,roof,9.31,walls)
     }
     const north=[-2,-1,0,1,2].map(k=>k*7.62)
@@ -280,7 +282,7 @@ export function jinheInterior(b,{desk,chair,book,lamp,glass},seated){
           partition(2.137,11.21,x,true,[7.57])
         }
         partition(25.296,33.31,-2.137,false,[26.66])
-        partition(25.296,33.31,2.137,false)
+        partition(25.296,33.31,2.137,false,level?[]:[26.66])
       }
     }
     for(const u of rooms.jinhe.units){
@@ -288,6 +290,19 @@ export function jinheInterior(b,{desk,chair,book,lamp,glass},seated){
       const {x,z,w,d,kind,code,entry:[a,c,dx,dz]}=u
       const yaw=Math.atan2(-dx,-dz)
       if(Math.abs(a)>16)placard(a+1.42*dz,c-1.42*dx,yaw,code+' · '+kind,teal,1.748)
+      if(kind==='东门厅'){
+        strip(x,z)
+        placard(25.407,0,PI/2,'金 河 中 学',scarlet,1.83)
+        for(const t of [-1,1])group(30.18,1.627,t*2.006,t<0?0:PI,()=>{
+          box(0,0,0,3.68,1.544,.072,teal)
+          sign(t<0?'校园风貌':'社团活动',0,.52,.044,1.299,.231,'#f9f7df')
+          for(const j of [-1,0,1]){
+            box(j*1.16,-.104,.047,1.065,.953,.018,m.cream)
+            for(let k=0;k<8;k++)box(j*1.16,-.427+.09*k,.064,.833,.021,.009,metal)
+          }
+        })
+        continue
+      }
       if(kind==='资料室'){
         for(const t of [-1,1]){
           box(31.162,1.066,t*1.666,3.92,2.133,.53,m.wood)
@@ -376,8 +391,29 @@ export function jinheInterior(b,{desk,chair,book,lamp,glass},seated){
       wall(d*14.4,15.743,.18,9.173)
       box(d*4.55,1.757,20.33,.501,3.514,1.087,walls)
     }
-    for(const z of [12.72,17.04])strip(0,z)
     if(!level){
+      // The south entrance looks through a narrow tiled passage into the atrium.
+      const lining=m.tile.clone()
+      lining.color.setHex(0xded4bf)
+      lining.userData.tile=1.74
+      box(0,3.177,15.625,3.73,.566,9.05,lining)
+      box(0,.004,15.625,3.37,.008,9.05,tiles)
+      for(const d of [-1,1]){
+        box(d*1.775,1.45,15.625,.178,2.9,9.05,lining)
+        box(d*1.775,.073,15.625,.224,.146,9.05,edge)
+        block(d*1.775,15.625,.236,9.05)
+        for(let i=0;i<4;i++){
+          const z=12.38+2.08*i
+          box(d*1.662,1.557,z,.06,1.259,1.519,m.trim)
+          box(d*1.625,1.557,z,.024,1.218,1.478,i%2?0x8e1f27:0x1a3d77)
+        }
+        strip(d*3.23,15.55,PI/2)
+      }
+      for(let i=0;i<5;i++){
+        const z=19.22-1.887*i
+        cylinder(0,2.88,z,.202,.037,m.trim,.202,20)
+        cylinder(0,2.855,z,.169,.018,lamp,.169,20)
+      }
       group(-4.654,0,15.2,PI/2,()=>{
         box(0,1.68,0,2.728,1.891,.095,teal)
         sign('金河中学　楼层索引',0,2.341,.064,2.196,.278,'#ffefbd')
@@ -391,6 +427,7 @@ export function jinheInterior(b,{desk,chair,book,lamp,glass},seated){
       })
       for(const d of [-1,1])pot(d*3.785,12.43)
     }else{
+      for(const z of [12.72,17.04])strip(0,z)
       for(const d of [-1,1]){
         box(d*3.881,.462,15.72,.679,.079,2.741,m.desk,.015)
         for(const z of [14.602,16.838])box(d*3.881,.217,z,.559,.432,.097,metal)
@@ -612,8 +649,12 @@ export function jinheInterior(b,{desk,chair,book,lamp,glass},seated){
       box(2.8*d,4.403,-.199,.138,.121,.411,m.steel)
     }
     box(0,8.071,0,9.773,.936,.093,scarlet)
-    sign('比状态　比干劲　比落实　比毅力',0,8.071,.059,9.16,.746,'#ffead7')
+    sign('比状态　比干劲　比落实　比效力',0,8.071,.059,9.16,.746,'#ffead7')
+    box(0,.478,0,10.555,.798,.096,scarlet)
+    sign('有志者自有千方百计　无志者只感千难万难',0,.478,.053,10.191,.591,'#ffead7')
+    for(const z of [-5,0,5])box(z,.459,-.085,.066,.918,.066,m.steel)
   })
+  block(15.921,0,.22,10.555)
   for(;level<4;level++)group(0,level*jinheHeight,0,0,()=>{
     landing()
     lobby()

@@ -154,12 +154,12 @@ export function landscape(b,env,compact){
     return make(treeShape(kind,far),items.length,kind===3?yellow:far?distant:leaf)
   }
   const kinds=[[],[],[],[],[]]
-  for(const [x,z,h,narrow] of env.trees){
-    const kind=narrow?2:rnd()<.068?3:rnd()<.5?0:1
+  for(const [x,z,h,narrow,spread=1] of env.trees){
+    const kind=narrow?2:spread>1?1:rnd()<.068?3:rnd()<.5?0:1
     const tint=rnd()
     color.setRGB((kind===1?.91:.72)+.37*tint,.82+.23*rnd(),(kind===2?.87:.62)+.23*rnd())
     obj.position.set(x,0,z);obj.rotation.y=rnd()*2*PI
-    obj.scale.set(h*(.877+rnd()*.26),h,h*(.88+rnd()*.274));obj.updateMatrix()
+    obj.scale.set(h*spread*(.877+rnd()*.26),h,h*spread*(.88+rnd()*.274));obj.updateMatrix()
     kinds[kind].push({x,z,matrix:obj.matrix.clone(),tint:color.clone()})
     if(Math.abs(x)<215&&Math.abs(z)<275)shade(x,z,h*.828,h*.661,.036)
   }
@@ -182,17 +182,6 @@ export function landscape(b,env,compact){
     if(Math.hypot(x-lastX,z-lastZ)<13&&air===aerial)return
     lastX=x;lastZ=z;air=aerial
     const lod=compact?38:76
-    // Distant glass already carries the same frame pattern in the facade texture.
-    for(const {batch,frames} of m.sashes){
-      let count=0
-      if(!air)for(const frame of frames){
-        const e=frame.elements
-        if((e[12]-x)**2+(e[14]-z)**2<lod*lod)batch.setMatrixAt(count++,frame)
-      }
-      batch.visible=count>0
-      batch.count=count
-      batch.instanceMatrix.needsUpdate=true
-    }
     for(const {items,full,far} of batches){
       let fine=0,distant=0
       for(const tree of items){

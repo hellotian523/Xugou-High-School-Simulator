@@ -23,7 +23,9 @@ async function check(){
   const tex=new Proxy({},{get:()=>new T.Texture()})
   const materials=surfaces(tex)
   const env=await makeWorld(group,materials,async()=>{},false)
-  assert(materials.sashes.length>0)
+  const sashes=group.getObjectsByProperty('name','Sash').filter(o=>o.isInstancedMesh)
+  assert(sashes.length>0)
+  const originalCounts=sashes.map(o=>o.count)
   for(const [part,height] of [['Drape',7.91],['WindowDrape',2.38]]){
     const box=new T.Box3()
     for(const [geometry] of materials.parts.get(part)){
@@ -45,9 +47,10 @@ async function check(){
   })
   console.log({meshes,triangles,trees:env.trees.length,shrubs:env.hedges.length,solids:env.solids.length})
   const grove=new T.Group()
-  const update=exportsForTest.exports.landscape({root:grove,m:{...materials,sashes:[]},shade(){}},env,false)
+  const update=exportsForTest.exports.landscape({root:grove,m:materials,shade(){}},env,false)
   function treePass(air){
     update(26,190,air)
+    assert.deepEqual(sashes.map(o=>o.visible?o.count:0),originalCounts,'changing distance must keep every sash')
     let trees=0,faces=0
     for(const mesh of grove.children){
       if(mesh.material===materials.bark)trees+=mesh.count
@@ -69,6 +72,8 @@ async function check(){
   assert(demo.sites.some(site=>site.key==='entrance'))
   assert.equal(demo.parts.length,demo.byId.size)
   assert.equal(demo.parts.length,134)
+  assert(Math.abs(demo.byId.get('office-4').x)<.05,'office centre retains its saved index')
+  assert.equal(demo.byId.get('arts-1').site.parts.length,3,'preserve three theatre sections')
   demo.reset(['clinic-4','northWing3-0','southWing0-1','southWing1-2','missing-9'])
   assert.deepEqual([...demo.broken],['clinic-4','store-0','hospital-1','staff-2'])
   demo.reset()
@@ -178,7 +183,7 @@ async function check(){
         }
       }
     }
-    assert(Math.abs(floorAt(key,ex,ez)-(school?0:.13))<1e-5,key+' start floor')
+    assert(Math.abs(floorAt(key,ex,ez)-(school?0:key==='arts'?.868:key==='jinhe'?.54:.13))<1e-5,key+' start floor')
     const [mx,mz]=school?[wing.x+ez,wing.z-ex]:[ex+room.site[0],ez+room.site[2]]
     assert(Math.hypot(mx-spots[key].x,mz-spots[key].z)<3.5,key+' door alignment')
     root.traverse(obj=>{
@@ -192,8 +197,102 @@ async function check(){
       if(exportsForTest.exports.indoorBlocked(floors?.[level]||solids,x,z))return false
       return !targets.some(o=>o.id&&(o.level||0)===level&&Math.hypot(x-o.x,z-o.z)<.62)
     }
+    if(key==='east'||key==='senior'){
+      root.updateMatrixWorld(true)
+      const deck=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0),0,.65)
+      const east=key==='east',{eastBays,seniorBays,rostrum}=exportsForTest.exports
+      const overlap=[]
+      for(const [cx,w] of east?eastBays:seniorBays.slice(0,2))for(let f=0;f<(east?4:1);f++){
+        const y=f*jinheHeight+rostrum.rise
+        for(const dz of [-2.614,2.614]){
+          deck.ray.origin.set(cx+(east?1:-1)*(w/2-1.183),y+.43,(east?-1.42:1.42)+dz)
+          const faces=deck.intersectObject(root).filter(hit=>Math.abs(hit.point.y-y)<.001)
+          if(new Set(faces.map(h=>h.object.material)).size!==1)overlap.push([cx,f,dz])
+        }
+      }
+      assert.equal(overlap.length,0,key+' overlapping platform surfaces '+JSON.stringify(overlap.slice(0,2)))
+      console.log('PASS',key,east?40:4,'platform surface samples')
+      if(east){
+        deck.ray.origin.set(18.706,1.317,-1.42)
+        const controls=deck.intersectObject(root)[0]
+        assert(controls.point.y>.966&&controls.point.y<1.03&&controls.object.material!==materials.desk,'2421 control panel')
+        const rear=new T.Raycaster(new T.Vector3(13.795,3.092,-1.42),new T.Vector3(-1,0,0),0,3)
+        assert(rear.intersectObject(root).some(h=>h.object.material===materials.red),'2421 rear banner')
+        for(let i=-2;i<=2;i++){
+          rear.ray.origin.set(13.795,2.677,-1.42-i*.55)
+          const hit=rear.intersectObject(root)[0]
+          assert(hit?.point.x>11.052&&hit.point.x<11.19,'2421 award '+i)
+        }
+        console.log('PASS 2421 control panel, banner and five awards')
+        const panes=new T.Raycaster(new T.Vector3(),new T.Vector3(0,0,-1),0,1.45)
+        const faults=[]
+        for(const x of [12.445,15.555,18.665])for(const dx of [-.818,.219,.86]){
+          for(const y of [1.167,1.818]){
+            panes.ray.origin.set(x+dx,y,-5.472)
+            const hit=panes.intersectObject(root)[0]
+            if(!hit?.object.material.transparent||Math.abs(hit.point.z+6.673)>.02||
+              (y<1.5?hit.object.material.opacity<.65:hit.object.material.opacity>.24))
+              faults.push(['glass',x,dx,y])
+          }
+        }
+        panes.ray.direction.z=1
+        for(const x of [14.791,15.532]){
+          panes.ray.origin.set(x,1.873,2.787)
+          const face=panes.intersectObject(root)[0]
+          if(!face?.object.material.transparent||face.object.material.opacity>.45)faults.push(['corridor',x])
+        }
+        panes.ray.direction.z=-1
+        panes.ray.origin.set(18.89,2.162,4.68)
+        if(!panes.intersectObject(root).length)faults.push(['door ornament'])
+        assert.equal(faults.length,0,'2421 '+JSON.stringify(faults.slice(0,5)))
+        console.log('PASS 2421 nine frosted panes, nine clear panes, two gallery views and door ornament')
+        const wall=new T.Raycaster(new T.Vector3(),new T.Vector3(1,0,0),0,1.3)
+        const finish=[]
+        function checkFinish(x,y,z,material){
+          wall.ray.origin.set(x,y,z)
+          const hit=wall.intersectObject(root)[0]?.object.material
+          if(typeof material==='number'?hit?.color.getHex()!==material:hit!==material)finish.push([x,y,z,hit?.color.getHex()])
+        }
+        for(const z of [-3.57,-1.42,.88]){
+          checkFinish(19.21,.616,z,0xdccba2)
+          checkFinish(19.21,jinheHeight+.616,z,materials.facade)
+        }
+        checkFinish(19.38,2.742,2.013,materials.trim)
+        checkFinish(19.38,2.536,-1.427,0x40545b)
+        wall.ray.direction.set(0,0,1)
+        for(const x of [13.835,16.55,19.656]){
+          checkFinish(x,1.884,2.987,materials.plaster)
+          checkFinish(x,1.884+jinheHeight,2.987,materials.bambooTile)
+        }
+        assert.equal(finish.length,0,'2421 front and corridor finishes '+JSON.stringify(finish))
+        console.log('PASS 2421 front wall, light dial, board top, painted inner face and unchanged second floor')
+      }
+    }
     if(key==='east'||school){
-      if(!school)assert.equal(root.getObjectByName('EastDesks').getObjectByName('Desk').count,264)
+      if(!school){
+        for(let x=12.25;x<17.72;x+=.08){
+          for(const side of [-1,1]){
+            assert(free(x,-1.42+side*1.595),'2421 side aisle '+[x,side])
+            assert(!free(x,-1.42+side*3.19),'2421 side desks '+[x,side])
+          }
+          assert(!free(x,-1.42),'2421 middle group '+x)
+          for(let f=1;f<4;f++)assert(free(x,-1.42,f)&&!free(x,.175,f),'upper desks '+[x,f])
+        }
+        const shared=root.getObjectByName('EastDesks')
+        assert.equal(shared.getObjectByName('Desk').count,216)
+        assert.equal(shared.getObjectByName('UpperDesks').getObjectByName('Desk').count,48)
+        const deskRay=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0),0,.36)
+        const furniture=root.getObjectsByProperty('isMesh',true).filter(o=>!o.userData.mobile)
+        for(let row=0;row<6;row++)for(const side of [-1,0,1])for(const n of [-1,0,1]){
+          const x=20.22-2.962-row*.8488,z=-1.42+side*3.19+n*.684
+          deskRay.ray.origin.set(x+.186,.931,z)
+          const top=deskRay.intersectObjects(furniture,false)[0]?.point.y
+          assert(Math.abs(top-.792)<.005,'2421 tabletop '+[row,side,n,top])
+          deskRay.ray.origin.set(x-.473,.594,z)
+          assert(Math.abs(deskRay.intersectObjects(furniture,false)[0]?.point.y-.45)<.005,'2421 stool')
+        }
+        console.log('PASS 2421 three groups, 54 desktops and stools, two side aisles and upper floor middle aisles')
+      }
       // West to east, as printed on the 2024 registration map.
       const plan=school?[[],[],[2414,2413],[2401,2402]]:
         [[2424,2423,2422,2421,2420],[2415,2416,2417,2418,2419],[2412,2411,2410,2409,2408],[2403,2404,2405,2406,2407]]
@@ -214,7 +313,7 @@ async function check(){
       }
       assert.deepEqual(actual.map(row=>row.sort(([a],[b])=>a-b).map(([,n])=>n)),plan)
     }
-    if(key==='east'||school||key==='books'||key==='labs'||key==='senior'||key==='clinic'||key==='hall'||key==='office'){
+    if(key==='east'||school||key==='books'||key==='labs'||key==='senior'||key==='clinic'||key==='hall'||key==='office'||key==='gym'){
       const {start,run,count,turn,dir=1,mid=0}=room.stairs
       const last=room.levels-1,base=school?0:key==='office'?.13:room.site[1],first=room.firstFlight||0
       assert(!free(start+dir,mid-dir,first)&&!free(start+dir,mid+dir,last),'closed top and bottom flights')
@@ -289,22 +388,72 @@ async function check(){
     if(key==='east'){
       const set=root.getObjectByName('EastDesks')
       for(const key of ['Bookends','DeskFan','PenCup'])assert(set.getObjectByName(key)?.count>1,key+' desk detail')
-      for(const [name,count] of [['WindowDrape',120],['WallClock',20],['LouvreLight',180]])
+      for(const [name,count] of [['WindowDrape',120],['WallClock',19],['LouvreLight',180]])
         assert.equal(root.getObjectByName(name)?.count,count,'middle building '+name)
       const {eastBays}=exportsForTest.exports
       const down=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0),0,.6)
       root.updateMatrixWorld(true)
-      for(const [cx,w] of eastBays)for(let level=0;level<4;level++){
-        const left=cx-w/2,y=level*jinheHeight
-        for(const dx of [.97,2.51]){
-          down.ray.origin.set(left+dx,y+.43,1.42+2.127)
-          const hit=down.intersectObject(root,true)[0]
-          const floor=floorAt(key,left+dx,1.42+2.127,level)-room.site[1]
-          assert(Math.abs(floor-y-(dx<2?.158:0))<.001&&Math.abs(hit?.point.y-floor)<.005,'platform at '+[left,level])
+      env.shells.east.updateMatrixWorld(true)
+      const galleryErrors=[]
+      const [ox,oy,oz]=room.site
+      function galleryFace(x,y,front,material,z,seeThrough=false){
+        const dir=new T.Vector3(0,0,front)
+        for(const surface of [root,env.shells.east]){
+          const origin=new T.Vector3(x,y,5.25)
+          if(surface!==root)origin.add(new T.Vector3(ox,oy,oz))
+          const hit=new T.Raycaster(origin,dir,0,2).intersectObject(surface)[0]
+          const matches=seeThrough&&surface===root?hit?.object.material.transparent:hit?.object.material===material
+          if(!matches||Math.abs(hit.point.z-(surface===root?0:oz)-z)>.017)
+            galleryErrors.push([surface===root?'inside':'outside',x,y,material===materials.wallGlass?'window':'tile',hit?.point.z])
         }
-        for(const x of [left+1.802,left+w-1.045])for(let z=-5.5;z<=(x<cx?-.74:5.59);z+=.11)
-          assert(free(x,z,level),'blocked east class door '+[x,level,z])
       }
+      for(let level=0;level<4;level++){
+        const y=level*jinheHeight
+        if(level)for(const x of [-3.82,0,3.82]){
+          const edge=new T.Raycaster(new T.Vector3(ox+x,oy+y-.13,oz+7.45),new T.Vector3(0,0,-1),0,1)
+          const z=edge.intersectObject(env.shells.east)[0]?.point.z
+          if(!(Math.abs(z-oz-6.7935)<.005))galleryErrors.push(['column gap',x,level,z])
+        }
+        for(const [index,[cx]] of eastBays.entries()){
+          const mid=cx-(1.802-1.045)/2
+          galleryFace(mid+.41,y+1.81,-1,materials.wallGlass,3.742,exportsForTest.exports.eastClasses[level][index]===2421)
+          for(const side of [-1,1])galleryFace(mid+side*1.148,y+2.075,-1,materials.bambooTile,3.817)
+        }
+        for(const x of [-26.74,-19.1,-3.82,0,3.82,11.46,22.92,26.74])
+          galleryFace(x,y+1.686,1,materials.bambooTile,6.3325)
+        for(const x of [-4.273,-.453,3.367]){
+          down.ray.origin.set(x,y+1.014,6.25)
+          down.far=1.04
+          const top=down.intersectObject(root)[0]?.point.y-y
+          if(free(x,6.061,level)!==!!level||!(level?top<.035:top>.65&&top<1))
+            galleryErrors.push(['stand',x,level,top,free(x,6.061,level)])
+        }
+        down.far=.6
+      }
+      assert.equal(galleryErrors.length,0,'east gallery '+JSON.stringify(galleryErrors.slice(0,5)))
+      console.log('PASS east gallery 184 wall, window and column rays, 9 slab edges, 12 floor-specific checks')
+      for(const [cx,w] of eastBays)for(let level=0;level<4;level++){
+        const right=cx+w/2,y=level*jinheHeight
+        for(const dx of [.97,2.51]){
+          down.ray.origin.set(right-dx,y+.43,-1.42-2.127)
+          const hit=down.intersectObject(root,true)[0]
+          const floor=floorAt(key,right-dx,-1.42-2.127,level)-room.site[1]
+          assert(Math.abs(floor-y-(dx<2?.158:0))<.001&&Math.abs(hit?.point.y-floor)<.005,'platform at '+[right,level])
+        }
+        for(const x of [right-1.802,right-w+1.045]){
+          for(let z=5.5;z>=(x>cx?.74:-5.59);z-=.11)
+            assert(free(x,z,level),'blocked east class door '+[x,level,z])
+          const line=new T.Raycaster(new T.Vector3(),new T.Vector3(0,0,-1),0,2.53)
+          for(const height of [.16,.81,1.66,2.2]){
+            line.ray.origin.set(x,y+height,5.35)
+            assert(!line.intersectObject(root).length,'south door clear '+[x,level,height])
+          }
+        }
+        const south=new T.Raycaster(new T.Vector3(cx,y+1.63,5.18),new T.Vector3(0,0,1),0,2)
+        assert(!south.intersectObject(root).length,'class to courtyard sight '+[cx,level])
+      }
+      for(let level=0;level<4;level++)for(let x=-28;x<28;x+=.1)
+        assert(free(x,5.19,level)&&roomName(key,x,5.19,level).endsWith('外廊'),'south gallery at '+[level,x])
     }
     if(key==='senior'){
       const down=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0),0,.6)
@@ -324,7 +473,7 @@ async function check(){
         assert(Math.abs(hand.rotation.z+angle)<1e-5,'clock hand '+i)
       }
     }
-    if(key==='labs'||key==='senior'||key==='east'){
+    if(key==='labs'||key==='senior'){
       for(let x=-28;x<28;x+=.1)assert(free(x,-5.19),'north gallery at '+x)
     }
     if(key==='labs'){
@@ -340,8 +489,32 @@ async function check(){
           assert(free(x,13.941)&&free(x,-13.941),'pool deck at '+x)
         }
       }else{
-        assert(!free(-34.29,10.4)&&!free(19.2,5.78),'bike and table')
-        assert(free(-6,0)&&free(-27,12.778),'court and fitness room access')
+        assert(!free(26.1,-17.3)&&free(27.5,-17.3)&&!free(19.2,5.78,1)&&free(19.2,3.63,1),'bike and upstairs table')
+        assert(!free(-27,-9)&&free(-27,-20.97)&&!free(-9,10.95)&&free(9,10.95),'west and south halls')
+        assert(free(6,-13.35)&&!free(-18,10.95)&&free(27,10.95),'open court with doorways to south hall')
+        assert(!free(16.8,1.9)&&free(16.8,0)&&free(16.8,-1),'honours corridor')
+        assert(free(-6,0)&&!free(-27,12.778)&&free(32.89,-13.35)&&free(23.39,-13.35),'court and east wing access')
+        root.updateMatrixWorld(true)
+        const hoops=root.getObjectsByProperty('isMesh',true).filter(o=>o.material.color?.getHex()===0xd05b31)
+        const vertical=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0),0,.24)
+        for(const x of [-17.85,-7.15])for(const sign of [-1,1]){
+          const z=-7.335+sign*12.411
+          assert(!free(x,z+sign*3)&&free(x,z-sign*2),'basket footprint and approach')
+          for(const side of [-1,1]){
+            vertical.ray.origin.set(x+side*.23,3.16,z)
+            const ring=vertical.intersectObjects(hoops,false)[0]
+            assert(ring&&Math.abs(ring.point.y-3.067)<.004,'main hall hoop '+[x,z])
+          }
+          vertical.ray.origin.set(x,3.16,z)
+          assert(!vertical.intersectObjects(hoops,false).length,'ball fits through rim')
+        }
+        for(const [x,z,dx,dz] of [[5.92,-5.08,1,0],[5.92,4.04,1,0],[-11.04,17.32,0,1],[13.55,17.32,0,1]]){
+          assert(!free(x,z)&&free(x-dx,z-dz)&&free(x+dx,z+dz),'movable net and side clearance')
+          const across=new T.Raycaster(new T.Vector3(x-dx,1.21,z-dz),new T.Vector3(dx,0,dz),0,2)
+          const material=across.intersectObject(root)[0]?.object.material
+          assert(material?.transparent&&material.map&&!material.depthWrite,'net must stay see-through when minified')
+        }
+        for(let x=.1;x<14;x+=.15)assert(free(x,0),'clear aisle from honours wall')
       }
     }
     if(key==='arts'){
@@ -396,7 +569,7 @@ async function check(){
         const stop={x:24.16,z,level,room:key}
         assert(free(stop.x,z,level))
         assert(insidePath(room,stop,[ex,ez],free,0),'resume from landing '+[level,z])
-        assert(Math.abs(floorAt(key,stop.x,z,level)-.13-(i+.5)*jinheHeight)<1e-6)
+        assert(Math.abs(floorAt(key,stop.x,z,level)-room.site[1]-(i+.5)*jinheHeight)<1e-6)
       }
       for(let z=ez;z>0;z-=.1)assert(free(0,z,0),'clear hall at '+z)
       assert.equal(new T.Box3().setFromObject(group.getObjectByName('金河中学教学楼')).max.y>18,true)
@@ -427,7 +600,7 @@ async function check(){
           px=u;pz=v
         }
         assert(Math.hypot(px-target.x,pz-target.z)<(target.radius||2.8),msg)
-        const height=school?0:key==='arts'?.13+artsRise(px,pz):key==='office'?.13:room.site[1]
+        const height=school?0:key==='arts'?room.site[1]+artsRise(px,pz):key==='office'?.13:room.site[1]
         assert.equal(level,goal,msg+' storey')
         assert.equal(roomName(key,px,pz,level),roomName(key,target.x,target.z,goal),msg+' interaction')
         const rise=key==='books'?libraryFloors[goal]:goal*(room.height||jinheHeight)
@@ -505,7 +678,7 @@ async function check(){
   }
   for(const d of [-1,1]){
     const x=field.x+d*51.86
-    const centres=d<0?[13.6,20.4,27.2,34,40.8,47.6]:[9.3,17.3,25.3,33.3,41.3,49.3]
+    const centres=d<0?[13.6,20.4,27.2,34,40.8,47.6]:[11.8,24.8,37.8,50.8,63.8,76.8]
     for(const side of [-1,1])for(const [j,dz] of centres.entries()){
       const z=field.z+side*dz
       ray.ray.origin.set(x,10,z)
@@ -547,6 +720,33 @@ async function check(){
       assert(!hit,'no canopy over the east stands')
       ray.ray.origin.set(field.x+51.8,20,field.z)
       assert(ray.intersectObject(group)[0]?.point.y>12,'east flagpole')
+      const flag=new T.Raycaster(new T.Vector3(x-1.4,13.44,field.z+1),new T.Vector3(0,0,-1),0,2)
+      const cloth=flag.intersectObject(group)[0]?.object
+      assert(cloth?.userData.mobile&&cloth.material.map,'east stand flag carried by the mast')
+      for(const side of [-1,1]){
+        for(const dz of [7.55,77.25])
+          assert(env.solids.some(([a,b,c,d])=>a<=field.x+49.18&&c>=field.x+49.18&&b<field.z+side*dz&&d>field.z+side*dz),'front half-step collision')
+        ray.ray.origin.set(field.x+51.8-1.77,1.1,field.z+side*.788)
+        assert.equal(ray.intersectObject(group)[0]?.object.material,materials.limestone,'stone stair cheek')
+        ray.ray.origin.set(-68.7,2.93,field.z+side*4.17)
+        const header=ray.intersectObject(group)[0]
+        assert(header?.point.y>2.44&&header.point.y<2.57,'east gate transom')
+      }
+      const apron=[[-75.6,-176],[-71,-172.1],[-69.2,-179.9],[-65,-98],[-63,-134],[-66,-224]]
+      for(const [sx,sz] of apron){
+        ray.ray.origin.set(sx,.76,sz)
+        const hit=ray.intersectObject(group)[0]
+        assert.equal(hit?.object.material.color.getHex(),0x458055,'continuous green surface at '+[sx,sz])
+        assert(Math.abs(hit.point.y-groundHeight(sx,sz))<.054,'field edge ground height')
+      }
+      for(const side of [-1,1])for(const end of [5.3,79.5]){
+        const direction=side*(end===5.3?1:-1)
+        const face=new T.Raycaster(new T.Vector3(),new T.Vector3(0,0,direction),0,1.5)
+        for(const dx of [-1.7,-.97,0,1.14,2.15]){
+          face.ray.origin.set(field.x+51.8+dx,.32,field.z+side*end-direction)
+          assert.equal(face.intersectObject(group)[0]?.object.material.color.getHex(),tiers[1],'ochre end wall '+[side,end,dx])
+        }
+      }
       assert(env.solids.some(([a,b,c,e])=>a<x&&x<c&&b<field.z&&field.z<e),'flag base collision')
       for(const side of [-1,1])for(let i=-4;i<=4;i+=.12)
         for(const dz of [3.95,4.4,4.87])test('beside the flag base',x+i,field.z+side*dz)
@@ -568,21 +768,115 @@ async function check(){
     ray.ray.origin.set(x,.73,z)
     assert(ray.intersectObjects(asphalt,false).length,'north road surface '+x)
   }
-  for(const [cx,cz,w] of [[-78,-82,5.85],[-78,-29,6.4],[-78,13,6.4],[0,-160,10],[89.073,-67.55,5.96]])
+  for(const [cx,cz,w] of [[-78,-82,5.85],[-78,spots.gym.z,6.4],[-78,spots.pool.z,6.4],[0,-160,10],[89.073,-67.55,5.96]])
     for(let x=cx-w;x<=cx+w;x+=.206)for(const dz of [-.758,0,.758])test('crosswalk',x,cz+dz)
   // The west sidewalk turns along the arcade wall. The garden paving begins at |x| = 20.
   for(let x=-90;x<=-69.65;x+=.18)for(const dz of [-1,0,1])test('Jinhe crosswalk',x,97.41+dz)
+  for(let x=-98.38;x<=-78;x+=.135)for(const dz of [-.38,0,.38])test('Jinhe east entry',x,71+dz)
+  for(const d of [-1,1])for(const z of [71+8*d,71+13*d,71+17*d])
+    assert(env.solids.some(([a,b,c,e])=>a<=-91.68&&c>=-91.68&&b<=z&&e>=z),'Jinhe east fence '+z)
+  assert(!env.trees.some(([x,z])=>x>-165&&x< -99&&z>92.7&&z<95.45),'Jinhe front hedge only')
+  for(const x of [-133.47,-132,-130.53]){
+    ray.ray.origin.set(x,16,100.461)
+    const pole=ray.intersectObject(group)[0]
+    assert(pole?.point.y>11&&pole.point.y<14,'three Jinhe flagpoles '+x)
+  }
+  for(const d of [-1,1]){
+    const face=new T.Raycaster(new T.Vector3(),new T.Vector3(d,0,0),0,1.2)
+    const x=-132+5.74*d
+    for(const z of [93.21,94.11,95.01]){
+      face.ray.origin.set(x-.9*d,1.46,z)
+      assert(face.intersectObject(group)[0]?.object.material.transparent,'Jinhe board facing the steps '+[x,z])
+      assert(env.solids.some(([a,b,c,e])=>a<x&&x<c&&b<z&&z<e),'short board collision '+[x,z])
+    }
+    face.ray.direction.set(0,0,-1)
+    for(const i of [-1.5,-.5,.5,1.5]){
+      face.ray.origin.set(-132+21.72*d+i*3.515,1.49,96.51)
+      assert(face.intersectObject(group)[0]?.object.material.transparent,'four panels facing the track '+[d,i])
+    }
+  }
+  for(let x=-164;x<=-100;x+=.25)for(const z of [96.3,97.41,98.52])test('Jinhe south road',x,z)
+  for(let z=92;z<99;z+=.25)for(const x of [-134,-132,-130])test('Jinhe steps',x,z)
   for(let z=81;z<=117;z+=.18)for(const x of [-70.55,-69.65])test('west sidewalk',x,z)
+  const arcadeHits=[]
+  for(const d of [-1,1]){
+    for(const z of [79.75,119.35]){
+      for(const side of [-1,1])for(let t=1.68;t<3.48;t+=.093){
+        const x=66.448*d,v=z+t*side
+        test('gallery steps',x,v)
+        stepRay.ray.origin.set(x,1,v)
+        assert(Math.abs(stepRay.intersectObject(group)[0]?.point.y-groundHeight(x,v))<.158,'floor under gallery steps '+[x,v])
+      }
+      for(const offset of [-.76,0,.76]){
+        for(let t=59;t<=71;t+=.104)test('open arcade to garden',t*d,z+offset)
+        const sight=new T.Raycaster(undefined,undefined,0,11)
+        for(const dir of [-1,1])for(const y of [.17,.44,.78,1.03,1.6,2.22]){
+          sight.ray.origin.set(d*(dir>0?60:71),y,z+offset)
+          sight.ray.direction.set(d*dir,0,0)
+          const hit=sight.intersectObject(group)[0]
+          if(hit)arcadeHits.push([d,z,offset,dir,y,Number(hit.point.x.toFixed(3))])
+        }
+      }
+    }
+    const tower=new T.Raycaster(new T.Vector3(d*73,8,148.8),new T.Vector3(-d,0,0),0,5.26)
+    assert(tower.intersectObject(group).some(h=>h.object.material===materials.terracotta),'tower red side '+d)
+  }
+  assert.equal(arcadeHits.length,0,'arcade blocked [side,door,offset,direction,height,x] '+JSON.stringify(arcadeHits))
+  for(const z of [79.75,119.35])for(const side of [-1,1]){
+    for(let i=0;i<6;i++){
+      const v=z+side*(1.64+.298*(i+.5))
+      stepRay.ray.origin.set(66.448,1.1,v)
+      const y=stepRay.intersectObject(group)[0]?.point.y
+      assert(Math.abs(y-(i+1)*.143)<.012&&Math.abs(y-groundHeight(66.448,v))<.078,'six east arcade steps '+[z,side,i,y])
+    }
+    const panel=new T.Raycaster(new T.Vector3(66.448,2.31,z+side*2.94),new T.Vector3(1,0,0),0,1.475)
+    const hit=panel.intersectObject(group)[0]
+    assert(hit?.object.material.map&&hit.distance>1.3&&hit.distance<1.45,'notice facing inward above stairs '+[z,side])
+    panel.ray.origin.y=1.197
+    const lip=panel.intersectObject(group)[0]
+    assert(lip?.distance>1.376&&lip.distance<1.414,'notice ledge behind handrail '+[z,side,lip?.distance])
+    const wall=new T.Raycaster(new T.Vector3(66.448,1.46,z+side*5.15),new T.Vector3(-1,0,0),0,1.8)
+    assert(wall.intersectObject(group)[0]?.object.material===materials.facade,'east parapet above raised floor')
+    wall.ray.origin.y=2.21
+    assert(wall.intersectObject(group)[0]?.object.material===materials.trim,'east courtyard white rail')
+    wall.ray.origin.y=2.45
+    assert(!wall.intersectObject(group).length,'open between grille bars')
+    const lamp=new T.Raycaster(new T.Vector3(66.448,3,z+4.4*side),new T.Vector3(0,1,0),0,.4)
+    assert(lamp.intersectObject(group)[0]?.object.material===materials.light,'round east passage lamp')
+    lamp.ray.origin.x+=.21
+    assert(!lamp.intersectObject(group).length,'edge of passage lamp')
+  }
+  for(let t=111;t<=127;t+=.13)test('cycle aisle',61.334,t)
   for(const dir of [-1,1])for(let r=12;r<70;r+=.275){
     const z=174-2.85*Math.cos((Math.max(r,20)-20)*.282)
     for(const dz of [-.85,0,.85])test('front garden path',dir*r,z+dz)
   }
-  for(const [x,rows] of [[-148.45,[129,147,165]],[-106.04,[114.7,132.7]]])
+  for(let z=103;z<167;z+=.35)for(let j=-3;j<=3;j++)test('Jinhe straight',-132+j*1.155,z)
+  for(const [x,rows] of [[-152.88,[129,147,165]],[-106.04,[114.7,132.7]]])
     for(const z of rows)for(const d of [-1,1]){
       test('Jinhe court',x+d*13.9,z)
-      const u=x+d*15.39
+      const u=x+d*14.66
       assert(env.solids.some(([a,b,c,e])=>a<u&&u<c&&b<z&&z<e),'Jinhe hoop')
+      test('Jinhe rear clearance',u+d*.75,z)
+      for(const side of [-1,1]){
+        ray.ray.origin.set(x+d*8.2+side*1.81,1,z)
+        assert.equal(ray.intersectObject(group)[0]?.object.material,materials.trim,'complete free throw circle')
+      }
+      const pane=new T.Raycaster(new T.Vector3(x+d*12.12,3.709,z+.53),new T.Vector3(d,0,0),0,1.27)
+      assert(pane.intersectObject(group)[0]?.object.material.transparent,'Jinhe clear backboard '+[x,z,d])
+      ray.ray.origin.set(u,4.41,z)
+      assert(ray.intersectObject(group)[0]?.point.y>3.82,'Jinhe truss upright '+[x,z,d])
     }
+  for(const z of [144.63,149.66,154.69]){
+    ray.ray.origin.set(-106.04,3.1,z)
+    assert(ray.intersectObject(group)[0]?.point.y>2.12,'Jinhe court net top '+z)
+    assert(env.solids.some(([a,b,c,d])=>a< -106.04&&c> -106.04&&b<z&&z<d),'Jinhe court net collision '+z)
+  }
+  for(let x=-121;x< -91;x+=.29)for(const z of [143.66,156.44])test('Jinhe net bypass',x,z)
+  for(const z of [160,169]){
+    ray.ray.origin.set(-106.04+1.98,1,z)
+    assert.notEqual(ray.intersectObject(group)[0]?.object.material,materials.trim,'obsolete south court lines')
+  }
   // Include the two metres of pavement at each end of the painted crossing.
   for(const [x,z,size] of env.hedges){
     if(Math.abs(z+52.7)<1.3+size)assert(Math.abs(x-75.545)>7.713/2+2+size,'hedge in art crossing at '+x+', '+z)
@@ -594,9 +888,43 @@ async function check(){
   assert.equal(heading,Math.PI/2)
   assert(outside(door)[0]>75.545+7.713/2,'return to the pavement')
   for(let x=westX;x<door.x-.32;x+=.1)for(const dz of [-.87,0,.87])test('west entrance',x,door.z+dz)
+  for(const dz of [-7,0,7]){
+    const steps=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0),0,2)
+    let h=0
+    for(let x=79.63;x<=82.98;x+=.046){
+      steps.ray.origin.set(x,1.282,door.z+dz)
+      const y=groundHeight(x,door.z+dz)
+      assert(Math.abs(y-h)<.04&&Math.abs(steps.intersectObject(group)[0]?.point.y-y)<.079,'arts front stairs '+[x,dz,y])
+      h=y
+    }
+    assert(Math.abs(h-.868)<.001,'arts front landing at '+dz)
+  }
   for(const key of ['gym','pool']){
     const {x,z}=spots[key]
     for(let dx=.5;dx<10;dx+=.25)for(let dz=-2.5;dz<=2.5;dz+=.25)test(key+' approach',x+dx,z+dz)
+  }
+  const [px,,pz]=rooms.pool.site
+  const poolFrame=env.buildings.pool.groups.filter(o=>o!==env.shells.pool)
+  const beam=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0),0,24)
+  function roof(x,z){
+    beam.ray.origin.set(px+x,22,pz+z)
+    return beam.intersectObjects(poolFrame)[0]?.point.y
+  }
+  assert(roof(2,0)>roof(2,18)+2&&Math.abs(roof(2,0)-roof(31,0))<.25,'barrel spans the width of the pool')
+  for(const direction of [-1,1])for(let i=-36;i<=36;i++){
+    const z=i*.53
+    assert(Math.abs(roof(direction*37.65,z)-roof(2,z))<.12,'pool gable follows the roof at '+z)
+  }
+  for(const z of [-6.4,0,6.4]){
+    assert(env.solids.some(([a,b,c,d])=>a<px+40&&px+40<c&&b<pz+z&&pz+z<d),'pool canopy column '+z)
+  }
+  for(const z of [-3.2,3.2])for(let x=38.3;x<44;x+=.2)test('pool lobby steps',px+x,pz+z)
+  for(const p of exportsForTest.exports.porches){
+    for(const delta of [.51,1.36,p.depth-.69,p.depth-.43,p.depth-.16]){
+      const x=p.x+(p.east?delta:0),z=p.z+(p.east?0:delta)
+      beam.ray.origin.set(x,.49,z)
+      assert(Math.abs(beam.intersectObject(group)[0]?.point.y-groundHeight(x,z))<.034,'visible tread '+[x,z])
+    }
   }
   assert(plaza.spireZ<0 && plaza.flagZ>0 && Math.hypot(spots.board.x,spots.board.z-plaza.flagZ)<10)
   assert.equal(groundHeight(0,plaza.flagZ),0)
@@ -660,7 +988,14 @@ async function check(){
     if(![1,1.5,2,2.5].some(r=>[[0,r],[0,-r],[r,0],[-r,0]].some(([dx,dz])=>walk[idx(x+dx,z+dz)]===2)))
       problems.push(['out of reach',key])
   }
-  for(const [x,z] of [[-52,-224],[-55,-193]])assert(env.solids.some(([a,b,c,d])=>a<=x&&x<=c&&b<=z&&z<=d),'court net or bars '+[x,z])
+  assert(!env.trees.some(([x,z])=>x>-74&&x< -61&&z< -75&&z> -259),'east stand strip must be treeless')
+  for(const [x,z] of [[-52,-224],[-65,-111],[-62,-78.9],[-86,-86.6],[-68.7,-176],[-39,-200]])
+    assert(env.solids.some(([a,b,c,d])=>a<=x&&x<=c&&b<=z&&z<=d),'court net, gate or bars '+[x,z])
+  for(let t=-3;t<=3;t+=.12)for(const offset of [-.52,0,.52]){
+    test('court gate',-66+offset,-78.9+t)
+    test('track gate',-78+offset,-86.6+t)
+    for(const side of [-1,1])test('flag side gate',-68.7+t,field.z+side*4.26+offset)
+  }
   for(const [x,z] of [[-53,-212],[-45,-224],[-48,-196],[-64,-160],[-34,-246],[-14,-80]])test('ball court access',x,z)
   const navigate=navigatorFor(env.solids)
   const goals=['board','field','friend','captain','poet',...Object.keys(rooms)]

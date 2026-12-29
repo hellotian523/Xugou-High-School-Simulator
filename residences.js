@@ -5,6 +5,20 @@ import {livingInterior} from './rooms.js'
 const {PI}=Math
 const green=0x426563,red=0xb34132,rust=0xcf5736
 const glazing=new T.MeshStandardMaterial({color:0xafd4e0,metalness:.23,roughness:.24,transparent:true,opacity:.19,depthWrite:false,side:T.DoubleSide})
+// Shared cutout keeps the white grille see-through on both sides of every bay.
+function grille(){
+  const map=drawn(512,384,c=>{
+    c.strokeStyle='#fff6e4';c.lineWidth=7
+    c.beginPath()
+    for(let i=0;i<=10;i++){const x=4+i*50.4;c.moveTo(x,0);c.lineTo(x,384)}
+    for(const y of [5,23,379]){c.moveTo(0,y);c.lineTo(512,y)}
+    for(const x of [180,332]){
+      c.moveTo(x-147,201);c.lineTo(x,132);c.lineTo(x+147,201);c.lineTo(x,270);c.closePath()
+    }
+    c.stroke()
+  })
+  return new T.MeshStandardMaterial({map,side:T.DoubleSide,alphaTest:.26,alphaToCoverage:true})
+}
 
 // Both the distant facade and occupied interior use the same bay centres.
 export function residence(b,env,room){
@@ -13,24 +27,45 @@ export function residence(b,env,room){
   const {m,box,group,sign,plane}=b
   const w=right-left,d=front-back,h=levels*height,z=(front+back)/2
   const glasshouse=key==='eastWing3',industrial=key.startsWith('northWing')
-  const trim=id?red:industrial?0x537585:glasshouse?green:0x965547
-  const tint=id?m.facade:glasshouse?0xc0ddd1:m.cream
+  const garage=key==='eastWing2',storage=key==='eastWing1',shed=garage||storage
+  const trim=id?red:industrial||shed?0x627575:glasshouse?green:0x965547
+  const tint=id?m.sandstone:glasshouse?0x558276:shed?m.masonry:m.limestone
+  const skirt=id?m.metalPanel.clone():null
+  if(id){skirt.color.set(0x555861);m.dormGrid??=grille()}
   function bay(u,W,level,door=false){
-    const wall=id&&!level?m.terracotta:tint
+    const wall=id&&!level?skirt:tint
     const pane=(level+Math.round(Math.abs(u)))%4
-    const bottom=door?0:glasshouse?.36:.84,top=door?2.65:height-.39
-    const opening=door?2.34:Math.min(W-.45,id?2.06:glasshouse?4.08:2.82)
+    const bottom=door?0:glasshouse?.36:shed?2.14:industrial?1.08:.84,top=door?2.65:height-.39
+    const opening=door?2.34:Math.min(W-.45,id?2.06:glasshouse||industrial||shed?4.08:2.26)
+    const frame=id||industrial||shed||glasshouse?m.trim:green
     const end=(W-opening)/2
+    if(shed&&!door){
+      const H=garage?3.34:bottom
+      for(const s of [-1,1]){
+        const x=u+s*opening/4
+        box(x,H/2,.13,opening/2-.034,H,.12,0x515957)
+        for(let i=.38;i<H;i+=.38)box(x,i,.197,opening/2-.044,.015,.023,0x333c3a)
+        box(u+s*.113,1.232,.24,.049,.251,.076,m.steel)
+      }
+      if(garage){box(u,height/2,0,W,height,.182,wall);return}
+    }
     box(u,(top+height)/2,0,W,height-top,.182,wall)
     if(bottom)box(u,bottom/2,0,W,bottom,.182,wall)
     for(const s of [-1,1]){
       box(u+s*(opening+end)/2,(top+bottom)/2,0,end,top-bottom,.182,wall)
-      box(u+s*opening/2,(top+bottom)/2,.048,.067,top-bottom,.124,green)
+      box(u+s*opening/2,(top+bottom)/2,.048,.067,top-bottom,.124,door?m.steel:frame)
     }
     if(door){
-      box(u,top+.015,.046,opening,.083,.238,green)
+      box(u,top+.015,.046,opening,.083,.238,m.steel)
       for(const s of [-1,1]){
         const a=u+s*1.139
+        if(id){
+          plane(a,1.302,-.554,1.1,2.523,glazing,[0,PI/2,0])
+          for(const y of [.097,1.129,2.395,2.568])box(a,y,-.554,.078,.084,1.115,m.steel)
+          for(const z of [-1.097,0])box(a,1.293,z,.065,2.59,.064,m.steel)
+          box(a-s*.095,1.231,-.957,.045,1.703,.045,m.steel)
+          continue
+        }
         box(a,1.182,-.557,.055,2.34,1.075,green)
         box(a-s*.008,1.43,-.56,.06,1.406,.934,m.window)
         box(a-s*.059,1.122,-.947,.056,.412,.043,m.steel)
@@ -38,8 +73,14 @@ export function residence(b,env,room){
       return
     }
     plane(u,(top+bottom)/2,.021,opening,top-bottom,glazing)
-    box(u,(top+bottom)/2,.071,.047,top-bottom,.067,green)
-    box(u,top-.503,.082,opening,.051,.062,green)
+    box(u,(top+bottom)/2,.071,.047,top-bottom,.067,frame)
+    box(u,top-.503,.082,opening,.051,.062,frame)
+    if(industrial||shed)for(const s of [-1,1])box(u+s*opening/4,(top+bottom)/2,.071,.05,top-bottom,.067,frame)
+    if(id){
+      plane(u,bottom+.762,.231,opening+.037,1.51,m.dormGrid).castShadow=true
+      box(u,bottom+1.509,.167,opening+.03,.033,.166,m.trim)
+      if(!level)box(u,.246,.103,W,.492,.048,m.granite)
+    }
     box(u,bottom-.049,.086,opening+.197,.109,.388,m.masonry)
     box(u,bottom+.01,.091,opening+.237,.031,.386,m.trim)
     if(id&&pane<2)box(u+(pane?.791:-.791),1.816,-.113,.343,1.841,.037,pane?0x406f6c:0x4c8882)
@@ -48,7 +89,12 @@ export function residence(b,env,room){
     for(const side of [-1,1]){
       const a=side>0?right:left
       box(a,h/2,z,.193,h,d,tint)
-      if(id)box(a+side*.021,height/2,z,.196,height,d,m.terracotta)
+      if(id)box(a+side*.021,height/2,z,.196,height,d,skirt)
+      if(glasshouse){
+        const n=Math.ceil(d/2.42)
+        for(let i=0;i<=n;i++)box(a+side*.115,h/2,back+i*d/n,.077,h,.074,m.trim)
+        for(const y of [.51,2.781,h])box(a+side*.116,y,z,.079,.079,d,m.trim)
+      }
       group(a+side*.109,0,z,side*PI/2,()=>{
         if(id){
           sign(id+' 号公寓',-2.74,1.91,.023,2.59,.823,'#a03427','#fff8e8')
@@ -75,37 +121,60 @@ export function residence(b,env,room){
       })
     }
     box(offset,h+.049,z,w+.731,.206,d+.824,trim)
-    box(offset,h+.181,z,w-.153,.067,d-.204,m.masonry)
-    box(offset,2.936,front+.953,5.761,.444,2.478,trim)
-    box(offset,3.18,front+.971,5.842,.07,2.571,m.trim)
-    sign(name,offset,2.946,front+2.207,3.337,.394,'#fff3d1')
+    box(offset,h+.181,z,w-.153,.067,d-.204,id?m.limestone:m.masonry)
+    if(id)for(const s of [-1,1])box(offset+s*w/2,h+.158,z,.21,.344,d+.19,rust)
+    const water=key==='northWing0',porch=id||water||key==='store'||key==='staff'
+    if(id){
+      box(offset,3.016,front+.769,3.864,.607,1.574,0x952b26)
+      b.cylinder(offset,2.677,front+.814,.142,.082,m.light)
+      b.put(new T.TorusGeometry(.211,.014,6,36),m.trim,offset,3.016,front+1.566)
+      sign(String(id),offset,3.016,front+1.58,.356,.411,'#fff4da')
+    }else if(porch){
+      box(offset,2.936,front+.953,5.761,.444,2.478,trim)
+      box(offset,3.18,front+.971,5.842,.07,2.571,m.trim)
+      sign(water?'水　房':name,offset,2.946,front+2.207,3.337,.394,'#fff3d1')
+    }else{
+      box(offset,2.816,front+.465,3.016,.137,1.122,trim)
+      sign(name,offset,3.128,front+.112,1.793,.308,'#384a4a')
+    }
     if(key==='store')for(const c of cells)if(c.code===107||c.code===108){
       const color=c.code===107?'#296357':'#295681'
       sign(c.kind,c.x,3.405,front+.154,3.62,.527,'#ffffff',color)
     }
     for(const s of [-1,1]){
-      const x=offset+s*2.61
-      box(x,1.394,front+1.78,.419,2.788,.419,m.facade)
-      box(x,.237,front+1.78,.473,.474,.473,m.granite)
-      env.block(cx+x,cz+front+1.78,.51,.51)
+      if(!porch)continue
+      const x=offset+s*(id?1.766:2.61)
       if(id){
-        const len=w/2-4.12
-        for(const a of [-1,1]){
-          const X=offset+s*(len/2+3.02),Z=z+a*2.463
-          box(X,h+.724,Z,len,.104,3.619,0x394d60).rotation.x=.158
-          for(let i=0;i<=Math.round(len/1.94);i++)
-            box(X+len*(i/Math.round(len/1.94)-.5),h+.785,Z,.037,.042,3.614,m.steel).rotation.x=.158
-          for(const k of [-1,0,1])box(X,h+.783-k*.277,Z+k*1.753,len,.035,.048,m.steel)
-        }
+        box(x,1.358,front+.769,.332,2.716,1.574,0x952b26)
+        env.block(cx+x,cz+front+.769,.334,1.574)
+      }else{
+        box(x,1.394,front+1.78,.419,2.788,.419,water?trim:m.facade)
+        box(x,.237,front+1.78,.473,.474,.473,m.granite)
+        env.block(cx+x,cz+front+1.78,.51,.51)
       }
     }
     if(id){
-      box(offset,h+1.424,z+1.56,4.158,2.493,4.753,tint)
-      box(offset,h+2.734,z+1.56,4.614,.244,5.31,rust)
-      box(offset-.671,h+1.46,z+3.96,1.194,1.161,.11,m.window)
-      box(offset+.775,h+1.162,z+3.96,.861,1.961,.11,m.metalPanel)
+      // Website views 90 and 162. The western enclosure and panel runs scale with the roof.
+      const west=offset-.303*w,cap=Math.max(4.12,w*.113)
+      box(west,h+1.037,z,cap,1.68,4.62,tint)
+      box(west,h+1.948,z,cap+.38,.18,5.01,trim)
+      box(west,h+2.033,z,cap-.11,.057,4.52,m.limestone)
+      const span=w*.491,count=Math.round(span/1.57),centre=offset+w*.076
+      for(const row of [-1,1]){
+        const Z=z+row*1.72
+        box(centre,h+.684,Z,span,.08,2.78,0x315b82).rotation.x=.171
+        for(let i=0;i<=count;i++){
+          const x=centre+span*(i/count-.5)
+          box(x,h+.729,Z,.039,.026,2.798,m.trim).rotation.x=.171
+          if(i%3===0||i===count)for(const s of [-1,1]){
+            const height=.432-s*.189
+            box(x,h+.209+height/2,Z+s*1.1,.057,height,.058,m.steel)
+          }
+        }
+        for(const s of [-1,1])box(centre,h+.72-s*.236,Z+s*1.37,span,.034,.035,m.trim)
+      }
     }
-    if(industrial||glasshouse||key==='eastWing2'){
+    if(glasshouse){
       const pitch=glasshouse?.255:.13
       for(const s of [-1,1]){
         box(offset+s*w/4,h+.141+w*Math.tan(pitch)/4,z,w/2/Math.cos(pitch)+.345,.14,d+.884,glasshouse?0x9ebfbc:0x547694).rotation.z=-s*pitch

@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {rooms,spots,studios} from './campus.js'
-import {planter} from './details.js'
+import {glazing} from './details.js'
 
 const {PI}=Math
 const [cx,base,cz]=rooms.arts.site
@@ -9,19 +9,19 @@ const half=cx-spots.arts.x
 // Keep the envelope in both views. Only the inexpensive glazing behind the
 // openings is swapped out when the entrance and studios come within sight.
 export function artsDistant({box,m}){
-  box(spots.arts.x+.31,2.24,cz,.09,4.25,26.85,m.wallGlass)
-  box(cx,2.415,cz+26.16,41.4,3.45,.071,m.glass)
+  box(spots.arts.x+.31,base+1.461,cz,.09,2.91,8.67,m.wallGlass)
+  box(cx,base+2.331,cz+26.16,41.4,3.45,.071,m.glass)
 }
 
 export function artsBuilding(b,env){
-  const {box,group,part,m,rod,shade}=b
+  const {box,group,part,m,rod}=b
   const rain=0x587994,iron=0x425162
   const clear=new T.MeshStandardMaterial({color:0x9db3bf,metalness:.22,roughness:.16,
     transparent:true,opacity:.29,depthWrite:false,side:T.DoubleSide})
   const white=0xe5ebeb
   group(cx,base,cz,0,()=>{
     // The flight tower is higher than the auditorium. The glazed wing is one storey.
-    box(0,-.139,5.89,42,.216,41.15,m.granite)
+    box(0,-base/2,5.89,42,base-.008,41.15,m.granite)
     box(0,5.96,-14.544,41.96,11.92,.243,m.facade)
     box(0,8.352,14.545,41.96,7.018,.223,m.facade)
     box(20.846,7.953,0,.275,15.91,29.25,m.facade)
@@ -49,6 +49,14 @@ export function artsBuilding(b,env){
       for(let i=0;i<12;i++)box(x,y+.197,-13.6+2.47*i,w-.31,.057,.042,iron)
     }
     group(21.044,0,0,PI/2,()=>{
+      box(0,1.623,0,3.481,3.254,.165,m.steel)
+      for(let j=-1.5;j<=1.5;j++){
+        box(j*.829,1.316,.106,.781,2.508,.091,m.wallGlass)
+        box(j*.829,2.883,.106,.781,.529,.091,m.wallGlass)
+      }
+      for(const s of [-1,1])box(s*.112,1.191,.186,.029,.742,.088,m.trim)
+      for(let j=0;j<6;j++)box(0,-.074-j*.144,.238+j*.272,4.062,.152,.282,m.masonry)
+      env.block(cx+21.84,cz,1.695,4.066)
       for(let i=-4;i<=4;i++){
         box(3.094*i,14.339,0,2.72,1.14,.094,iron)
         for(let j=-1;j<=1;j++)box(3.094*i+j*.859,14.339,.047,.775,.971,.051,m.glass)
@@ -59,45 +67,67 @@ export function artsBuilding(b,env){
     box(20.934,16.59,0,.081,.057,28.512,m.steel)
     // Approach from the square. In this local frame +Z looks west and +X runs south.
     group(-half,0,0,-PI/2,()=>{
+      const steel=0x548394,glazed=0x284254,trim=0xe2ddd1
       for(const d of [-1,1]){
-        box(13.91*d,5.89,-.084,1.49,11.795,.219,m.facade)
-        for(const y of [.526,4.934,5.58,8.78,9.53])box(13.917*d,y,.058,1.51,.148,.125,rain)
-        for(let j=0;j<3;j++){
-          const u=(9.39+j*1.917)*d
-          part('ArtsColumn',u,-base,2.326)
-          shade(u,2.326,2.44,2.44,-.103)
-          env.block(spots.arts.x-2.326,cz+u,.87,.87)
+        const x=d*12.156
+        box(x,5.761,1.022,4.996,13.245,2.073,m.facade)
+        for(const y of [3.669,6.788,10.831,12.072])box(x,y,1.082,5.069,.143,2.177,steel)
+        box(x,12.514,1.067,5.141,.279,2.279,m.limestone)
+        env.block(spots.arts.x-1.019,cz+x,2.105,4.997)
+        if(d<0){
+          box(x,5.244,2.143,2.331,11.478,.137,m.wallGlass)
+          for(let j=-6;j<=6;j++)box(x+.179*j,3.813,2.263,.037,8.593,.066,m.trim)
+          for(let j=0;j<6;j++)box(x,1.18+j*1.694,2.253,2.386,.073,.144,m.steel)
+          for(const s of [-1,1])box(x+s*1.166,5.246,2.228,.091,11.54,.176,m.trim)
+        }else{
+          for(let i=-2;i<=2;i++)for(let k=-1;k<=1;k++)box(x+i*.586,8.607+k*.616,2.075,.206,.209,.084,iron)
+          glazing(b,x+.798,1.27,2.081,1.822,1.336,2)
+          for(let i=0;i<4;i++){
+            box(15.69+i*1.421,1.91,.064,1.348,3.756,.132,steel)
+            glazing(b,15.69+i*1.421,1.908,.155,1.094,3.347,i)
+          }
         }
+        box(d*6.978,3.492,.014,5.514,6.984,.184,m.wallGlass)
+        for(let j=0;j<4;j++)box(d*(4.387+j*1.329),3.496,.114,.044,6.99,.08,iron)
+        for(let j=0;j<5;j++)box(d*6.99,.471+j*1.394,.122,5.519,.052,.071,iron)
+        box(d*9.936,-.17,1.651,.893,1.396,3.221,0x304745)
+        for(let j=0;j<5;j++)env.hedges.push([spots.arts.x-.36-.59*j,cz+d*9.936,.882])
+        env.block(spots.arts.x-1.651,cz+d*9.936,3.221,.893)
       }
-      box(0,11.962,-.852,29.74,.633,8.31,m.facade)
-      box(0,12.302,-.852,29.95,.126,8.553,m.steel)
-      box(0,12.428,-.852,29.55,.164,8.171,rain)
-      for(let u=-12;u<=12;u+=2){
-        box(u,11.619,1.423,.451,.063,.448,iron)
-        box(u,11.58,1.423,.378,.026,.373,m.light)
+      box(0,11.966,.774,19.446,1.869,1.987,m.facade)
+      box(0,12.951,0,29.812,.14,.938,m.limestone)
+      for(let u=-15;u<=15;u++){
+        box(u*.956,12.725,1.807,.153,.228,4.316,m.limestone)
       }
-      for(let i=-7;i<=7;i++){
-        const u=i*1.75
-        box(u,7.696,-.079,1.749,7.943,.126,m.glass)
-        for(const y of [4.24,6.54,8.643,10.91])box(u,y,.002,1.748,.045,.087,iron)
+      box(0,12.703,3.904,29.493,.319,.241,0x853831)
+      box(0,6.958,.87,19.679,.481,2.34,m.granite)
+      for(let j=-5;j<5;j++){
+        const u=(j+.5)*1.932
+        box(u,8.953,1.708,1.919,3.614,.098,m.panes[(j+6)%4])
+        for(const k of [-1,0,1])box(u+.927*k,8.951,1.788,.072,3.61,.069,m.trim)
+        box(u,9.656,1.799,1.899,.078,.081,m.trim)
       }
-      for(let i=-7.5;i<=7.5;i++)box(i*1.75,7.593,.023,.074,8.13,.222,m.steel)
-      part('ArtsPlaque',0,8.683,.255)
-      ;[...'艺术馆'].forEach((letter,i)=>part('Glyph'+letter.codePointAt(0),(i-1)*2.257,8.683,.389).scale.set(1.393,1.393,1))
-      box(0,3.761,.372,11.57,.29,1.36,m.granite)
-      box(0,3.875,.401,11.74,.075,1.442,m.trim)
-      box(0,3.099,-.021,26.263,1.136,.091,m.glass)
-      for(const y of [2.525,3.662])box(0,y,.044,26.35,.089,.139,m.steel)
-      for(let i=-10;i<=10;i++)box(i*1.25,3.066,.062,.065,1.102,.122,m.steel)
+      for(let i=-5;i<=5;i++)box(i*1.932,8.95,1.829,.147,3.841,.296,steel)
+      box(0,10.899,1.012,19.622,.27,2.031,steel)
+      for(const [i,letter] of [...'艺术馆'].entries())part('Glyph'+letter.codePointAt(0),(i-1)*2.634,11.782,1.877).scale.set(1.19,1.19,1)
+      box(0,5.524,1.527,11.861,.398,3.156,m.limestone)
+      box(0,4.742,-.026,8.712,3.781,.174,m.wallGlass)
+      for(let i=-2;i<=2;i++)box(i*1.714,4.742,.091,.044,3.791,.088,iron)
+      for(const y of [3.279,4.657,6.049])box(0,y,.091,8.779,.046,.091,iron)
+      box(0,2.841,0,8.684,.092,.312,trim)
+      box(0,3.126,0,8.783,.498,.219,trim)
+      box(0,2.613,.016,8.615,.372,.054,clear)
+      for(const i of [-3,-1,1,3])box(i*1.369,2.626,.068,.07,.435,.132,trim)
       // Centre pair held open. Sidelights and door frames retain clear glass.
       for(const d of [-1,1]){
-        for(let j=1;j<=9;j++){
-          const u=d*(j+.5)*1.31
-          box(u,1.252,-.019,1.29,2.494,.02,clear)
-          box(d*j*1.31,1.253,.019,.079,2.51,.104,m.steel)
-          if(j<3)pull(u+(j===1?.53:-.53)*d)
-          else box(u,.209,0,1.309,.418,.113,iron)
+        for(let j=1;j<=2;j++){
+          const u=d*(j*1.48+.57)
+          box(u,1.217,-.019,1.46,2.425,.02,clear)
+          box(d*(u*d+.74),1.221,.019,.079,2.448,.104,trim)
+          box(u,.896,.041,1.474,.081,.086,trim)
+          pull(u+(j===1?.59:-.59)*d)
         }
+        box(d*1.31,1.235,.01,.078,2.469,.089,trim)
         group(d*1.31,0,0,-d*PI/2,()=>{
           box(.621*d,1.237,0,1.235,2.415,.014,clear)
           for(const y of [.114,2.416])box(.616*d,y,0,1.263,.141,.077,m.steel)
@@ -105,10 +135,6 @@ export function artsBuilding(b,env){
           pull(1.103*d)
         })
         env.block(spots.arts.x-.62,cz+d*1.31,1.26,.1)
-        for(const u of [5.04,8.16]){
-          planter(b,u*d,.788,true,.004,1.21)
-          env.block(spots.arts.x-.788,cz+u*d,.574,.574)
-        }
       }
       function pull(u){
         for(const d of [-1,1]){
@@ -116,9 +142,13 @@ export function artsBuilding(b,env){
           for(const y of [.801,1.427])rod([u,y,0],[u,y,d*.109],.013,m.steel)
         }
       }
-      box(0,-.064,.798,17.14,.128,1.62,m.limestone)
-      box(0,-.105,1.76,17.36,.08,.379,m.granite)
-      for(let i=-4;i<=4;i++)box(i*.924,3.602,.716,.317,.027,.143,m.light)
+      box(0,-base/2,.586,19.293,base,1.172,glazed)
+      for(let j=0;j<7;j++){
+        const height=(7-j)*.124
+        box(0,-base+height/2,1.31+j*.288,19.062,height,.288,0x304745)
+        box(0,-base+height,1.42+j*.288,18.962,.015,.026,m.limestone)
+      }
+      for(let i=-3;i<=3;i++)box(i*1.452,5.31,1.718,.356,.044,.187,m.light)
     })
     // Garden-facing elevation is continuous, with no portal or entrance trigger.
     for(const d of [-1,1]){

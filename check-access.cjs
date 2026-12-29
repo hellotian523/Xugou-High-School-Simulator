@@ -37,19 +37,279 @@ function checkDoor(key,inside,env,free){
     }
   }
   const {x,z,yaw}=localPose(key,{x:o.x,z:o.z,yaw:a})
-  const h=(key==='school'?0:.13)-(room.site?.[1]||0)+1.57
+  const entryY=floorAt(key,x,z,0)
+  const h=entryY-(room.site?.[1]||0)+1.57
   const ray=new T.Raycaster(new T.Vector3(x-Math.sin(yaw)*.47,h,z+Math.cos(yaw)*.47),
                             new T.Vector3(Math.sin(yaw),0,-Math.cos(yaw)),0,room.door.depth+.63)
   inside.root.updateMatrixWorld(true)
   const hit=ray.intersectObject(inside.root)[0]
   check(!hit,key,'closed indoor entrance',hit?.point.toArray(),hit?.object.material?.name)
   for(const group of env.buildings[room.parentKey||key].groups){
-    if(group===env.shells[key])continue
+    if(group===env.glazing[key])continue
     group.updateMatrixWorld(true)
-    const ray=new T.Raycaster(new T.Vector3(o.x-Math.sin(a)*.56,1.69,o.z+Math.cos(a)*.56),
+    if(group===env.shells[key]){
+      const down=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0),0,1.38)
+      for(const dx of [-.68,0,.68])for(const gap of [1.47,2.84,3.91,5.02]){
+        down.ray.origin.set(o.x+Math.sin(a)*gap+Math.cos(a)*dx,1.6,o.z-Math.cos(a)*gap+Math.sin(a)*dx)
+        const base=down.intersectObject(group)[0]
+        check(!base,key,'exterior plinth through lobby floor',base?.point.toArray())
+      }
+    }
+    const ray=new T.Raycaster(new T.Vector3(o.x-Math.sin(a)*.56,entryY+1.69,o.z+Math.cos(a)*.56),
       new T.Vector3(Math.sin(a),0,-Math.cos(a)),0,1.68)
-    const outside=ray.intersectObject(group)[0]
-    check(!outside,key,'closed outer entrance',outside?.point.toArray(),outside?.object.material?.name)
+    for(const dx of [-.69,0,.69]){
+      ray.ray.origin.set(o.x-Math.sin(a)*.56+Math.cos(a)*dx,entryY+1.69,o.z+Math.cos(a)*.56+Math.sin(a)*dx)
+      const outside=ray.intersectObject(group)[0]
+      check(!outside,key,'closed outer entrance',outside?.point.toArray(),outside?.object.material?.name)
+    }
+  }
+  for(const entry of room.entrances||[]){
+    const {x,z}=worldPose({...entry,room:key}),l=entry.level||0
+    const dx=entry.face,dz=entry.north?-1:dx?0:1
+    const y=floorAt(key,entry.x-dx,entry.z-dz,l)
+    for(const offset of [-.36,0,.36]){
+      const ox=dx*1.08-dz*offset,oz=dz*1.08+dx*offset
+      let s={room:null,x:x+ox,z:z+oz,yaw:Math.atan2(-dx,dz),pitch:0,level:0}
+      for(const dir of [1,-1]){
+        for(let i=0;i<57;i++){
+          const before=worldPose(s),h=floorAt(s.room,s.x,s.z,s.level)
+          s=walkStep(s,-.042*dir*dx,-.042*dir*dz,canStand)
+          const after=worldPose(s)
+          if(Math.hypot(after.x-before.x+.042*dir*dx,after.z-before.z+.042*dir*dz)>.0001||Math.abs(floorAt(s.room,s.x,s.z,s.level)-h)>.042){
+            check(false,key,'secondary door blocked or jump',entry.x,entry.z,dir,offset,before.x,before.z)
+            break
+          }
+        }
+        check(s.room===(dir===1?key:null)&&s.level===(dir===1?l:0),key,'secondary threshold',dir,entry.z,offset)
+      }
+      const ray=new T.Raycaster(new T.Vector3(x+ox,y+1.625,z+oz),new T.Vector3(-dx,0,-dz),0,2.288)
+      for(const group of env.buildings[key].groups)if(group!==env.shells[key])
+        check(!ray.intersectObject(group).length,key,'secondary door covered',entry.z,offset)
+      ray.ray.origin.set(entry.x+ox,y+1.625-room.site[1],entry.z+oz)
+      check(!ray.intersectObject(inside.root).length,key,'inside secondary door covered',entry.z,offset)
+    }
+  }
+  if(key==='roundHouse'){
+    const groups=env.buildings.stand.groups
+    const [cx,,cz]=room.site
+    for(const side of [-1,1]){
+      const ray=new T.Raycaster(new T.Vector3(),new T.Vector3(0,0,side),0,1.7)
+      for(const u of side<0?[-5.12,-2.56,0,2.56,5.12]:[2.56]){
+        for(const [dx,dy,glass] of [[.16,0,true],[-.16,.11,true],[0,0,false],[0,.43,false],[.76,0,false]]){
+          ray.ray.origin.set(cx+u+dx,1.65+dy,cz+2.42*side)
+          const hits=ray.intersectObjects(groups)
+          check(hits.length>0&&hits.every(h=>h.object.material.transparent===glass),key,'window aperture and frame',side,u,dx,dy)
+        }
+      }
+    }
+    for(let t=-6;t<6;t+=.25)check(free(t,0,0),key,'open room',t)
+    check(env.trees.some(([x,z,h])=>x< -120&&x> -160&&z< -80&&z> -86&&h<6),key,'low trees beyond south fence')
+    check(env.hedges.some(([x,z])=>Math.abs(x-cx)<6&&z>cz+3.2&&z<cz+4.6),key,'hedge below south window')
+  }
+  if(key==='arts'){
+    const step=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0),0,.12)
+    for(let i=0;i<10;i++){
+      step.ray.origin.set(-18.24+.32*i,(i+1)*.16+.074,.36)
+      const faces=step.intersectObject(inside.root)
+      check(faces.length>0&&Math.abs(faces[0].distance-.074)<.001&&
+        faces.slice(1).every(hit=>hit.distance>.1),key,'overlapping stair faces',i)
+    }
+  }
+  if(key==='pool'||key==='gym'){
+    const [cx,,cz]=room.site,main=key==='gym'
+    const groups=env.buildings[key].groups.filter(g=>g!==env.shells[key])
+    const roof=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0),0,18)
+    const height=(fraction,along=0)=>{
+      // The main arch faces the track. The pool spans the lanes on the other axis.
+      roof.ray.origin.set(cx+(main?-6.5+fraction*20.795:1.4+along),22,cz+(main?-7.335+along:fraction*19.97))
+      return roof.intersectObjects(groups)[0]?.point.y
+    }
+    const crown=height(0)
+    for(const side of [-1,1]){
+      const halfRise=crown-height(side*.45),rise=crown-height(side*.9)
+      check(rise>1&&halfRise/rise>.18&&halfRise/rise<.32,key,'curved roof profile',side,crown,halfRise,rise)
+      for(const t of [-.62,0,.62])
+        check(Math.abs(height(t,side*9)-height(t))<.12,key,'roof ridge direction',side,t)
+    }
+  }
+  if(key==='jinhe'){
+    const [cx,base,cz]=room.site,group=env.buildings.jinhe.groups[0]
+    const down=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0),0,1.25)
+    for(const east of [false,true])for(const offset of [-.5,0,.5]){
+      for(let i=0;i<=4;i++){
+        const x=east?-95.16-.32*(i-.5):cx+offset,z=east?cz+offset:94.74-.34*(i-.5)
+        down.ray.origin.set(x,1.05,z)
+        const h=down.intersectObject(group)[0]?.point.y??0
+        check(Math.abs(h-i*.135)<.002&&Math.abs(h-groundHeight(x,z))<.01,key,'tread height',east,offset,i,h)
+      }
+    }
+    check(base===.54,key,'raised landing')
+    for(const d of [-1,1])for(const z of [12.38,14.46,16.54,18.62]){
+      const look=new T.Raycaster(new T.Vector3(0,1.56,z),new T.Vector3(d,0,0),0,2.2)
+      const panel=look.intersectObject(inside.root)[0]
+      check(panel&&panel.distance>1.43&&panel.distance<1.9,key,'south hall side panels',d,z)
+      check(free(.91*d,z,0)&&!free(1.68*d,z,0)&&free(3.18*d,z,0),key,'passages on both sides',d,z)
+    }
+  }
+  if(key==='gym'){
+    const groups=env.buildings.gym.groups.filter(g=>g!==env.shells.gym)
+    const [cx,,cz]=room.site
+    for(const side of [-1,1]){
+      const pane=new T.Raycaster(new T.Vector3(),new T.Vector3(0,0,side),0,1.46)
+      const glassAt=(x,y)=>{
+        pane.ray.origin.set(cx+x,y,cz-7.335+17.7*side)
+        return pane.intersectObjects(groups)[0]?.object.material.transparent
+      }
+      for(let i=0;i<12;i++){
+        const x=-6.5+(i-5.5)*3.3
+        for(const y of side<0?[6.88,8.93]:[9.47,11.25]){
+          check(glassAt(x+.31,y),key,'clerestory pane',side,i,y)
+          check(glassAt(x+1.65,y)===false,key,'pier between window bays',side,i,y)
+          if(side<0){
+            pane.ray.origin.set(x+.31,y-room.site[1],-24.94)
+            check(!pane.intersectObject(inside.root).length,key,'clerestory blocked inside',i,y)
+          }
+        }
+        check(glassAt(x+.31,side<0?7.905:10.36)===false,key,'two rows of windows',side,i)
+        if(side<0)check(glassAt(x+.31,11.25)===false,key,'solid wall above north windows',i)
+      }
+      if(side<0)for(let i=0;i<4;i++){
+        const x=15.57+1.53*i
+        check(glassAt(x+.23,1.59),key,'north office window',i)
+        check(glassAt(x+.765,1.59)===false,key,'north office pier',i)
+      }
+    }
+    const arches=new T.Raycaster(new T.Vector3(),new T.Vector3(0,1,0),0,1.7)
+    const columns=inside.solids.filter(([a,b,c,d])=>Math.abs((b+d)/2-11.237)<.01&&c-a<.55)
+    check(columns.length>=10,key,'badminton frame count',columns.length)
+    for(const [a,,c] of columns){
+      const x=(a+c)/2
+      if(x< -26.7||x>34.7)continue
+      for(const z of [12.12,17.82,23.52]){
+        const chord=8.977+1.573*(1-((z-17.82)/7.0615)**2)-.887
+        arches.ray.origin.set(cx+x,chord-.36,cz+z)
+        const hit=arches.intersectObjects(groups)[0]
+        check(Math.abs(hit?.point.y-chord)<.095,key,'arch above column',x,z,hit?.point.y)
+      }
+      for(const side of [-1,1]){
+        const post=new T.Raycaster(new T.Vector3(x,6.2,17.82),new T.Vector3(0,0,side),0,6.57)
+        check(Math.abs(post.intersectObject(inside.root)[0]?.distance-(side<0?6.435:4.224))<.035,key,'paired badminton supports',x,side)
+      }
+      const foot=new T.Raycaster(new T.Vector3(x,.315,21.42),new T.Vector3(0,0,1),0,1.42)
+      const base=foot.intersectObject(inside.root)[0]
+      check(base?.point.z<22&&base.object.material.color.getHex()===0x506669,key,'visible south column foot',x)
+    }
+    const window=new T.Raycaster(new T.Vector3(),new T.Vector3(0,0,1),0,.96)
+    for(const x of [-12.26,-.17,12.63,20.64])for(const y of [5.6,6.59,7.36]){
+      window.ray.origin.set(cx+x,y,cz+24.1)
+      const panel=window.intersectObjects(groups)[0]
+      check(panel?.object.material.transparent===(y!==6.59),key,'two rows above the stand',x,y)
+    }
+    const across=new T.Raycaster(new T.Vector3(),new T.Vector3(0,0,-1),0,1.2)
+    for(const [x,z,half,west] of [[-27,-20.97,.6,true],[14,0,1.42,true],[22,-4.92,.5,true],[20.45,1.9,.55],
+      [23.39,-13.35,.5],[32.89,-13.35,.59],[9,10.95,1.6],[27,10.95,1.56]]){
+      across.ray.direction.set(west?-1:0,0,west?0:-1)
+      for(const dx of [-half,-half*.7,-.45,0,.45,half*.7,half]){
+        for(const dz of [-.36,0,.36])
+          check(free(x+(west?dz:dx),z+(west?dx:dz),0),key,'blocked internal doorway',x,z,dx,dz)
+        for(const height of [.13,.64,1.19,1.29,1.68,2.04]){
+          across.ray.origin.set(x+(west?.6:dx),height,z+(west?dx:.6))
+          check(!across.intersectObject(inside.root).length,key,'mesh across internal doorway',...across.ray.origin.toArray())
+          across.ray.origin.add(new T.Vector3(...room.site))
+          check(!across.intersectObjects(groups).length,key,'shell across internal doorway',x+dx,z,height)
+        }
+      }
+    }
+    const down=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0),0,.42)
+    const up=new T.Raycaster(new T.Vector3(),new T.Vector3(0,1,0),0,1.82)
+    const sight=new T.Raycaster(new T.Vector3(),new T.Vector3(0,0,-1),0,8.6)
+    for(const x of [24.7,26.87,28.5]){
+      for(const y of [.15,1.57,2.72]){
+        sight.ray.origin.set(x,y,4.3)
+        check(!sight.intersectObject(inside.root).length,key,'open foyer',x,y)
+      }
+      for(let k=-17;k<=17;k++)check(free(x,k*.25,0),key,'lateral foyer path',x,k*.25)
+    }
+    for(const z of [3.35,5.51,7.67])for(const offset of [-.8,0,.8]){
+      down.ray.origin.set(22.91,offset?.62:.94,z+offset)
+      const y=down.intersectObject(inside.root)[0]?.point.y
+      check(Math.abs(y-(offset?.46:.76))<.035&&!free(22.91,z+offset,0),key,'hall stool/table',z,offset,y)
+    }
+    for(let i=-6;i<=6;i++)for(let k=0;k<=6;k++)
+      check(free(27+i*.25,10.95-k*.25,0),key,'badminton entry clear',i,k)
+    check(!free(13.76,-4.52,0)&&free(13.26,-4.52,0),key,'east wall pier beside the opening')
+    const net=new T.Raycaster(new T.Vector3(),new T.Vector3(0,0,1),0,1.2)
+    for(const x of [-21.32,-16.18,-11.04,-5.90,-.76,4.38,13.55,18.69,23.83,28.97]){
+      for(const dx of [-1.74,0,1.74]){
+        net.ray.origin.set(x+dx,1.21,16.7)
+        const hit=net.intersectObject(inside.root)[0]
+        check(hit?.object.material.transparent&&Math.abs(hit.point.z-17.32)<.02,key,'east-west net',x,dx)
+        check(!free(x+dx,17.32,0)&&free(x+dx,16.4,0)&&free(x+dx,18.24,0),key,'net footprint',x,dx)
+      }
+      for(const d of [-1,1])check(!free(x+2.08*d,17.32,0),key,'net post',x,d)
+    }
+    for(let i=0;i<=216;i++)for(const z of [12.27,21.4])
+      check(free(-21+i*.25,z,0),key,'badminton sideline path',i,z)
+    for(let i=0;i<=40;i++)check(free(9,11+i*.25,0),key,'cross aisle from main court',i)
+    for(const [x,z,h] of [[-24.23,18.76,.55],[-24.77,16.07,1.01],[-24.25,20.97,2.65],[-25.38,21.64,.3]]){
+      down.ray.origin.set(x,h+.2,z)
+      const hit=down.intersectObject(inside.root)[0]
+      check(Math.abs(hit?.point.y-h)<.06&&!free(x,z,0),key,'west equipment profile',x,z,h,hit?.point.y)
+    }
+    const rung=new T.Raycaster(new T.Vector3(),new T.Vector3(-1,0,0),0,.84)
+    for(const y of [1.24,2.84,4.44,6.04,7]){
+      rung.ray.origin.set(-26.15,y,18.33)
+      check(rung.intersectObject(inside.root)[0]?.point.x> -26.73,key,'wall rung',y)
+    }
+    const glassClear=new T.Raycaster(new T.Vector3(-26.63,7.28,18.33),new T.Vector3(0,1,0),0,.94)
+    check(!glassClear.intersectObject(inside.root).length,key,'west ladder must end below glazing')
+    for(const d of [-1,1]){
+      const upright=new T.Raycaster(new T.Vector3(33.78,2,17.84+4.03*d),new T.Vector3(1,0,0),0,1.11)
+      check(upright.intersectObject(inside.root).length&&!free(34.33,17.84+4.03*d,0),key,'exit post',d)
+    }
+    for(const dz of [-1,-.58,0,.58,1])for(const y of [.18,1.19,1.68,2.3]){
+      const clear=new T.Raycaster(new T.Vector3(34.09,y,17.84+dz),new T.Vector3(1,0,0),0,1.6)
+      check(!clear.intersectObject(inside.root).length,key,'badminton east door',dz,y)
+      clear.ray.origin.add(new T.Vector3(...room.site))
+      check(!clear.intersectObjects(groups).length,key,'badminton outer door',dz,y)
+    }
+    for(let j=0;j<=30;j++)check(free(-14-j*.25,18.92,0),key,'west equipment approach',j)
+    for(let j=0;j<=32;j++)check(free(-23.36,18.02+j*.107,0),key,'clear of western court',j)
+    for(const x of [24.83,29.17]){
+      const jamb=new T.Raycaster(new T.Vector3(x,1.6,10.36),new T.Vector3(0,0,1),0,1)
+      const inner=jamb.intersectObject(inside.root)[0]
+      jamb.ray.origin.add(new T.Vector3(...room.site))
+      const outer=jamb.intersectObjects(groups)[0]
+      check(inner&&outer&&outer.distance>inner.distance+.01,key,'hall finish covers shell',x,inner?.distance,outer?.distance)
+    }
+    for(const z of [-11.955,-7.335,-4.865,-1.285])
+      check(!free(-26.1,z,0),key,'west equipment footprint',z)
+    check(!free(-23.8,-24.99,0),key,'board beside the west ladder')
+    for(let i=0;i<=68;i++)check(free(-24.64,-24.2+i*.5,0),key,'west sideline passage',i)
+    for(const [z,h] of [[-11.955,.48],[-7.335,1.02],[-4.865,.9]]){
+      down.ray.origin.set(-26.1,h+.18,z)
+      const bar=down.intersectObject(inside.root)[0]
+      check(Math.abs(bar?.point.y-h)<.05,key,'west barbell rail',z,bar?.point.y)
+    }
+    for(const y of [.62,4,5.78]){
+      across.ray.origin.set(-25.97,y,-24.43)
+      const upright=across.intersectObject(inside.root)[0]
+      check(upright?.point.z> -25.32,key,'corner ladder',y,upright?.point.z)
+    }
+    for(const y of [6.16,7.6,8.28]){
+      across.ray.origin.set(-25.97,y,-24.43)
+      check(!across.intersectObject(inside.root).length,key,'ladder must stop below the north window',y)
+    }
+    for(const d of [-1,1])for(const dx of [-.65,0,.65])for(let j=0;j<=144;j++){
+      const x=-90.71+dx,z=room.site[2]+d*(2.86+.05*j),y=groundHeight(x,z)
+      down.ray.origin.set(x,y+.219,z);up.ray.origin.copy(down.ray.origin)
+      check(canStand(null,x,z,0)&&Math.abs((down.intersectObjects(groups)[0]?.point.y??0)-y)<.204&&
+        !up.intersectObjects(groups).length,key,'exterior tread and headroom',x,z)
+    }
+    for(const [x,z] of [[0,0],[-17,4],[-21,-17],[14,16]]){
+      up.ray.origin.set(x,.22,z);up.far=7.36
+      check(!up.intersectObject(inside.root).length,key,'ceiling too low',x,z)
+    }
   }
 }
 function flood(key,inside,free){
@@ -138,6 +398,21 @@ async function run(){
         !people.some(o=>(o.level||0)===l&&Math.hypot(x-o.x,z-o.z)<.62)
     }
     const start=failures.length
+    if(room.plan?.id){
+      const {left,right,back,front,offset}=room.plan,w=right-left
+      const [x,y,z]=room.site,roof=y+room.height*room.levels
+      const down=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0),0,4)
+      const top=(u,v)=>{
+        down.ray.origin.set(x+offset+u*w,roof+4,z+(back+front)/2+v)
+        return down.intersectObjects(env.buildings[key].groups)[0]?.point.y-roof
+      }
+      check(top(-.30,0)>1.3,key,'missing west roof room')
+      for(const dx of [-.43,0,.41])check(top(dx,0)<.35,key,'roof aisle obstructed',dx)
+      for(const dz of [-1.79,1.79]){
+        for(const dx of [-.11,.19])check(top(dx,dz)>.42&&top(dx,dz)<1.25,key,'missing roof row',dx,dz)
+        check(top(.42,dz)<.35,key,'panel over east margin',dz)
+      }
+    }
     if(key==='office'){
       const down=new T.Raycaster(new T.Vector3(0,4.35,138),new T.Vector3(0,-1,0),0,.335)
       for(const part of env.buildings.office.groups)if(part!==env.shells.office){
@@ -159,7 +434,7 @@ async function run(){
     if(key==='jinhe')for(let l=0;l<4;l++){
       for(const k of [-2,-1,0,1,2])check(free(k*7.62,-11.21,l),key,'closed north door',k,l)
       for(const s of [-1,1])for(const f of [-1,1])check(free(s*20.04,f*7.57,l),key,'closed side door',s,f,l)
-      check(Math.abs(floorAt(key,29,-6,l)-(.13+3.72*l))<.001,key,'false stair slope',l)
+      check(Math.abs(floorAt(key,29,-6,l)-(.54+3.72*l))<.001,key,'false stair slope',l)
       check(room.units?.filter(u=>u.level===l).length===16,key,'missing extension rooms',l)
     }
     if(key==='clinic')check(!free(13.175,3.848,1),key,'missing bed collision')

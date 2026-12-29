@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {drawn,seeded} from './model.js'
 import {lamp,bench} from './details.js'
-import {spots} from './campus.js'
+import {spots,rooms} from './campus.js'
 
 const {PI,sin,cos}=Math
 const crossings=[[-78,-82],[-78,spots.gym.z],[-78,spots.pool.z],[-78,97.41],[0,-160],
@@ -223,7 +223,11 @@ export function streets(b,env){
   road(b,244,-36.16,17.612,489.146,false)
   for(let i=-17;i<=17;i++){
     if([0,-78,75.545,89.073,151.5].some(x=>Math.abs(i*10-x)<7.8))continue
-    box(i*10,.021,-60.74,4.433,.012,.116,0xe6ded1).castShadow=false
+    box(i*10,.021,-60.74,4.433,.012,.116,0xf2ba43).castShadow=false
+  }
+  for(let at=-74;at<184;at+=6){
+    if(Math.abs(at+60.74)<7||Math.abs(at-46.48)<4.15||crossings.some(([x,z])=>x===-78&&Math.abs(z-at)<3.05))continue
+    box(-78,.019,at,.113,.009,2.74,0xf2ba43).castShadow=false
   }
   for(const [x,z] of crossings){
     const n=x===0?6:4
@@ -233,30 +237,31 @@ export function streets(b,env){
     lamp(b,env,6.72,z)
     lamp(b,env,-6.72,z+6.16)
   }
-  for(const z of [-242,-157,-92,-51,1,60,114,151]){
+  for(const z of [-242,-157,-92,-51,1,60,114,137]){
     lamp(b,env,z===-157?-66.67:-72.657,z)
     if(z<0)lamp(b,env,95.619,z)
     else lamp(b,env,70.486,z)
   }
   parterres(b,env)
   avenue(b,env,-181,-264,65,7.048,true,11.1)
-  avenue(b,env,-172,-79,12,7.04,false,10.2,false)
-  for(const z of [-254,-112])avenue(b,env,-65.786,z,4,6.991,true,11.13)
   avenue(b,env,-6.15,-241,11,7.156,true,10.441)
   avenue(b,env,-6.15,-155,11,7.156,true,10.441)
   avenue(b,env,9.172,-251,13,6.938,true,10.09,false)
   avenue(b,env,9.172,-153.868,13,6.938,true,10.09,false)
   avenue(b,env,-168,-270,24,6.563,false,10.873)
   avenue(b,env,13,-269,27,6.894,false,12.367)
-  avenue(b,env,-86.916,-45,2,8.881,true,10.486)
-  avenue(b,env,-86.916,-18.357,13,8.881,true,10.486)
-  avenue(b,env,-86.916,105.977,8,8.881,true,10.486)
-  avenue(b,env,-71.328,61,14,7.987,true,10.428)
+  // A clear forecourt runs from the sports centre to the east doors of Jinhe.
+  for(const z of [58.76,65.412,74.05,85.39,91.471,101.65,108.55,114.93,124.55,131.26,138.47]){
+    env.tree(-71.328,z,5.81+Math.sin(z)*.51)
+    b.cylinder(-71.328,.469,z,.15,.938,0xf0eadb,.11,9)
+    b.shade(-71.328,z,3.46,2.412,.015)
+  }
   env.tree(80.481,-55.05,9.619)
   // Leave the portico, the west approach and the view of the sign clear.
   env.tree(80.481,-49.36,8.98,true)
   avenue(b,env,80.481,-17.058,2,8.788,true,9.619)
-  avenue(b,env,80.481,.518,16,8.788,true,9.619,false)
+  avenue(b,env,80.481,.518,2,8.788,true,9.619,false)
+  avenue(b,env,80.481,35.67,12,8.788,true,9.619,false)
   avenue(b,env,144.597,-84.714,2,10.113,true,12.41)
   avenue(b,env,144.597,-49.697,23,10.113,true,12.41)
   avenue(b,env,132.466,-48.849,22,9.17,true,9.109,false)
@@ -264,8 +269,7 @@ export function streets(b,env){
   avenue(b,env,206.319,-247,49,7.461,true,12.813)
   avenue(b,env,206.319,141,6,7.461,true,12.813)
   for(const [x,z,w,d] of [[183,3,54,91.24],[199,174,19,41],[195,-161,19,175],
-    [-66,-217.85,4.22,80.3],[-66,-168,4.22,12.6],[-66,-121.9,4.22,72.8],
-    [-87,103,4.72,166],[10,-205,4.05,86],[10,-117,4.05,82],[138,64,11,169]]){
+    [10,-205,4.05,86],[10,-117,4.05,82],[138,64,11,169]]){
     box(x,.003,z,w,.1,d,m.lawn).castShadow=false
   }
   for(const x of [158.51,165.71,179.337,188.191,199.273])avenue(b,env,x,-36.77,10,8.588,true,11.434,false)
@@ -365,4 +369,15 @@ export function horizon(b,env){
   for(const [x,z,w,d] of [[-229,-38,87,478],[241,-38,50,478],[0,-303,537,58],[0,254,539,41]]){
     box(x,-.324,z,w,.61,d,m.lawn).castShadow=false
   }
+  // Short mixed row outside the south fence. The walkway behind the east stand stays open.
+  for(const [x,height,slim] of [[-158,4.03],[-155.51,3.11,true],[-148.66,2.92],[-145.89,3.13],
+    [-142.84,3.54],[-140.67,4.82],[-137.04,3.26],[-133.51,3.38,true],[-129.74,3.24],
+    [-126.34,3.57,true],[-124.36,3.66],[-121.83,3.14,true]]){
+    const z=-84.11+.34*Math.sin(x*2.63)
+    env.tree(x,z,height,!!slim,slim?1.52:1.71)
+    if(!slim)b.cylinder(x,.315,z,.132,.63,0xe4e1ce,.087,8)
+    else env.hedges.push([x,z,1.31,0x667e52])
+  }
+  const [rx,,rz]=rooms.roundHouse.site
+  hedge(b,env,rx-6.62,rz+3.774,27,.51,false,.76)
 }

@@ -139,8 +139,8 @@
 按 **M** 打开地图。「室外地点」的 16 个编号可以带你去看建筑全貌。进楼后再打开地图，最上方会列出当前楼内的房间与互动点。
 
 - **从校门到教室**　在南校门下抬头看[立体校名](preview/lettering.png)，穿过双钟塔办公楼，去[办公室](preview/office.jpg)看看老师的备课桌。回到中楼，从西翼上二层，沿外廊找[高一（6）班](preview/homeroom.png)和[地理教室](preview/geography.jpg)。
-- **从中楼到北楼**　站在中楼东翼的[四层外廊](preview/north-walk.jpg)向北看，西边是高三教学区，东边是实验楼。走进实验楼，沿北廊从西向东依次是仪器陈列室、[通用技术教室](preview/workshop.jpg)、化学实验室和生物实验室。
-- **从篮球场到泳池**　从体育馆东门进，穿过乒乓球区和[篮球场](preview/basketball.jpg)，到西侧[健身房](preview/fitness.jpg)。出门向南走就到游泳馆，可以沿池边走到另一端的转身旗下。泳池目前只开放池畔步道。
+- **从中楼到北楼**　站在中楼东翼的外廊向南看，下面是竹苑。回到教室，北窗对面是北楼。走进北楼东侧的实验楼，沿北廊从西向东依次是仪器陈列室、[通用技术教室](preview/workshop.jpg)、化学实验室和生物实验室。
+- **从篮球场到泳池**　体育中心东门厅北侧通往健身房，楼上是乒乓球区。沿光荣榜走入篮球主馆，西北角通往训练馆，也能从操场一侧的红框门进出。主馆南侧通羽毛球馆，从东门出馆向南到游泳馆。泳池目前只开放池畔步道。健身房在东翼的位置仍待实景核对。
 - **从公寓到餐厅**　从 1 号公寓南门进楼，看看四人间、八人间和六人间的书桌与床位，出楼逛逛[医务室观察室](preview/clinic.jpg)。从餐厅南门中间那组玻璃门进去，沿取餐窗口走到大厅找一张空桌。
 - **从下沉广场到艺术馆**　往东走，穿过[艺术馆西侧的路](preview/art-crossing.png)。进门右转，找导览牌，沿南廊依次逛[舞蹈练功房](preview/dance.png)、琴房、[乐队演奏室](preview/ensemble.png)和[画室](preview/atelier.png)。试奏、试听和画练习稿都不会推进课表。在地图上选 **走进艺术馆** 也可直达门厅。
 - **从图书馆到东花园**　从图书馆西门上二楼，逛完[开架书库](preview/library.jpg)和[电子阅览室](preview/digital.jpg)，到假山水池边走走。按 **T** 换到傍晚，站在彩绘长廊旁按 **P**，把这时的光线留在明信片上。
@@ -213,8 +213,8 @@ node test.cjs candidate.html
 <details>
 <summary>校园、红楼、艺术馆与室内设施的 Blender 源模型、导出和检查</summary>
 
-- [校园模型](modeling/campus.blend)包含南校门、伸缩门、校名与校训立体字、校训石、窗框、空调外机、两种路灯、花盆和植株、长椅、课桌椅和书包。游戏按名称读取[导出的部件](modeling/campus.glb)，以米为单位放到场景里。中楼东翼四层共用 264 套课桌椅的网格，西翼三、四层共用 96 套。共享的桌椅只在所在楼层显示。
-- [红楼模型](modeling/jinhe.blend)含主体结构、楼板、窗洞、门厅、楼梯、栏杆和拱形顶。游戏加载[导出的 GLB](modeling/jinhe.glb)，在 [jinhe.js](jinhe.js) 中应用材质与校名，在 [jinhe-interior.js](jinhe-interior.js) 中布置室内家具和碰撞范围。
+- [校园模型](modeling/campus.blend)包含南校门、伸缩门、校名与校训立体字、校训石、窗框、空调外机、两种路灯、花盆和植株、长椅、课桌椅和书包。游戏按名称读取[导出的部件](modeling/campus.glb)，以米为单位放到场景里。中楼东翼四层共用 216 套课桌椅，二至四层另共用 48 套。首层 2421 班按校友图分三组，六排共 54 套桌凳为比例推定。西翼三、四层共用 96 套。共用的家具只在当前楼层显示。
+- [红楼模型](modeling/jinhe-r19.blend)含主体结构、楼板、窗洞、门厅、楼梯、栏杆和拱形顶。游戏加载[导出的 GLB](modeling/jinhe-r19.glb)，在 [jinhe.js](jinhe.js) 中应用材质与校名，在 [jinhe-interior.js](jinhe-interior.js) 中布置室内家具和碰撞范围。原有 jinhe.blend 和 jinhe.glb 保留供复核。
 - [艺术馆模型](modeling/arts.blend)包含门柱、立体馆名、剧院座椅、幕布、舞台灯、钢琴、大提琴、画架等 18 个部件。[GLB](modeling/arts.glb) 导入后分别由 [arts.js](arts.js)、[auditorium.js](auditorium.js) 和 [art-interior.js](art-interior.js) 组装外立面、剧场和教学空间。座椅与扶手共用网格，编号共用一张贴图。
 - [室内设施模型](modeling/fixtures.blend)包含实验台、制图桌、吊灯、风扇、绿框圆钟、健身单车、转椅、书挡、笔筒和叠被等 19 个部件。[导出的 GLB](modeling/fixtures.glb) 共 12,320 个三角面。教室与实验楼共用门窗构件，室内设施随首次进入各楼加载。
 - [天文天象馆模型](modeling/astronomy.blend)包含天象仪、折射望远镜和后倾座椅。[导出的 GLB](modeling/astronomy.glb) 共 14,396 个三角面。座椅复用同一套网格，球幕、穹顶和通道由 [astronomy.js](astronomy.js) 组装。
@@ -227,7 +227,7 @@ python modeling/jinhe.py candidate-model/jinhe
 python modeling/arts.py MaShanZheng-Regular.ttf candidate-model/arts
 python modeling/fixtures.py candidate-model/fixtures
 python modeling/astronomy.py candidate-model/astronomy
-python modeling/check.py candidate-model/campus/campus.blend candidate-model/jinhe/jinhe.blend candidate-model/arts/arts.blend candidate-model/fixtures/fixtures.blend candidate-model/astronomy/astronomy.blend
+python modeling/check.py candidate-model/campus/campus.blend candidate-model/jinhe/jinhe-r19.blend candidate-model/arts/arts.blend candidate-model/fixtures/fixtures.blend candidate-model/astronomy/astronomy.blend
 ```
 
 运行 `python modeling/check.py` 可直接检查仓库内的五套源模型，其中三套是本轮核心重绘，再将对应的 GLB 导回空场景核对。纹理坐标按材质的实际铺贴尺寸重复使用，相接构件保留独立顶点和隐蔽面。另做光照贴图烘焙时需展开独立的 UV。

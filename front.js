@@ -34,12 +34,45 @@ function badge(){
 }
 
 function tower(b,x,z,hands,env){
-  const {m,box,rod,ball,group,cylinder}=b
+  const {m,box,rod,ball,group,sign}=b
   const side=Math.sign(x)
   group(x,0,z,0,()=>{
-    box(0,9.09,-2.53,4.54,18.18,6,m.terracotta)
-    box(0,18.284,-2.53,4.76,.211,6.19,0x8d4539)
-    box(0,18.417,-2.53,4.88,.085,6.31,m.granite)
+    box(0,9.09,-5.91,4.54,18.18,12.76,m.terracotta)
+    box(0,18.284,-5.91,4.88,.211,13.1,0x8d4539)
+    box(0,18.417,-5.91,4.96,.085,13.22,m.granite)
+    // Only the south face carries a clock. The side walls have different inscriptions.
+    group(2.27*side,0,-5.91,side*PI/2,()=>{
+      const words=side<0?['勿以善小而不为','勿以恶小而为之']:['立学以读书为本','立身以立学为先']
+      const gold=side<0?'#f9d66d':'#302520'
+      box(0,3.587,.042,12.76,.132,.139,m.facade)
+      box(0,.297,.042,12.76,.594,.116,m.granite)
+      for(let f=0;f<4;f++){
+        const u=side*5.22,v=1.981+f*3.72
+        box(u,v,.064,1.19,2.005,.128,m.wallGlass)
+        for(let j=-3;j<=3;j++)box(u+j*.181,v,.165,.031,2.016,.036,m.trim)
+        for(const s of [-1,1])box(u,v+s*1.024,.126,1.356,.066,.242,m.limestone)
+      }
+      for(const [j,line] of words.entries()){
+        const u=(j-.5)*4.896-side*.808
+        for(const [i,c] of [...line].entries()){
+          const v=4.579+(6-i)*(side>0&&!j?1.72:1.469)
+          sign(c,u+.057,v-.058,.045,1.37,1.483,'#672d24','','STKaiti')
+          sign(c,u,v,.068,1.37,1.483,gold,'','STKaiti')
+        }
+      }
+      const ink=new T.MeshStandardMaterial({color:0x2056a2})
+      const crest=new T.Shape()
+      crest.moveTo(1.33,1.73)
+      crest.bezierCurveTo(-2.24,.22,-2.28,-2.23,-.22,-1.19)
+      crest.bezierCurveTo(-1.59,-1.47,-.44,.11,1.286,.832)
+      crest.lineTo(1.33,1.73)
+      const flare=new T.Shape()
+      flare.moveTo(1.12,.571)
+      for(const [u,v] of [[.564,-.415],[-.365,-.405],[1.048,-.699],[.191,-1.687],[-.293,-1.629],[.436,-.956],[-.656,-.795],[-.36,-.235]])
+        flare.lineTo(u,v)
+      b.put(new T.ExtrudeGeometry([crest,flare],{depth:.051,bevelEnabled:false}),ink,1.64,15.96,.012)
+      if(side<0)box(.803,11.77,.056,.928,.367,.114,m.black)
+    })
     box(0,6.997,.497,1.879,13.982,.15,m.facade)
     for(let i=0;i<5;i++){
       const y=1.836+2.766*i
@@ -49,8 +82,7 @@ function tower(b,x,z,hands,env){
     }
     for(const d of [-1,1])box(d*1.574,6.96,.607,1.325,13.92,.342,m.terracotta)
     box(0,.28,.642,4.539,.56,.32,m.granite)
-    for(const angle of [0,side*PI/2]){
-      group(0,16,-1.76,angle,()=>{
+    group(0,16,-1.76,0,()=>{
         box(0,0,2.33,3.69,3.7,.205,m.granite)
         box(0,0,2.461,3.41,3.44,.09,m.trim)
         for(let j=0;j<60;j++){
@@ -63,10 +95,25 @@ function tower(b,x,z,hands,env){
           }))
         }
         ball(0,0,2.74,.11,m.black)
-      })
-    }
+    })
+    // Continue the glazed wing up to the tower, with a recessed upper window band.
+    const mid=-side*6.841
+    box(mid,7.748,-6.22,9.154,15.496,12.084,m.facade)
+    for(const s of [-1,1])group(mid,0,-6.22+s*6.037,s>0?0:PI,()=>{
+      for(let j=-1;j<=1;j++){
+        for(let f=0;f<3;f++)glazing(b,j*3.023,2.22+3.85*f,.06,2.79,3.019,j+f+1)
+        box(j*3.023+1.41,5.952,.312,.406,11.83,.755,m.terracotta)
+      }
+      box(0,13.82,.033,9.147,2.74,.172,m.wallGlass)
+      for(const d of [-1,1])box(d*2.126,13.82,.155,.091,2.808,.161,m.steel)
+      for(const y of [11.97,15.363])box(0,y,.143,9.28,.427,.565,m.facade)
+    })
+    box(mid,15.667,-6.25,9.248,.231,12.872,m.granite)
+    box(mid,.13,1.312,9.265,.26,1.383,m.lawn)
+    for(let j=-3;j<=3;j++)env.hedges.push([x+mid+1.296*j,z+1.313,1.126])
   })
-  env.block(x,z-2,4.84,6.42)
+  env.block(x,z-5.74,4.84,13.096)
+  env.block(x-side*6.841,z-5.141,9.256,14.288)
 }
 
 function mainWing(b,d,env){
@@ -336,7 +383,7 @@ export function office(b,env){
     }
   })
   for(const d of [-1,1]){
-    tower(b,d*54.8,153.93,hands,env)
+    tower(b,d*65.92,153.93,hands,env)
     lamp(b,env,d*14.48,162.2,true)
   }
   return value=>{

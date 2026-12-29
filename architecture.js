@@ -1,16 +1,18 @@
 import * as T from 'three'
+import {openEntrance} from './sections.js'
 import {seeded,workshop,loadParts} from './model.js'
 import {southGate,streetApron,enclosure} from './gate.js'
 import {office,officeSide,monument} from './front.js'
 import {facadeKit} from './details.js'
-import {plaza,rooms,spots} from './campus.js'
+import {plaza,rooms,portals} from './campus.js'
 import {square} from './plaza.js'
 import {teaching,westClassrooms,eastClassrooms,seniorClassrooms,northLabs} from './teaching.js'
-import {housing,canteen,clinic} from './living.js'
+import {housing,canteen,canteenPorch,clinic} from './living.js'
 import {residence} from './residences.js'
-import {stadium,courts,west,sportsHall} from './sports.js'
+import {stadium,courts,west} from './sports.js'
+import {gymExterior,gymGlazing,poolExterior,poolGlazing} from './gym.js'
 import {jinheSchool,forecourt} from './jinhe.js'
-import {library,eastGrounds} from './east.js'
+import {library,libraryPortico,eastGrounds} from './east.js'
 import {artsBuilding,artsDistant} from './arts.js'
 import {eastGarden} from './garden.js'
 import {streets,horizon} from './streets.js'
@@ -47,8 +49,8 @@ export async function makeWorld(root,m,progress,compact){
   const env={
     ribbon:facadeKit(m),shells:{},solids:[],trees:[],hedges:[],lamps:[],flutter:()=>{},compact,
     block(x,z,w,d){this.solids.push([x-w/2,z-d/2,x+w/2,z+d/2])},
-    tree(x,z,h,narrow=false){
-      this.trees.push([x,z,h,narrow])
+    tree(x,z,h,narrow=false,spread=1){
+      this.trees.push([x,z,h,narrow,spread])
       this.block(x,z,h*.04,h*.04)
     }
   }
@@ -86,17 +88,21 @@ export async function makeWorld(root,m,progress,compact){
   for(const room of Object.values(rooms))if(room.plan){
     district((b,e)=>residence(b,e,room),room.key,room.name)
   }
+  district(canteenPorch,'hall')
   env.shells.hall=district(canteen,'hall')
   env.shells.clinic=district(clinic,'clinic')
   await progress('布置运动场、球场与金河校区',.57)
   district(stadium,'stand')
   district(courts)
   district(west)
-  env.shells.gym=district((b,env)=>sportsHall(b,env,rooms.gym.site[2],'体 育 中 心'),'gym')
-  env.shells.pool=district((b,env)=>sportsHall(b,env,rooms.pool.site[2],'游 泳 馆'),'pool')
+  district(gymExterior,'gym')
+  env.shells.gym=district(gymGlazing,'gym')
+  district(poolExterior,'pool')
+  env.shells.pool=district(poolGlazing,'pool')
   await jinheSchool(root,env,m)
   district(forecourt)
   await progress('搭建穹顶、石桥与彩绘长廊',.63)
+  district(libraryPortico,'books')
   env.shells.books=district(library,'books')
   district(artsBuilding,'arts')
   env.shells.arts=district(artsDistant,'arts')
@@ -105,12 +111,22 @@ export async function makeWorld(root,m,progress,compact){
   await progress('栽植桃李园与林荫道',.66)
   district(streets)
   district(horizon)
+  env.glazing={}
+  for(const key of ['jinhe','gym','pool','arts']){
+    env.glazing[key]=env.shells[key]
+    env.glazing[key].traverse(mesh=>{mesh.castShadow=false})
+  }
+  env.openings={}
+  for(const door of portals){
+    if(env.shells[door.key]&&!env.glazing[door.key]){
+      env.openings[door.key]=openEntrance(env.shells[door.key],door)
+    }
+  }
   // Keep the doorway recess in the building's own collision set, including in sandbox mode.
-  for(const key of Object.keys(rooms)){
-    const {x,z}=spots[key],{face,half}=rooms[key].door
+  for(const {key,x,z,face,half,north} of portals){
     const clearance=half+.3,depth=.91
     const cut=face?[x+(face<0?-depth:-.3),z-clearance,x+(face<0?.3:depth),z+clearance]:
-      [x-clearance,z-.3,x+clearance,z+depth]
+      [x-clearance,z-(north?depth:.3),x+clearance,z+(north?.3:depth)]
     const site=env.buildings[rooms[key].parentKey||key]
     if(!site)continue
     for(const rect of site.blocks.slice()){

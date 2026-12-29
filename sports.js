@@ -1,8 +1,7 @@
 import * as T from 'three'
-import {field} from './campus.js'
-import {flatBlock} from './living.js'
+import {field,mainCourt,rooms} from './campus.js'
 import {drawn,seeded} from './model.js'
-import {calligraphy,entry} from './details.js'
+import {calligraphy} from './details.js'
 
 const {PI,cos,sin}=Math
 function surfacing(base,rough=.86){
@@ -17,7 +16,7 @@ function surfacing(base,rough=.86){
   map.wrapS=map.wrapT=T.RepeatWrapping
   return new T.MeshStandardMaterial({color:base,map,bumpMap:map,bumpScale:.071,roughness:rough})
 }
-function oval(b,x,z,r,half,width,count,base){
+function oval(b,x,z,r,half,width,count,base,numbered=true){
   const {m,box,put}=b
   const band=(inner,outer,y,mat)=>{
     for(const d of [-1,1]){
@@ -57,6 +56,7 @@ function oval(b,x,z,r,half,width,count,base){
   }
   base.customProgramCacheKey=()=> 'track-lines'
   band(r-.246,outer+.446,.057,base)
+  if(!numbered)return
   for(const d of [-1,1]){
     const X=x+d*(outer+r)/2
     for(const offset of [-half+4.395,half-1.39])box(X,.067,z+offset,width*count,.011,.116,m.trim)
@@ -75,9 +75,9 @@ function football(b){
   const {m,box,rod,plane}=b
   const rand=seeded(132)
   const turf=drawn(1360,2100,(c,w,h)=>{
-    for(let i=0;i<22;i++){
-      c.fillStyle=i%2===0?'#73983f':'#305d3f'
-      c.fillRect(0,i*h/22,w,h/22+.6)
+    for(let i=0;i<16;i++){
+      c.fillStyle=i%2===0?'#80ae3a':'#206343'
+      c.fillRect(i*w/16,0,w/16+.6,h)
     }
     for(let i=0;i<309000;i++){
       c.fillStyle=rand()<.5?'#d6eaa52c':'#12362d45'
@@ -105,10 +105,12 @@ function football(b){
     for(const side of [-1,1]){
       const X=x+side*3.66
       rod([X,.048,Z],[X,2.492,Z],.063,m.trim)
+      for(let j=0;j<3;j++)rod([X,.05+.81*j,Z],[X,.45+.81*j,Z],.065,m.black)
       rod([X,2.492,Z],[X,.06,B],.043,m.trim)
       rod([X,.083,Z],[X,.083,B],.05,m.trim)
     }
     rod([x-3.66,2.492,Z],[x+3.66,2.492,Z],.063,m.trim)
+    for(let j=-4;j<=4;j++)rod([x+.81*j-.2,2.492,Z],[x+.81*j+.2,2.492,Z],.065,m.black)
     for(let i=0;i<=49;i++)rod([x-3.65+i*.149,2.48,Z],[x-3.65+i*.149,.069,B],.0073,m.trim,.0073,4)
     for(let i=0;i<19;i++){
       const y=2.44-i*.132,line=Z+(2.49-y)*.914*d
@@ -156,11 +158,21 @@ function mural(b){
   b.plane(0,4.29,-3.296,17.12,3.21,new T.MeshStandardMaterial({map}))
 }
 
-function bleachers(b,env){
+function bleachers(b,env,finish){
   const {box,rod,group,m,sign}=b
   const west=field.x-51.877,east=field.x+51.8
-  const palette=[0x99cee4,0xf1c36e,0xf197a6]
+  const palette=[0x99cee4,0xf1c36e,0xf197a6].map(color=>{
+    const paint=finish.clone()
+    paint.color.setHex(color)
+    return paint
+  })
   const yellow=palette[1]
+  function cheek(x,z,width,length,back,front,material){
+    const wall=box(x,0,z,width,back,length,material).geometry
+    const p=wall.attributes.position
+    for(let i=0;i<p.count;i++)p.setY(i,p.getY(i)>0?(p.getZ(i)<0?back:front):0)
+    wall.computeVertexNormals()
+  }
   function tier(x,width,rows,index){
     const color=palette[index%3],front=rows*.329
     for(let k=0;k<rows;k++){
@@ -235,7 +247,10 @@ function bleachers(b,env){
     for(let i=-4;i<=4;i++)box(i*2.605,5.846,0,.164,.318,8.204,m.black)
     for(let i=-4;i<=4;i++)box(0,5.856,i*.892,23.163,.108,.116,m.black)
     box(0,5.974,4.127,23.213,.759,.105,0xb41e29)
-    sign('徐 沟 中 学　金 河 中 学　秋 季 田 径 运 动 会',0,5.968,4.19,19.13,.663,'#fff4e9')
+    for(let i=-3;i<=3;i++){
+      rod([i*2.95,5.84,1.9],[i*2.95,5.54,1.9],.027,m.black)
+      b.cylinder(i*2.95,5.5,1.9,.18,.115,m.light,.087,12)
+    }
     for(let i=-31;i<=31;i++)box(i*.366,6.257,0,.045,.049,8.196,0x448ab7)
     for(let i=-1;i<=1;i++)calligraphy(b,'體育場'[i+1],i*6.97,7.431,2.966,2.053,2.324,true)
   })
@@ -250,8 +265,25 @@ function bleachers(b,env){
   }
   group(east,0,field.z,-PI/2,()=>{
     for(const d of [-1,1]){
-      for(let i=0;i<6;i++)tier(d*(9.3+i*8),8,7,i)
-      env.block(east+.112,field.z+29.3*d,4.846,48)
+      for(let i=0;i<6;i++){
+        const left=5.3+i*13+(i===0?.16:0),right=i===5?79.34:18.3+i*13
+        const width=right-left,center=d*(left+right)/2
+        tier(center,width,7,i)
+        for(let j=-4;j<=4;j++)for(const h of [.51,2.23])
+          b.cylinder(center+j*width/9,h,-2.537,.036,.047,m.granite,.036,8).rotation.x=PI/2
+      }
+      // The two yellow rakes enclose the painted tiers, with a stair just inside either end.
+      for(const [end,stair] of [[5.38,7.55],[79.42,77.25]]){
+        cheek(d*end,-.117,.16,4.84,2.958,.552,yellow)
+        box(d*end,1.755,-.117,.186,.081,5.421,yellow).rotation.x=Math.atan(.497)
+        env.block(east-2.464,field.z+stair*d,.347,1.43)
+        for(let k=0;k<7;k++){
+          const z=2.303-.658*k
+          box(d*stair,.316*k+.082,z+.156,1.43,.164,.34,m.limestone)
+          box(d*stair,.316*k+.16,z+.31,1.43,.025,.053,m.trim)
+        }
+      }
+      env.block(east+.112,field.z+42.4*d,4.846,74.2)
     }
     // Flag plinth with stairs to the track and each side, leaving two through paths.
     box(0,.341,0,4.32,.682,2.448,m.sandstone)
@@ -265,7 +297,7 @@ function bleachers(b,env){
     }
     for(const side of [-1,0,1])group(side*2.16,0,side?0:1.224,side*PI/2,()=>{
       for(let k=1;k<=4;k++)box(0,.073*k,1.26-.28*k,1.487,.146*k,.28,m.limestone)
-      for(const d of [-1,1])box(.788*d,.398,.56,.118,.148,1.325,m.masonry).rotation.x=.545
+      for(const d of [-1,1])cheek(.788*d,.56,.118,1.12,.762,.168,m.limestone)
     })
     b.cylinder(0,.769,0,.192,.075,m.steel)
     b.cylinder(0,7.763,0,.085,14,m.steel,.044)
@@ -273,8 +305,59 @@ function bleachers(b,env){
     rod([.106,1.424,0],[.063,14.7,0],.009,m.trim)
   })
   env.block(east,field.z,2.54,4.4)
+  // Both flagpoles share one animated cloth and its wind direction.
+  const flag=env.plazaFlag.clone()
+  flag.scale.setScalar(.72)
+  flag.position.set(east-1.67,13.46,field.z)
+  b.root.add(flag)
   env.block(east-1.79,field.z,1.14,1.71)
   for(const d of [-1,1])env.block(east,field.z+d*2.72,1.71,1.14)
+}
+
+function roundHouse(b,env){
+  const {m,box,group,put,plane}=b
+  const [x,h,z]=rooms.roundHouse.site
+  const paint=m.facade.clone(),glass=new T.MeshStandardMaterial({
+    color:0x638aab,metalness:.26,roughness:.2,transparent:true,opacity:.46,depthWrite:false,side:T.DoubleSide
+  })
+  paint.color.setHex(0xe7cf8a)
+  const surround=new T.Shape()
+  surround.absarc(0,0,.515,0,2*PI,false)
+  const aperture=new T.Path()
+  aperture.moveTo(-.32,-.239);aperture.lineTo(-.32,.239)
+  aperture.lineTo(.32,.239);aperture.lineTo(.32,-.239);aperture.closePath()
+  surround.holes.push(aperture)
+  group(x,0,z,0,()=>{
+    box(0,h/2,0,14.12,h,6.4,m.tile)
+    box(0,2.965,0,14.24,.173,6.54,m.limestone)
+    box(-6.949,1.504,0,.222,2.794,6.18,paint)
+    for(const side of [-1,1]){
+      const windows=side<0?[-5.12,-2.56,0,2.56,5.12]:[2.56]
+      const v=side*3.09,wall=side<0?paint:m.facade
+      box(0,.705,v,14.12,1.41,.22,wall)
+      box(0,2.39,v,14.12,1,.22,wall)
+      let a=-7.06
+      for(const u of windows){
+        const edge=u-.32
+        box((a+edge)/2,1.65,v,edge-a,.48,.22,wall)
+        a=u+.32
+        put(new T.ExtrudeGeometry(surround,{bevelEnabled:false,depth:.306,curveSegments:10}),0x223349,u,1.65,v-.153)
+        put(new T.RingGeometry(.482,.585,20),0x52627a,u,1.65,v+side*.159,[0,side<0?PI:0,0])
+        for(const dx of [-.16,.16])plane(u+dx,1.65,v,.286,.446,glass)
+        for(const dx of [-.32,0,.32])box(u+dx,1.65,v,.034,.51,.329,m.steel)
+        for(const dy of [-.24,.24])box(u,1.65+dy,v,.669,.034,.329,m.steel)
+      }
+      box((a+7.06)/2,1.65,v,7.06-a,.48,.22,wall)
+      box(6.949,1.499,side*2.075,.222,2.808,2.03,paint)
+      box(6.947,1.281,side*1.07,.286,2.352,.087,0x394c55)
+    }
+    box(6.949,2.679,0,.222,.465,2.12,paint)
+    box(6.947,2.421,0,.286,.095,2.185,0x394c55)
+    for(const [y,color] of [[2.608,0xdaaa48],[2.797,0xa5232a]])box(0,y,3.208,14.12,.192,.048,color)
+    box(0,.248,3.774,13.79,.49,.716,0x415c27)
+  })
+  env.block(x,z,14.12,6.4)
+  env.block(x,z+3.774,13.79,.716)
 }
 
 export function stadium(b,env){
@@ -284,6 +367,10 @@ export function stadium(b,env){
   const fieldTurf=surfacing(0x458055)
   fieldTurf.userData.tile=4.62
   box(x,-.011,z,96,.06,180,fieldTurf).castShadow=false
+  // The stand passages meet the bars at the mesh gates. Leave the grated drain clear.
+  box(-68.21,-.011,z,13.58,.06,159,fieldTurf).castShadow=false
+  box(-71.85,-.011,-91.55,6.3,.06,9.9,fieldTurf).castShadow=false
+  box(-65.06,-.011,-87.7,7.28,.06,17.6,fieldTurf).castShadow=false
   const apron=surfacing(0xb44c45)
   for(const d of [-1,1]){
     const curve=new T.CircleGeometry(r-.183,112,d<0?0:PI,PI)
@@ -293,8 +380,9 @@ export function stadium(b,env){
   }
   oval(b,x,z,r,half,width,lanes,red)
   football(b)
-  bleachers(b,env)
-  for(const dx of [-50.44,50.44])for(const dz of [-64.31,64.31]){
+  bleachers(b,env,fieldTurf)
+  roundHouse(b,env)
+  for(const dx of [-50.44,54.75])for(const dz of dx<0?[-64.31,64.31]:[-62.9,73.25]){
     const X=x+dx,Z=z+dz
     cylinder(X,10.542,Z,.248,21.084,m.steel,.123,12)
     env.block(X,Z,.501,.507)
@@ -317,33 +405,68 @@ function fenceTexture(){
   map.wrapS=map.wrapT=T.RepeatWrapping
   return new T.MeshStandardMaterial({map,side:T.DoubleSide,alphaTest:.35,roughness:.77})
 }
-export function basket(b,x,z,yaw,board,color=0x2b6459){
+export function netCloth(){
+  const net=drawn(1024,128,(c,w,h)=>{
+    c.strokeStyle='#202432';c.lineWidth=.58
+    c.beginPath()
+    for(let i=.5;i<w;i+=4){c.moveTo(i,0);c.lineTo(i,h)}
+    for(let i=.5;i<h;i+=4){c.moveTo(0,i);c.lineTo(w,i)}
+    c.stroke()
+  })
+  // Binary alpha testing makes distant threads merge into a solid panel.
+  return new T.MeshStandardMaterial({map:net,transparent:true,opacity:.72,depthWrite:false,side:T.DoubleSide,forceSinglePass:true})
+}
+
+export function basket(b,x,z,yaw,board,color=0x2b6459,support='base'){
   const {m,box,rod,put}=b
-  b.group(x,board?-.054:0,z,yaw,()=>{
-    box(0,.35,-1.44,.99,.636,2.11,color)
-    box(0,1.938,-.961,.221,2.899,.212,color)
-    rod([0,3.174,-.963],[0,3.621,1.128],.104,color)
-    rod([0,2.438,-.963],[0,3.554,.441],.05,color)
-    if(board){
-      box(0,1.204,-.897,.541,1.485,.457,0x184c65,.049)
-      box(0,3.536,1.161,1.801,1.046,.043,board)
-      for(const d of [-1,1]){
-        box(d*.882,3.536,1.167,.039,1.053,.084,m.trim)
-        box(0,3.536+d*.501,1.167,1.779,.042,.084,m.trim)
+  const indoor=support==='indoor',fixed=support==='post'
+  b.group(x,-.054,z,yaw,()=>{
+    if(fixed){
+      box(0,.145,-.66,.47,.144,.49,0x304746)
+      box(0,1.38,-.66,.217,2.38,.217,0x205f50)
+      box(0,3.31,-.66,.198,1.49,.199,color)
+      for(const s of [-1,1]){
+        const a=[s*.069,4.003,-.66],c=[s*.069,3.037,-.66]
+        const front=[s*.784,3.23,1.106],top=[s*.784,3.983,1.106]
+        rod(a,top,.041,color)
+        rod(c,front,.041,color)
+        rod(a,front,.032,color)
+        rod(c,top,.032,color)
+        rod(front,top,.031,color)
       }
+      rod([0,3.191,-.66],[0,3.56,1.117],.045,color)
     }else{
-      box(0,3.536,1.161,1.801,1.046,.074,m.trim)
-      box(0,3.536,1.207,1.733,.993,.021,m.metalPanel)
+      box(0,.35,-1.44,.99,.636,2.11,color)
+      box(0,1.938,-.961,.221,2.899,.212,color)
+      rod([0,3.174,-.963],[0,3.621,1.128],indoor?.059:.104,indoor?m.steel:color)
+      rod([0,2.438,-.963],[0,3.554,.441],.05,indoor?m.steel:color)
+      box(0,1.204,-.897,.541,1.485,.457,color,.049)
+    }
+    if(indoor){
+      const boot=box(0,1.08,-1.33,.97,1.02,2.01,color).geometry
+      const p=boot.attributes.position
+      for(let i=0;i<p.count;i++)if(p.getY(i)>0)p.setXYZ(i,p.getX(i)*.57,p.getY(i),p.getZ(i)*.24+.416)
+      boot.computeVertexNormals()
+      for(const side of [-1,1]){
+        rod([side*.136,3.331,-.972],[side*.688,3.91,1.12],.036,m.steel)
+        rod([side*.136,3.231,-.972],[side*.69,3.219,1.12],.036,m.steel)
+        rod([side*.688,3.91,1.12],[0,3.219,1.12],.026,m.steel)
+      }
+    }
+    box(0,3.536,1.161,1.801,1.046,.043,board)
+    for(const d of [-1,1]){
+      box(d*.882,3.536,1.167,.039,1.053,.084,fixed?color:m.trim)
+      box(0,3.536+d*.501,1.167,1.779,.042,.084,fixed?color:m.trim)
     }
     box(0,3.088,1.284,.151,.045,.214,0xd05b31)
     for(const d of [-1,1]){
       box(d*.281,3.287,1.224,.044,.444,.025,m.trim)
       box(0,3.287+d*.2,1.224,.606,.044,.025,m.trim)
     }
-    put(new T.TorusGeometry(.23,.017,6,32),0xd05b31,0,3.104,1.589,[PI/2,0,0])
+    put(new T.TorusGeometry(.23,.017,6,32),0xd05b31,0,3.104,mainCourt.overhang,[PI/2,0,0])
     for(let j=0;j<12;j++)for(const d of [-1,1]){
       const a=j*PI/6,r=a+d*.57
-      rod([.23*cos(a),3.111,1.589+.23*sin(a)],[.149*cos(r),2.77,1.589+.149*sin(r)],.0052,m.trim,.0052,4)
+      rod([.23*cos(a),3.111,mainCourt.overhang+.23*sin(a)],[.149*cos(r),2.77,mainCourt.overhang+.149*sin(r)],.0052,m.trim,.0052,4)
     }
   })
 }
@@ -353,16 +476,46 @@ export function courts(b,env){
   const stripe=(x,z,w,d)=>box(x,.066,z,w,.012,d,m.trim).castShadow=false
   const green=surfacing(0x46837b),rubber=surfacing(0xb55e48)
   green.userData.tile=rubber.userData.tile=5.206
+  const jinhePaint=rubber.clone()
+  jinhePaint.color.setHex(0xa25750)
   const net=fenceTexture()
-  function fence(x,z,length,yaw=0){
-    const steps=Math.round(length/3)
+  const metal=0x195746
+  function wirePanel(x,y,z,w,h){
+    const {uv}=plane(x,y,z,w,h,net).geometry.attributes
+    for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*w*1.8,uv.getY(i)*h*1.8)
+  }
+  function fence(x,z,length,yaw=0,height=2.56){
+    const steps=Math.max(1,Math.round(length/3))
     b.group(x,0,z,yaw,()=>{
-      for(let i=0;i<=steps;i++)cylinder((i/steps-.5)*length,1.791,0,.052,3.582,0x255f51,.052,8)
-      for(const h of [.211,3.536])box(0,h,0,length,.048,.046,0x266248)
-      const {uv}=plane(0,1.875,0,length,3.343,net).geometry.attributes
-      for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*length*1.8,uv.getY(i)*6)
+      for(let i=0;i<=steps;i++)cylinder((i/steps-.5)*length,height/2,0,.052,height,metal,.052,8)
+      for(const h of [.14,height-.06])box(0,h,0,length,.05,.047,metal)
+      wirePanel(0,height/2+.04,0,length,height-.2)
     })
     env.block(x,z,yaw?.108:length,yaw?length:.108)
+  }
+  function gate(x,z,w,angle,color=metal){
+    const h=angle?2.06:2.52
+    b.group(x,0,z,angle,()=>{
+      for(const d of [-1,1]){
+        const hinge=d*w/2,len=w*.49
+        cylinder(hinge,h*.51,0,.092,h*1.02,metal,.092,10)
+        box(hinge,.058,0,.314,.116,.31,m.granite)
+        const tilt=angle?1.536:.958
+        b.group(hinge,0,0,-d*tilt,()=>{
+          const u=-d*len
+          for(const t of [0,u])box(t,h/2,0,.072,h-.12,.081,color)
+          for(const y of [.096,h-.09])box(u/2,y,0,len,.076,.076,color)
+          wirePanel(u/2,h/2,0,len-.061,h-.21)
+          for(const y of [.39,h-.43])cylinder(0,y,0,.105,.15,m.steel,.105,8)
+          for(const y of [.82,1.15])box(u,y,.067,.077,.042,.166,m.steel)
+          box(u,.985,.146,.051,.366,.053,m.steel)
+          for(let i=0;i<=9;i++){
+            const a=u*i/9,v=Math.cos(tilt)*a+hinge,t=Math.sin(tilt)*a*d
+            env.block(x+v*Math.cos(angle)+t*Math.sin(angle),z+t*Math.cos(angle)-v*Math.sin(angle),.17,.17)
+          }
+        })
+      }
+    })
   }
   function basketball(cx,cz,across=false,postColor){
     b.group(cx,0,cz,across?PI/2:0,()=>{
@@ -370,31 +523,37 @@ export function courts(b,env){
       for(const d of [-1,1]){
         stripe(d*7.5,0,.078,28)
         stripe(0,d*14,15,.076)
-        box(0,.049,d*11.1,4.909,.015,5.797,rubber)
+        box(0,.049,d*11.1,4.909,.015,5.797,across?jinhePaint:rubber)
         stripe(0,d*8.2,4.899,.075)
         for(const e of [-1,1])stripe(e*2.45,d*11.1,.075,5.8)
-        basket(b,0,d*14,d>0?PI:0,null,postColor)
-        if(across)env.block(cx+d*15.39,cz,2.192,1.1)
+        basket(b,0,d*14,d>0?PI:0,courtGlass,postColor,across?'post':'base')
+        if(across)env.block(cx+d*14.66,cz,.49,.47)
         else env.block(cx,cz+d*15.39,1.1,2.192)
         put(new T.RingGeometry(6.696,6.781,64,1,d>0?0:PI,PI),m.trim,0,.063,d*12.375,[-PI/2,0,0],false)
         put(new T.RingGeometry(1.77,1.847,48),m.trim,0,.065,d*8.2,[-PI/2,0,0],false)
       }
       stripe(0,0,15,.079)
-      if(across)put(new T.CircleGeometry(1.79,48),rubber,0,.053,0,[-PI/2,0,0],false)
+      if(across)put(new T.CircleGeometry(1.79,48),jinhePaint,0,.053,0,[-PI/2,0,0],false)
       put(new T.RingGeometry(1.77,1.847,48),m.trim,0,.065,0,[-PI/2,0,0],false)
     })
   }
+  const courtGlass=new T.MeshStandardMaterial({color:0xb1d9dd,transparent:true,opacity:.32,depthWrite:false,side:T.DoubleSide})
   for(const z of [-91,-125,-159])for(const x of [-52,-34,-16])basketball(x,z)
-  for(const z of [129,147,165])basketball(-148.45,z,true)
+  for(const z of [129,147,165])basketball(-152.88,z,true)
   for(const z of [114.7,132.7])basketball(-106.04,z,true,0x2c558b)
-  for(const z of [151,160,169]){
-    for(const d of [-1,1]){
-      stripe(-106.04,z+3.05*d,13.4,.068)
-      stripe(-106.04+6.7*d,z,.068,6.1)
-      stripe(-106.04+1.98*d,z,.068,6.1)
-      stripe(-106.04+4.34*d,z,4.72,.068)
-    }
+  // Jinhe view 117 shows one rectangle with a net, not enough markings to identify the sport.
+  const postX=-106.04,postZ=149.66
+  for(const d of [-1,1]){
+    stripe(postX,postZ+d*4.51,18.07,.069)
+    stripe(postX+9*d,postZ,.069,9.08)
+    cylinder(postX,1.18,postZ+5.03*d,.052,2.32,0x244e47,.047,10)
+    box(postX,.105,postZ+5.03*d,.206,.16,.194,metal)
   }
+  stripe(postX,postZ,.058,9.08)
+  plane(postX,1.81,postZ,10.067,.972,netCloth(),[0,PI/2,0])
+  box(postX,2.293,postZ,.048,.059,10.09,m.trim)
+  box(postX,1.329,postZ,.02,.021,10.07,metal)
+  env.block(postX,postZ,.21,10.28)
   // Registration diagram: tennis and horizontal bars between the track and the eastern courts.
   const cx=-52,cz=-224
   box(cx,.018,cz,18.021,.062,43.928,green)
@@ -414,18 +573,22 @@ export function courts(b,env){
     if(pos.getY(i)>0)pos.setY(i,.533)
   }
   env.block(cx,cz,12.912,.122)
-  for(const z of [-199,-193,-187,-181]){
-    box(-52,.018,z,17.981,.062,5.973,rubber)
-    for(const x of [-56.25,-47.75]){
-      for(let i=-1;i<=1;i++){
-        const X=x+i*2.53
-        cylinder(X,1.216,z,.068,2.43,0x29816c,.068,12)
-        cylinder(X,.163,z,.101,.291,m.steel,.101,12)
-      }
-      for(const s of [-1,1])b.rod([x,z===-193?2.32:2.16,z],[x+s*2.53,z===-193?2.32:2.16,z],.027,m.steel)
-      env.block(x,z,5.19,.171)
+  box(-52,.018,-189,17.981,.062,24.89,green).castShadow=false
+  for(const z of [-193,-184])for(const s of [-1,1])stripe(-52,z+3.06*s,13.4,.07)
+  for(const z of [-193,-184])for(const s of [-1,1])stripe(-52+6.7*s,z,.074,6.12)
+  for(let i=0;i<10;i++){
+    const z=-100-i*5.5,h=2.31-i%3*.112
+    for(const x of [-67.18,-64.82,-62.46]){
+      cylinder(x,h/2,z,.061,h,metal,.061,10)
+      cylinder(x,.064,z,.109,.128,metal,.109,10)
+      cylinder(x,h-.121,z,.082,.166,metal,.082,10)
+      b.ball(x,h,z,.066,m.trim,8)
     }
+    b.rod([-67.18,h-.111,z],[-62.46,h-.111,z],.032,m.steel)
+    env.block(-64.82,z,4.87,.143)
   }
+  box(-61.52,.026,-126,.214,.049,99.36,m.granite)
+  for(let i=0;i<420;i++)box(-61.52,.054,-76.46-i*.236,.209,.008,.039,m.black)
   for(const [row,Z] of [-189,-213,-235].entries()){
     const n=row===0?3:4,span=36/n
     for(let i=0;i<n;i++){
@@ -443,57 +606,53 @@ export function courts(b,env){
       env.block(x,Z,width+.701,.07)
     }
   }
-  for(const x of [-61.39,-6.889])for(const z of [-115,-205])fence(x,z,78.1,PI/2)
-  for(const z of [-74,-246])for(const x of [-48.433,-19.52])fence(x,z,25.13)
+  for(const z of [-115,-205])fence(-6.889,z,78.1,PI/2)
+  fence(-61.39,-212,68,PI/2)
+  for(const z of [-74,-176.55,-200,-246])for(const x of [-48.433,-19.52])fence(x,z,25.13,0,z===-74?2.55:1.64)
+  fence(-42.67,-221.8,39.35,PI/2,1.64)
+  // The track and court have separate gates. The leaves are fixed open with their own angled collision.
+  fence(-62.4,-78.9,2.6)
+  fence(-61.39,-76.45,4.9,PI/2)
+  gate(-66,-78.9,4.6,0)
+  fence(-68.7,-87.7,17.6,PI/2)
+  for(const d of [-1,1]){
+    const z=field.z+d*4.17
+    gate(-68.7,z,2.42,-PI/2,0x863e26)
+    b.group(-68.7,0,z,-PI/2,()=>{
+      for(const u of [-1.21,1.21])cylinder(u,2.275,0,.04,.47,metal,.04,8)
+      for(const y of [2.09,2.492])box(0,y,0,2.42,.06,.061,m.steel)
+      wirePanel(0,2.291,0,2.35,.35)
+    })
+  }
+  fence(-68.7,field.z,5.92,PI/2,2.48)
+  for(const [a,bx] of [[-177.24,-82.12],[-73.88,-68.7]])fence((a+bx)/2,-86.6,bx-a,0,2.31)
+  gate(-78,-86.6,8.24,0)
+  for(const x of [-82.46,-73.54,-68.69]){
+    const z=x===-68.69?-78.9:-86.6
+    box(x,1.366,z,.62,2.732,.62,m.masonry)
+    box(x,.308,z,.722,.616,.718,m.granite)
+    box(x,2.732,z,.816,.166,.81,m.granite)
+    env.block(x,z,.727,.725)
+  }
 }
 
-function curvedRoof(b,x,z,w,d,h,mat){
-  const {m,box,put}=b
-  const g=new T.PlaneGeometry(w,d,48,1)
-  const p=g.attributes.position
-  for(let i=0;i<p.count;i++){
-    const X=p.getX(i),Z=p.getY(i)
-    p.setXYZ(i,X,4.774*(1-(X*2/w)**2),-Z)
-  }
-  g.computeVertexNormals()
-  put(g,mat,x,h,z)
-  for(let i=0;i<=24;i++){
-    const X=(i/24-.5)*w
-    box(x+X,h+4.774*(1-(X*2/w)**2),z,.16,.11,d+.324,m.steel)
-  }
-  for(const d1 of [-1,1])for(let i=0;i<32;i++){
-    const X=((i+.5)/32-.5)*w,rise=4.774*(1-(X*2/w)**2)
-    box(x+X,h+rise/2-.08,z+d1*d*.497,w/32+.024,rise+.16,.201,m.metalPanel)
-  }
-}
-
-export function sportsHall(b,env,z,title){
-  const {box,sign,m}=b
-  flatBlock(b,env,-129.6,z,74.92,39.85,3,m.facade)
-  curvedRoof(b,-129.6,z,76,40.576,11.885,0x9cb4b3)
-  b.group(-92.07,0,z,PI/2,()=>{
-    box(0,5.809,.264,17.289,11.618,.39,m.wallGlass)
-    for(let i=-6;i<=6;i++){
-      const base=Math.abs(i)<=2?3.53:0
-      box(i*1.397,5.789+base/2,.53,.098,11.577-base,.137,m.steel)
-    }
-    entry(b,0,.602,5.588)
-    box(0,4.63,1.99,20.048,1.01,5.238,m.facade)
-    sign(title,0,4.636,4.628,8.649,1.037,'#21506c','','STKaiti')
-    for(const d of [-1,1]){
-      box(d*8.827,2.117,3.75,.398,4.232,.509,m.steel)
-      box(d*3.92,4.1,2.41,2.01,.071,.21,m.light)
-    }
-  })
-  env.block(-91.98,z,1.08,17.376)
-  for(const d of [-1,1])env.block(-88.32,z+8.827*d,.519,.401)
-}
 export function west(b,env){
   const {box}=b
-  const green=surfacing(0x477b60)
+  const green=surfacing(0x598070)
   green.userData.tile=5.206
-  box(-133.64,-.011,147,88.31,.061,96,green)
-  box(-133.64,-.021,97.41,88.31,.082,3.18,b.m.asphalt).castShadow=false
-  oval(b,-148.45,147,18.18,20.34,1.155,6,surfacing(0xa4433d))
-  for(let j=-3;j<=3;j++)box(-106.04+j*2.214,.034,182,1.761,.027,15.11,0x568756)
+  box(-134.88,-.011,147,90.79,.061,96,green)
+  const apron=surfacing(0xb8b4a5)
+  apron.userData.tile=1.72
+  box(-108.8,.021,165.1,38.1,.026,16.75,apron).castShadow=false
+  const road=b.m.asphalt.clone()
+  road.color.setHex(0x65676d)
+  box(-133.64,-.021,97.41,88.31,.082,3.18,road).castShadow=false
+  // The eastern straight of the oval lines up with the school's flag and front door.
+  const track=surfacing(0xaa514c)
+  track.userData.tile=5
+  oval(b,-152.88,147,20.88-3*1.155,21.8,1.155,6,track.clone(),false)
+  box(-132,.025,112.1,7.62,.048,26.2,track).castShadow=false
+  for(let j=-3;j<=3;j++)box(-132+j*1.155,.063,113.84,.063,.009,22.72,b.m.trim).castShadow=false
+  for(const v of [102.48,127.61,151.9])box(-132,.072,v,6.97,.008,.081,b.m.trim).castShadow=false
+  for(let j=-5;j<=5;j++)box(-132+j*5.962,.027,97.41,1.75,.009,.077,b.m.trim).castShadow=false
 }

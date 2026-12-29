@@ -16,22 +16,30 @@ export function livingInterior(b,block,key,seated,solids){
   const h=hall?4.05:books?3.61:key==='office'?3.36:key==='dorm'?3.04:3.45
   const lamp=new T.MeshStandardMaterial({color:0xf5f8ff,emissive:0xfffaf0,emissiveIntensity:1.37})
   const glass=new T.MeshStandardMaterial({color:0xdaf3fb,roughness:.14,metalness:.28,transparent:true,opacity:.132,depthWrite:false,side:T.DoubleSide})
-  function windows(x,z,yaw,width,n,bottom=.93,top=h-.41,mullions=frame){
+  function windows(x,z,yaw,width,n,bottom=.93,top=h-.41,mullions=frame,frost=false){
     group(x,0,z,yaw,()=>{
       const interval=width/n,open=interval*.84,high=top-bottom,y=bottom+high/2
+      const lower=frost ? .407 : 0
+      const matte=frost&&new T.MeshStandardMaterial({color:0xafc6c6,roughness:.89,transparent:true,opacity:.855,side:T.DoubleSide,depthWrite:false})
+      const clear=frost?glass.clone():glass
+      if(frost){clear.roughness=.48;clear.metalness=.04}
       box(0,bottom/2,0,width,bottom,.19,m.plaster)
       box(0,h/2+top/2,0,width,h-top,.19,m.plaster)
       box(0,.074,.101,width,.148,.027,edge)
-      box(0,bottom,.046,width,.058,.337,m.trim)
+      box(0,bottom,.046,width,.058,.337,frost?m.granite:m.trim)
       for(let i=0;i<=n;i++){
         const xx=-width/2+i*interval
         box(xx,y,0,interval-open,high,.19,m.plaster)
         if(i===n)break
         const cx=xx+interval/2
-        plane(cx,y,-.029,open,high,glass)
+        plane(cx,y+lower/2,-.029,open,high-lower,clear)
+        if(frost){
+          plane(cx,bottom+lower/2,-.029,open,lower,matte)
+          box(cx,bottom+lower,.011,open,.047,.08,mullions)
+        }
         for(const u of [-.5,-1/6,1/6,.5])box(cx+u*open,y,0,.052,high,.077,mullions)
         for(const f of [0,.71,1])box(cx,bottom+f*high,.011,open,.06,.08,mullions)
-        box(cx,y-.145,.059,.047,.103,.043,edge)
+        box(cx+(frost?open/6:0),y-.145,.059,.047,.103,.043,edge)
         shade(cx,.13,interval*1.35,.7)
       }
     })
@@ -83,7 +91,7 @@ export function livingInterior(b,block,key,seated,solids){
   }
   if(key==='jinhe')return jinheInterior(b,{desk,chair,book,lamp,glass},seated)
   if(key==='labs')return labInterior(b,block,{windows,desk,book,lamp,glass})
-  if(key==='east'||key==='senior')return lessons(b,block,key,{windows,desk,book,lamp,glass},seated)
+  if(key==='east'||key==='senior')return lessons(b,block,key,{windows,desk,book,lamp,glass},seated,solids)
   if(key==='clinic')return clinicInterior(b,block,{windows,desk,book,lamp,glass})
   if(key!=='dorm')entranceHall(b,key,lamp,block)
   const westLobby=books?solids.splice(0):null
@@ -178,8 +186,25 @@ export function livingInterior(b,block,key,seated,solids){
     block(-13.9,0,2.25,33.56)
     for(const y of [1.055,1.843,2.65])box(-13.114,y,0,.066,.044,33.5,m.steel)
     for(const j of [-5,-3,0,2,5])server(j*2.56,j%2!==0)
+    const dishes=new T.MeshBasicMaterial({map:drawn(1024,166,(c,w,h)=>{
+      const random=seeded(821)
+      c.fillStyle='#285753';c.fillRect(0,0,w,h)
+      c.fillStyle='#fff4d8';c.fillRect(6,6,w-12,h-12)
+      for(let j=0;j<6;j++){
+        const x=(j+.5)*w/6
+        for(const [r,color] of [[68,'#a68868'],[65,'#ffffff'],[54,'#bd8731']]){
+          c.fillStyle=color;c.beginPath();c.arc(x,83,r,0,2*pi);c.fill()
+        }
+        for(let k=0;k<81;k++){
+          const r=46*Math.sqrt(random()),a=random()*2*pi
+          c.fillStyle=['#d14922','#758632','#e1a54b','#efd58a','#784227'][(j+Math.floor(random()*3))%5]
+          c.beginPath();c.ellipse(x+Math.sin(a)*r,83+Math.cos(a)*r,6,11,random()*pi,0,2*pi);c.fill()
+        }
+      }
+    })})
     for(let j=-6;j<=6;j++){
       const z=j*2.56
+      plane(-12.912,3.367,z,2.54,.413,dishes,[0,pi/2,0])
       for(const t of [-1.28,-.81,.81])box(-13.10,1.844,z+t,.055,1.619,.052,frame)
       plane(-13.108,2.246,z,2.55,.793,glass,[0,pi/2,0])
       for(const t of [-1.03,1.03])plane(-13.102,1.45,z+t,.47,.762,glass,[0,pi/2,0])

@@ -30,7 +30,8 @@ export const approach=[
   [0,214,0,.225],[0,202,0,.048],[1,194,-.049,.12],[5.03,189,-.318,.105],
   [5.03,181.6,-.134,.179],[1.5,166,-.06,.262],[0,154,0,.186],
   [0,145,0,.034],[0,134,0,.053],[0,119,-.127,.067],[0,107,0,.044],
-  [0,94,0,.062],[0,79,.084,.077],[0,66,0,.036],[0,53,0,.024],
+  [0,94,0,.062],[0,79,.084,.077],[0,66,0,.036],[-2.651,62,-.27,0],
+  [-2.651,58,.149,0],[0,55.51,.693,0],[0,52.35,0,.024],
   [-3.7,49,-.52,.157],[-8,43,-.23,.093],[-8,39.7,0,.008],[-8,37.1,0,-.028]
 ]
 export function clinicApproach(x,z){
@@ -55,12 +56,47 @@ export function zone(x,z){
 export const field={x:-123,z:-176,r:36.5,half:42.195,width:1.22,lanes:8}
 export const plaza={r:43.5,depth:.84,treads:6,width:.46,platformZ:70,platformR:40,flagZ:36.5,spireZ:-36.5}
 export const northSteps={start:51.48,end:55.92,half:8.04,run:.364,rise:.122,count:3}
+export const arcadeDoors=[79.75,119.35]
+// Six treads are visible in the east arcade. The west flight is still unverified.
+export const arcadeSteps={start:1.64,run:.298,rise:.143,east:6,west:4}
 export function bridgeDeck(x){
   return 1.675*Math.max(0,1-((x-106)/13)**2)
+}
+// Two flights with a resting platform on the front of the sports centre.
+export const gymSteps={start:3.13,run:.24,count:11,rest:.77}
+// Two side-by-side courts and the east nets are visible in the hall views.
+// Fit their lines to the existing shell. The spans have not been surveyed.
+export const mainCourt={xs:[-17.85,-7.15],z:-7.335,depth:36.57,halfLength:14,halfWidth:5.18,overhang:1.589,freeThrow:5.8}
+export const practiceDoor={x:-36.44,z:-25.82,face:0,north:true,half:.93,depth:1.2}
+const rimZ=mainCourt.z-mainCourt.halfLength+mainCourt.overhang
+export function gymStairHeight(z){
+  const {start,run,count,rest}=gymSteps,span=run*count,t=Math.abs(z)-start
+  return (rooms.gym.site[1]+rooms.gym.height)*.5*(Math.max(0,Math.min(1,t/span))+Math.max(0,Math.min(1,(t-span-rest)/span)))
 }
 export function groundHeight(x,z){
   if(x< -183||x>213||z< -277||z>233||z>201&&Math.abs(x)>64||z< -273&&Math.abs(x)>6)return null
   if(Math.abs(z-88)<1.47&&Math.abs(x-106)<13)return bridgeDeck(x)
+  if(x< -162&&x> -170&&z< -54&&z> -58){
+    const [cx,h,cz]=rooms.gym.site,dist=cz+practiceDoor.z-z,dx=Math.abs(x-cx-practiceDoor.x)
+    if(dist>=-1e-7&&dist<2.32&&dx<2.33)return h*Math.min(1,(2.32-dist)/1.89,(2.33-dx)/.68)
+  }
+  if(x>12&&z< -88||x< -87&&x>=-91.44&&z>10&&z<26)for(const p of porches){
+    const dz=p.east?x-p.x:z-p.z,dx=Math.abs(p.east?z-p.z:x-p.x)
+    if(dz>=0&&dz<p.depth&&dx<p.half)return .13*Math.min(1,(p.depth-dz)/.84,(p.half-dx)/.84)
+  }
+  if(x>79.689&&x<=83.042&&Math.abs(z+34.38)<10.2)
+    return .868*Math.min(1,(x-79.689)/2.016,(10.2-Math.abs(z+34.38))/1.2)
+  if(x>=-92.17&&x<=-89.23&&Math.abs(z+29)<10.95)return gymStairHeight(z+29)
+  // Interpolate between tread centres, including the exposed sides.
+  if(z>=91.4-1e-7&&z<94.91&&Math.abs(x+132)<5.611)
+    return rooms.jinhe.site[1]*Math.min(1,(94.91-z)/1.36,(5.611-Math.abs(x+132))/.984)
+  if(x>=-98.39-1e-7&&x< -95&&Math.abs(z-71)<7.44)
+    return rooms.jinhe.site[1]*Math.min(1,(-95-x)/1.28,(7.44-Math.abs(z-71))/.96)
+  if(Math.abs(Math.abs(x)-66.448)<1.656&&z>55.55&&z<141.61){
+    const gap=Math.min(...arcadeDoors.map(at=>Math.abs(z-at)))
+    const {start,run,rise,east,west}=arcadeSteps
+    return rise*Math.max(0,Math.min(x>0?east:west,(gap-start)/run))
+  }
   const v=x-field.x+51.877,u=Math.abs(z-field.z)
   if(v>=-3.54&&v<=3.658&&u<10.2){
     if(u>8.9)return Math.min(2.596,.084+2.58*(3.658-v)/4.44)
@@ -103,7 +139,7 @@ export const spots={
   arts:{x:83.015,z:-34.38,y:3.12,name:'艺术馆',radius:3.2,west:true},
   labs:{x:34.774,z:67.96,y:2.81,name:'实验楼',radius:3.1},
   gym:{x:-91.44,z:-29,y:2.92,name:'体育馆',radius:3.1,east:true},
-  pool:{x:-91.44,z:13,y:2.92,name:'游泳馆',radius:3.1,east:true},
+  pool:{x:-91.44,z:14.6,y:2.92,name:'游泳馆',radius:3.1,east:true},
   east:{x:23,z:107.96,y:2.81,name:'中楼东翼',radius:3.1},
   senior:{x:-34.774,z:67.96,y:2.81,name:'高三教学区',radius:3.1},
   clinic:{x:65,z:-68.83,y:2.79,name:'医务室',radius:3.1},
@@ -192,11 +228,11 @@ export const seniorBays=[[-23.16,12.9,'高三教室'],[-10.26,12.9,'高三自习
 export const rostrum={depth:2.168,width:6.625,rise:.158}
 const eastViews={entry:['中楼东翼南门厅',-11.774,6.974,-.038,.017]}
 for(const [level,row] of eastClasses.entries()){
-  eastViews['floor'+level]=['东翼'+'一二三四'[level]+'层外廊',-14.636,-5.413,1.693,-.021,level]
+  eastViews['floor'+level]=['东翼'+'一二三四'[level]+'层外廊',-14.636,5.413,1.449,-.021,level]
   for(const [j,name] of row.entries()){
     const [x,width]=eastBays[j]
-    eastViews['class'+name]=name===2421?[name+' 班',x+width/2-.887,1.42,-Math.PI/2,-.051,level]
-      :[name+' 班',x+width/2-.887,-1.862,-1.994,-.083,level]
+    eastViews['class'+name]=name===2421?[name+' 班',x-width/2+.887,-1.42,Math.PI/2,-.051,level]
+      :[name+' 班',x-width/2+.887,1.862,Math.PI-1.994,-.083,level]
   }
 }
 const westViews={}
@@ -209,10 +245,10 @@ export const rooms={
   east:{name:'中楼东翼',site:[34.774,.13,100],bounds:[-29.12,-6.21,29.12,7.52],
     stairs:{start:-13.42,run:.295,count:11,landing:1.92,turn:-9.786},
     views:eastViews,spots:{
-      east:{x:-27.985,z:1.42,y:1.66,name:'一层 · 2424 班黑板',stand:[-26.828,1.42],level:0},
-      eastStudy:{x:3.106,z:1.42,y:.868,name:'二层 · 2417 班讲台',stand:[4.147,1.42],level:1},
-      eastWall:{x:-6.238,z:1.42,y:1.675,name:'三层 · 2411 班黑板',stand:[-5.242,1.42],level:2},
-      eastWindow:{x:-27.985,z:1.42,y:1.69,name:'四层 · 2403 班黑板',stand:[-26.828,1.42],level:3}
+      east:{x:-17.355,z:-1.42,y:1.66,name:'一层 · 2424 班黑板',stand:[-18.512,-1.42],level:0},
+      eastStudy:{x:9.344,z:-1.42,y:.868,name:'二层 · 2417 班讲台',stand:[8.303,-1.42],level:1},
+      eastWall:{x:.028,z:-1.42,y:1.675,name:'三层 · 2411 班黑板',stand:[-.968,-1.42],level:2},
+      eastWindow:{x:-17.355,z:-1.42,y:1.69,name:'四层 · 2403 班黑板',stand:[-18.512,-1.42],level:3}
     }},
   senior:{name:'高三教学区',site:[-34.774,.13,60],bounds:[-29.12,-6.21,29.12,7.52],
     views:{
@@ -260,21 +296,36 @@ export const rooms={
       lens:{x:27.56,z:1.4,y:1.15,name:'显微观察台',stand:[26.07,1.4],radius:1.86},
       apparatus:{x:-18.76,z:1.4,y:1.29,name:'光学仪器展柜',stand:[-20.25,1.4],radius:1.86}
     }},
-  gym:{name:'体育馆',site:[-129.6,.13,-29],bounds:[-36.89,-19.28,36.89,19.28],
+  gym:{name:'体育馆',site:[-129.6,.13,-29],bounds:[-38.85,-25.24,36.89,24.26],
+    stairs:flights(29.46,-5.84,1,12,.28,1.96),levels:2,height:4.2,
+    entrances:[...[-10,10].map(z=>({x:37.46,z,face:1,half:.59,depth:1.05,level:1})),
+      {x:35.3,z:17.84,face:1,half:1.13,depth:1.32},practiceDoor],
     views:{
       entry:['体育馆东门厅',36.19,0,-Math.PI/2,.089],
-      court:['篮球场边',7.81,9.68,-1.001,.086],
-      baseline:['篮架下',4.36,-3.73,-1.827,.143],
-      table:['乒乓球区',23.41,2.68,-.66,-.089],
-      training:['健身房',-32.39,14.46,.017,-.056]
+      court:['篮球场边',-.955,-1.106,-1.571,.096],
+      baseline:['篮架下',mainCourt.xs[1],rimZ+2.84,0,.456],
+      honours:['体育生光荣榜',22.18,.47,-1.34,.02],
+      badminton:['羽毛球馆',32.51,21.224,-1.267,.159],
+      practice:['体育生训练馆',-30.16,8.61,-.115,.089],
+      stores:['器材室',19.42,-3.4,-.438,-.083],
+      office:['体育组办公室',21.11,4.1,-1.98,-.053],
+      lobby:['体育中心大厅',31.87,3.56,-1.75,-.022],
+      training:['健身房',29.9,-15.1,.054,-.073],
+      table:['乒乓球区',29.83,2.11,-2.023,-.105,1],
+      chess:['棋类活动室',24.1,-14.2,-.69,-.155,1],
+      archive:['体育教研室',23.8,-15.54,-.4,-.17],
+      landing:['体育馆二层外梯口',35.75,9.82,-.88,-.058,1]
     },spots:{
-      gym:{x:6.425,z:0,y:3.05,name:'篮球架',stand:[4.354,0],radius:2.42},
-      doubles:{x:19.2,z:5.78,y:.929,name:'乒乓球台',stand:[19.2,3.63],radius:2.48},
-      bike:{x:-34.29,z:10.4,y:.93,name:'健身单车',stand:[-32.84,10.4],radius:1.94}
+      gym:{x:mainCourt.xs[1],z:rimZ,y:3.05,name:'篮球架',stand:[mainCourt.xs[1],rimZ+2.071],radius:2.42},
+      doubles:{x:19.2,z:5.78,y:.929,name:'乒乓球台',stand:[19.2,3.63],radius:2.48,level:1},
+      bike:{x:26.1,z:-17.3,y:.93,name:'健身单车',stand:[27.5,-17.3],radius:1.94}
     }},
-  pool:{name:'游泳馆',site:[-129.6,.13,13],bounds:[-36.89,-19.28,36.89,19.28],
+  pool:{name:'游泳馆',site:[-129.6,.13,17.8],bounds:[-36.89,-19.28,36.89,19.28],
+    entrances:[{x:38.16,z:3.2,face:1,half:.82,depth:2.03}],
     views:{
-      entry:['游泳馆东门厅',36.19,0,-Math.PI/2,.052],
+      entry:['游泳馆东门厅',36.19,-3.2,-1.928,.052],
+      side:['东门厅南入口',36.19,3.2,-1.21,.018],
+      lobby:['泳池前厅',31.543,-6.811,-2.77,.016],
       blocks:['出发台',21.92,8.07,-1.097,-.117],
       lanes:['泳池长边',-15.17,12.28,1.093,-.064],
       turn:['转身端',-34.79,-4.31,1.846,-.067],
@@ -284,7 +335,7 @@ export const rooms={
       lifeguard:{x:-6,z:-12.34,y:1.51,name:'救生观察椅',stand:[-4.32,-12.34],radius:2.03},
       turns:{x:-31,z:-3.75,y:.13,name:'转身标志线',stand:[-32.64,-3.75],radius:2.02}
     }},
-  arts:{name:'艺术馆',site:[104,.13,spots.arts.z],bounds:[-20.56,-14.12,20.56,26.02],
+  arts:{name:'艺术馆',site:[104,.868,spots.arts.z],bounds:[-20.56,-14.12,20.56,26.02],
     views:{
       entry:['艺术馆西门厅',-19.98,0,Math.PI/2,.135],
       house:['影剧院后排',-12.61,0,Math.PI/2,.022],
@@ -302,10 +353,12 @@ export const rooms={
       score:{x:4.06,z:19.75,y:1.11,name:'指挥谱架',stand:[4.06,18.63],radius:1.87},
       sketch:{x:16.76,z:23.48,y:1.17,name:'静物画板',stand:[15.27,23.48],radius:1.95}
     }},
-  jinhe:{name:'金河中学 · 红楼',site:[-132,.13,71],bounds:[-32.94,-19.79,32.94,19.928],units:[],
+  jinhe:{name:'金河中学 · 红楼',site:[-132,.54,71],bounds:[-32.94,-19.79,32.94,19.928],units:[],
+    entrances:[{x:33.61,z:0,face:1,half:.69,depth:1.23}],
     stairs:{start:20,run:.3,count:11,landing:1.9,turn:23.715},
     views:{
       entry:['红楼一层门厅',0,18.32,0,.025],
+      eastEntry:['红楼东门',31.98,0,-1.571,.045],
       atrium:['一层采光中庭',-13.56,-5.384,1.756,.221],
       exhibition:['中庭习作展',-7.86,-2.69,0,-.067],
       reading:['一层阅览室',-6.11,11.996,-2.125,-.076],
@@ -478,7 +531,7 @@ for(let l=0;l<4;l++){
       addUnit(rooms.jinhe,l,n+(t<0?3:4),'教室',s*27.865,t*(11.21+gap)/2,10.87,11.21-gap,[s*22.43,t*7.57,s,0])
     }
   }
-  addUnit(rooms.jinhe,l,base+17,'资料室',29.3,0,8,4.274,[26.66,-2.137,0,1])
+  addUnit(rooms.jinhe,l,base+17,l?'资料室':'东门厅',29.3,0,8,4.274,[26.66,-2.137,0,1])
 }
 
 export const officeBays=[24.61,30.32,36.02,41.59,48.31,54.95]
@@ -545,6 +598,10 @@ for(const key of ['labs','senior']){
   }
 }
 addWings(rooms,spots)
+// The track-side and portico views show the windows, not the entrance or interior layout.
+rooms.roundHouse={parentKey:'stand',name:'操场南侧圆窗房',site:[-99.92,.13,-81.55],bounds:[-6.54,-2.66,6.54,2.66],
+  views:{entry:['圆窗房门口',6.13,0,-Math.PI/2,-.041],duty:['圆窗房 · 北窗',-.89,1.74,.207,-.032]},spots:{}}
+spots.roundHouse={name:rooms.roundHouse.name,x:rooms.roundHouse.site[0]+7.18,z:rooms.roundHouse.site[2],y:2.28,radius:2.35,east:true}
 for(const side of [-1,1]){
   const key=side<0?'podiumNorth':'podiumSouth',name=side<0?'看台器材室':'看台准备室'
   const x=field.x-51.877,z=field.z+side*4.45
@@ -592,7 +649,7 @@ export function roomName(key,x,z,level=0){
   if(key==='clinic')return '医务室 · '+(x< -2.19?'校医办公室':x>8.72?'观察室':x>3.27?'候诊区':z>2?'南门厅':'登记处')
   if(key==='east'){
     const floor='东翼'+'一二三四'[level]+'层 · '
-    if(z< -3.73)return floor+'外廊'
+    if(z>3.73&&z<=6.16)return floor+'外廊'
     if(Math.abs(x+11.77)<4)return x> -13.42&&Math.abs(z)<1.86?'中楼东翼 · 楼梯间':floor+(level?'楼厅':'南门厅')
     const col=eastBays.findIndex(([u,w])=>Math.abs(x-u)<w/2+.001)
     return floor+eastClasses[level][col]+' 班'
@@ -608,7 +665,12 @@ export function roomName(key,x,z,level=0){
     if(Math.abs(x)<3.81)return '实验楼 · 南门厅'
     return labRooms[x< -16.71?0:x<0?1:x<16.71?2:3][1]
   }
-  if(key==='gym')return '体育馆 · '+(x>27?'东门厅':x< -27?'健身房':x>13?'乒乓球区':'篮球场')
+  if(key==='gym'){
+    if(stairZone(rooms.gym.stairs,x,z))return '体育馆 · 楼梯'
+    if(level)return '体育馆 · '+(z< -11.2?'棋类活动室':'乒乓球区')
+    return '体育馆 · '+(x< -27?'体育生训练馆':z>10.95?'羽毛球馆':x<14?'篮球主馆':z< -13.35?x>24.65?'健身房':'体育教研室':
+      x<22&&z< -1.9?'器材室':x<22&&z>1.9?'体育组办公室':x<22?'光荣榜通道':'东门厅')
+  }
   if(key==='pool')return '游泳馆 · '+(x>27?'东门厅':x>=19?'出发端':x<=-31?'转身端':'池畔')
   if(key==='arts'){
     if(z>17.45)return '艺术馆 · '+studios.find(([,end])=>x<=end)[2]
@@ -650,7 +712,7 @@ export function roomName(key,x,z,level=0){
 export function inRoom(key,x,z,level=0){
   const room=rooms[key]
   if(!room||!(level>=0&&level<room.levels))return false
-  if(!level&&threshold(room,x,z))return true
+  if(threshold(room,x,z,level))return true
   if(key==='school')return inWing(x,z,level)
   const [x1,z1,x2,z2]=rooms[key].bounds
   if(x<x1||x>x2||z<z1||z>z2)return false
@@ -674,7 +736,12 @@ export function inRoom(key,x,z,level=0){
     }
     return z<=6.16||Math.abs(x+11.774)<=3.41
   }
-  if(key==='gym'||key==='pool'||room.parentKey)return true
+  if(key==='gym'){
+    if(stairZone(room.stairs,x,z))return onStairs(room,x,z,level)
+    if(level)return x>=14.42&&z<=10.51
+    return !(x< -27&&z>14.96||x>34.54&&z>10.95)
+  }
+  if(key==='pool'||room.parentKey)return true
   if(key==='clinic'||key==='hall'){
     return !stairZone(room.stairs,x,z)||onStairs(room,x,z,level)
   }
@@ -691,7 +758,7 @@ export function inRoom(key,x,z,level=0){
       return z>=0?level<3:level>0
     }
     if(level&&a<16.59&&b<8.51)return false
-    if(!level&&z>18.44&&a>1.02&&a<4.8)return false
+    if(!level&&z>18.44&&a>1.02&&(a<1.8||z>19.78&&a<4.8))return false
     return true
   }
   if(key==='office'){
@@ -773,8 +840,13 @@ function flightRise({dir=1,mid=0,start,count,run},x,z){
 export function floorAt(key,x,z,level=0){
   const room=rooms[key]
   if(!room)return groundHeight(x,z)
-  if(!level&&key!=='school'&&threshold(room,x,z)){
-    const {x:u,z:v,face}=room.door
+  if(key==='arts')return room.site[1]+artsRise(x,z)
+  if(key==='pool'||!level&&(room.plan?.id||key==='hall')&&threshold(room,x,z))return room.site[1]
+  if(key==='jinhe'&&!level&&threshold(room,x,z))return room.site[1]
+  const passage=!level&&key!=='school'&&threshold(room,x,z)
+  if(passage){
+    if(passage.north)return room.site[1]
+    const {x:u,z:v,face}=passage
     return .13*Math.min(1,Math.max(0,(face?(u-x)*face:v-z)/.55))
   }
   if(key==='school')return schoolHeight(x,z,level)
@@ -782,17 +854,16 @@ export function floorAt(key,x,z,level=0){
     const rise=stairZone(room.stairs,x,z)?flightRise(room.stairs,x,z):0
     return .13+room.height*(level+rise)
   }
-  if(room.plan||key==='clinic'||key==='hall'){
+  if(room.plan||key==='clinic'||key==='hall'||key==='gym'){
     const rise=room.stairs&&stairZone(room.stairs,x,z)?flightRise(room.stairs,x,z):0
     return room.site[1]+room.height*(level+rise)
   }
-  if(key==='arts')return room.site[1]+artsRise(x,z)
   if(key==='senior'&&!level||key==='east'){
     const bays=key==='east'?eastBays:seniorBays
     for(let i=0;i<(key==='east'?bays.length:2);i++){
-      const [cx,w]=bays[i],dx=x-(cx-w/2)
+      const [cx,w]=bays[i],dx=key==='east'?cx+w/2-x:x-(cx-w/2)
       if(dx<0||dx>w)continue
-      const edge=Math.min(rostrum.depth-dx,rostrum.width/2-Math.abs(z-1.42))
+      const edge=Math.min(rostrum.depth-dx,rostrum.width/2-Math.abs(z-(key==='east'?-1.42:1.42)))
       return room.site[1]+level*jinheHeight+rostrum.rise*Math.max(0,Math.min(1,.5+edge/.28))
     }
   }
@@ -835,33 +906,39 @@ export function localPose(room,{x,z,yaw=0,pitch=0},level=0){
   const site=rooms[room]?.site
   return {room,x:x-(site?.[0]||0),z:z-(site?.[2]||0),yaw,pitch,level}
 }
-function threshold({door,key},x,z){
-  const face=key==='school'?-1:door.face
-  const depth=face?(door.x-x)*face:door.z-z
-  return depth>=-1e-7&&depth<=door.depth&&Math.abs(face?z-door.z:x-door.x)<door.half
-}
-export function approachDoor(x,z,range=1.5){
-  for(const room of doorList){
-    const {face,half}=room.door,o=spots[room.key]
-    const depth=face?(x-o.x)*face:z-o.z
-    if(depth>=-1e-7&&depth<=range&&Math.abs(face?z-o.z:x-o.x)<half)return room.key
+function threshold({door,key,entrances},x,z,level=0){
+  for(let i=-1;i<(entrances?.length||0);i++){
+    const point=i<0?door:entrances[i]
+    if((point.level||0)!==level)continue
+    const face=key==='school'?-1:point.face
+    const depth=face?(point.x-x)*face:point.north?z-point.z:point.z-z
+    if(depth>=-1e-7&&depth<=point.depth&&Math.abs(face?z-point.z:x-point.x)<point.half)return point
   }
 }
-const doorList=Object.values(rooms)
+export const portals=Object.values(rooms).flatMap(({key,door,entrances=[]})=>
+  [door,...entrances].map(p=>({...p,...worldPose({...p,room:key}),key})))
+export const porches=portals.filter(p=>rooms[p.key].plan?.id||p.key==='hall')
+  .map(({key,x,z})=>({x,z,half:key==='hall'?5.61:2.65,depth:key==='hall'?3.28:2.45}))
+porches.push({east:true,x:spots.pool.x,z:rooms.pool.site[2],half:6.28,depth:3.83})
+function entranceAt(x,z,range=1.5){
+  for(const o of portals){
+    const depth=o.face?(x-o.x)*o.face:o.north?o.z-z:z-o.z
+    if(depth>=-1e-7&&depth<=range&&Math.abs(o.face?z-o.z:x-o.x)<o.half)return o
+  }
+}
+export function approachDoor(x,z,range){return entranceAt(x,z,range)?.key}
 export function walkStep(s,dx,dz,free){
   const {room,x,z,yaw,pitch}=s
   const p={room,x:x+dx,z:z+dz,yaw,pitch,level:nextLevel(s,x+dx,z+dz)}
-  if(!p.level){
-    if(!room){
-      const key=approachDoor(x,z,Math.hypot(dx,dz)+1e-6)
-      if(key){
-        const q=localPose(key,p)
-        if(threshold(rooms[key],q.x,q.z)&&free(key,q.x,q.z,0))return q
-      }
-    }else if(threshold(rooms[room],x,z)){
-      const q=localPose(null,worldPose(p))
-      if(approachDoor(q.x,q.z)===room&&free(null,q.x,q.z,0))return q
+  if(!room){
+    const door=entranceAt(x,z,Math.hypot(dx,dz)+1e-6)
+    if(door){
+      const q=localPose(door.key,p,door.level)
+      if(threshold(rooms[door.key],q.x,q.z,q.level)&&free(door.key,q.x,q.z,q.level))return q
     }
+  }else if(threshold(rooms[room],x,z,p.level)){
+    const q=localPose(null,worldPose(p))
+    if(approachDoor(q.x,q.z)===room&&free(null,q.x,q.z,0))return q
   }
   if(free(room,p.x,p.z,p.level))return p
   if(!dx||!dz)return {room,x,z,yaw,pitch,level:s.level||0}
@@ -871,11 +948,16 @@ export function walkStep(s,dx,dz,free){
 export function restorePose(s){
   const room=rooms[s.room]
   let {level,x,z}=s
-  if(s.layout!==2&&s.room==='books'&&(level>0||x>=-15.1||z>=room.link.at))level=(level||0)+1
-  if(s.layout!==2&&s.room==='office'&&(x>=room.link.at||x>=4.28&&Math.abs(z)>1.56))level=1
-  if(s.layout!==2&&s.room==='school'&&(level>0||x>=3.6||z<5.17||z>10.83))level=(level||0)+1
+  const legacy=![2,3,4].includes(s.layout)
+  if(legacy&&s.room==='books'&&(level>0||x>=-15.1||z>=room.link.at))level=(level||0)+1
+  if(legacy&&s.room==='office'&&(x>=room.link.at||x>=4.28&&Math.abs(z)>1.56))level=1
+  if(legacy&&s.room==='school'&&(level>0||x>=3.6||z<5.17||z>10.83))level=(level||0)+1
   if(!Number.isInteger(level)||level<0||level>=(room?.levels??1))level=0
-  if(s.layout!==2&&s.room==='dorm'){
+  if(s.layout!==3&&s.layout!==4&&s.room==='gym'&&!level){
+    const view=x< -27?'training':z< -13.35?x<14?'practice':'archive':null
+    if(view)[,x,z]=room.views[view]
+  }
+  if(legacy&&s.room==='dorm'){
     if(x>=-6.58)level=2
     else if(x< -22.84&&z>=5.12)level=0
     else{
@@ -883,5 +965,11 @@ export function restorePose(s){
       z=room.plan.hall
     }
   }
-  return {x,z,level,layout:2}
+  // Earlier east-wing saves placed the gallery on the opposite side of the same classrooms.
+  if(s.room==='east'&&s.layout!==4){
+    const bay=eastBays.find(([cx,w])=>Math.abs(x-cx)<w/2)
+    if(bay&&z>=-4.12)return {x:2*bay[0]-x,z:-z,yaw:(s.yaw||0)+Math.PI,level,layout:4}
+    if(z< -3.73)return {x,z:-z,yaw:Math.PI-(s.yaw||0),level,layout:4}
+  }
+  return {x,z,level,layout:4}
 }

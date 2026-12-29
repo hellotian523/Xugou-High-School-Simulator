@@ -43,6 +43,7 @@ function standard(b,env){
   flag.rotation.y=PI
   flag.position.set(-2.313,17.47,z)
   flag.castShadow=true;flag.userData.mobile=true;b.root.add(flag)
+  env.plazaFlag=flag
   const coord=flag.geometry.attributes.position
   env.flutter=t=>{
     for(let i=0;i<coord.count;i++){

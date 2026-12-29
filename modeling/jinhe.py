@@ -15,9 +15,10 @@ assert scene.unit_settings.scale_length == 1
 storey = 3.72
 top = storey * 4
 for key, hexcode in {
-    "clay": 0x963932, "facade": 0xece8df, "spine": 0x82868a, "trim": 0xe2e7e6,
+    "clay": 0x98483f, "facade": 0xece8df, "spine": 0xccc8bd, "trim": 0xe2e7e6,
     "joint": 0x4b5b65, "granite": 0x666564, "steel": 0x99a3a6, "skylight": 0xb9d2d7,
     "blue": 0x387f96, "plaster": 0xeeeae0, "tile": 0xc2bbae, "roof": 0x717371,
+    "paving": 0xb2aca2, "porch": 0xa5a29e, "doorGlass": 0x7390a2,
     "window": 0x446579, "lite": 0xaed9df, "handrail": 0x2c3035, "black": 0x373b3f
 }.items():
     mat = bpy.data.materials.new(key)
@@ -64,6 +65,13 @@ front = bay("South classroom", 9.6, True)
 middle = bay("South landing", 9.6, True, True)
 closed = bay("Classroom bay", 9.6)
 east = bay("End bay", 7.2)
+east_window = Module("East three-light bay")
+east_window.box(0, .458, -.145, 4.32, .916, .29, "clay")
+east_window.box(0, 3.363, -.145, 4.32, .714, .29, "clay")
+for s in (-1, 1):
+    east_window.box(s*1.854, 1.961, -.145, .612, 2.09, .29, "clay")
+sash(east_window, 0, .916, 3.096, 2.09, 3, "window")
+east_window.box(0, .061, .079, 4.172, .122, .158, "facade")
 end = Module("Blind end")
 end.box(0, top/2, -.145, 9.31, top, .29, "clay")
 end.box(0, .245, .023, 9.31, .49, .046, "granite")
@@ -86,44 +94,94 @@ for row in range(4):
                     grille.place(i*9.6+k*3.2, 0, 20.4)
         elif row:
             middle.place(0, row*storey, 20.875)
-    for sign in (-1, 1):
-        for i in range(-1, 2):
-            east.place(sign*33.6, row*storey, i*7.2, sign*math.pi/2)
+    for i in range(-1, 2):
+        east.place(-33.6, row*storey, i*7.2, -math.pi/2)
+    if row:
+        for i in range(-2, 3):
+            east_window.place(33.6, row*storey, i*4.32, math.pi/2)
 for sign in (-1, 1):
     for i in (-1, 1):
         end.place(sign*33.6, 0, i*15.455, sign*math.pi/2)
     for j in range(8):
         pier.place(9.6*(j-3.5), 0, sign*20.4, 0 if sign > 0 else math.pi)
-    for j in range(4):
-        pier.place(sign*33.6, 0, (j-1.5)*7.2, sign*math.pi/2)
+for j in range(4):
+    pier.place(-33.6, 0, (j-1.5)*7.2, -math.pi/2)
+
+east_portal = Module("East entrance")
+box = east_portal.box
+for j in range(6):
+    box(33.756, 2.5*storey, (j-2.5)*4.32, .312, 3*storey+.036, .26, "facade")
+for d in (-1, 1):
+    box(33.55, 1.86, d*8.15, .5, 3.72, 5.3, "clay")
+    box(34.26, top/2, d*15.476, 1.362, top+.012, 9.36, "clay")
+    box(34.29, top+.508, d*15.476, 1.476, 1.07, 9.428, "facade")
+    box(34.61, .185, d*15.476, .752, .37, 9.378, "granite")
+    box(33.72, 1.868, d*5.601, .884, 3.748, .356, "clay")
+    for i in range(1, 6):
+        u = 1.1*i*d
+        box(33.52, 1.574, u, .133, 3.14, .07, "steel")
+        if i > 1:
+            box(33.49, 1.234, u-.55*d, .035, 2.466, 1.084, "lite")
+        if i in (2, 4):
+            for t in (-.096, .096):
+                box(33.697, 1.194, u+t, .066, .708, .044, "steel")
+                for y in (.881, 1.504):
+                    box(33.61, y, u+t, .181, .038, .038, "steel")
+    box(32.984, 1.233, 1.075*d, 1.039, 2.455, .033, "lite")
+    box(32.454, 1.231, 1.075*d, .063, 2.465, .082, "steel")
+    box(32.621, 1.202, .989*d, .057, .692, .051, "steel")
+    for h in (.916, 1.478):
+        box(32.621, h, 1.032*d, .036, .04, .092, "steel")
+    box(33.801, 1.56, 7.65*d, .281, 3.135, .328, "clay")
+box(33.52, 2.805, 0, .026, .655, 11.0, "lite")
+box(33.52, 2.455, 0, .138, .082, 11.15, "steel")
+box(33.52, 2.836, 0, .142, .711, .066, "steel")
+box(33.55, 3.416, 0, .509, .601, 11.12, "facade")
+box(35.015, 3.43, 0, 3.769, .328, 21.822, "facade")
+box(36.884, 3.454, 0, .143, .351, 21.952, "spine")
+for i in range(-10, 11):
+    box(36.963, 3.48, i*1.035, .018, .302, .015, "joint")
+def approach(east):
+    start, edge, run = (33.33, 36.84, .32) if east else (20.1, 23.74, .34)
+    for i in range(4):
+        outer = edge - i*run
+        span = (14.64 - .48*i) if east else (10.976 - .492*i)
+        middle, depth = (outer+start)/2, outer-start
+        box(middle if east else 0, -.4725 + .135*i, 0 if east else middle,
+            depth if east else span, .135, span if east else depth, "paving")
+
+approach(True)
+east_portal.place()
 
 entrance = Module("South portico")
 box = entrance.box
-box(0, 3.465, 20.857, 10.44, .492, 2.334, "spine")
-box(0, 3.188, 21.692, 10.52, .068, .724, "trim")
-box(0, 3.104, 20.256, 9.6, .236, .288, "facade")
+box(0, 3.435, 21.325, 10.46, .385, 3.07, "porch")
+box(0, 3.657, 21.327, 10.55, .059, 3.149, "trim")
+box(0, 3.088, 20.256, 9.6, .313, .288, "porch")
+box(0, 2.945, 20.488, 4.59, .097, .164, "joint")
 for sign in (-1, 1):
-    box(sign*4.622, 1.612, 20.777, .37, 3.241, 1.298, "spine")
+    box(sign*4.622, 1.612, 20.557, .37, 3.241, .856, "porch")
     box(sign*4.57, (top+storey)/2, 20.633, .296, top-storey+.032, .412, "spine")
-    box(sign*3.866, 1.493, 20.252, 1.14, 2.986, .296, "facade")
-    box(sign*2.373, 1.493, 20.204, 1.846, 2.953, .018, "lite")
+    box(sign*3.866, 1.46575, 20.252, 1.14, 2.9315, .296, "porch")
+    box(sign*2.373, 1.462, 20.204, 1.846, 2.918, .018, "doorGlass")
     for x in (1.449, 2.37, 3.292):
-        box(sign*x, 1.493, 20.217, .075, 3.002, .121, "steel")
-    for y in (.16, 1.135):
-        box(sign*2.362, y, 20.226, 1.838, .087, .124, "steel")
+        box(sign*x, 1.462, 20.217, .056, 2.926, .094, "steel")
+    for y in (.036, 2.105, 2.886):
+        box(sign*2.362, y, 20.226, 1.838, .054, .126, "steel")
+    for u in (2.276, 2.468):
+        box(sign*u, 1.073, 20.348, .036, .719, .047, "trim")
+        for h in (.776, 1.37):
+            box(sign*u, h, 20.284, .026, .035, .113, "steel")
     # Open leaves extend into the lobby.
     box(sign*1.415, 1.211, 19.494, .032, 2.34, 1.366, "lite")
     for y in (.162, 1.11, 2.345):
         box(sign*1.415, y, 19.494, .099, .089, 1.387, "steel")
     box(sign*1.415, 1.207, 18.823, .092, 2.351, .062, "steel")
     box(sign*1.332, 1.1, 18.958, .086, .515, .044, "handrail")
-box(0, 2.675, 20.199, 2.894, .622, .025, "lite")
-box(0, 2.392, 20.244, 6.65, .087, .133, "steel")
-box(0, -.068, 21.13, 9.65, .136, 1.944, "granite")
-box(0, -.109, 22.278, 9.78, .07, .352, "granite")
+approach(False)
 entrance.place()
 
-# Copings, rooflight well, paired headhouses and the east rain canopy.
+# Copings, rooflight well and paired headhouses.
 roof = Module("Parapets")
 box = roof.box
 for d in (-1, 1):
@@ -143,9 +201,6 @@ for d in (-1, 1):
         box(d*32.514, top+1.13, side*9.124, .028, .979, 1.261, "window")
         for i in range(6):
             box(d*32.566, top+.78+.143*i, side*9.124, .084, .048, 1.236, "steel")
-box(34.806, 3.854, 0, 2.947, .17, 15.83, "blue")
-for i in range(-3, 4):
-    roof.beam((33.595, 4.93, i*2.4), (35.98, 3.891, i*2.4), .046, .046, "steel")
 roof.place()
 
 
@@ -227,6 +282,9 @@ floors.box(18.1, -.105, 0, 3.8, .21, 4.08, "tile")
 floors.box(29.265, -.105, 0, 8.13, .21, 4.08, "tile")
 ground = Module("Terrazzo floor")
 ground.box(0, -.065, 0, 66.68, .13, 40.4, "tile")
+ground.box(0, -.335, 0, 67.23, .41, 40.786, "granite")
+for d in (-1, 1):
+    ground.box(34.24, -.27, d*15.47, 1.448, .54, 9.367, "granite")
 ground.place()
 
 guards = Module("Gallery balustrade")
@@ -285,11 +343,11 @@ for level in range(3):
 
 steel = Module("Letter supports")
 for i in (-3,-1,1,3):
-    x = i*5.46
+    x = i*7.45
     for d in (-1, 1):
         steel.box(x+d*1.277, top+2.654, 20.28, .041, 3.058, .05, "joint")
         steel.beam((x+d*1.277, top+3.64, 20.267), (x+d*1.277, top, 17.997), .045, .049, "joint")
         steel.box(x, top+2.681+d*1.484, 20.252, 2.589, .052, .048, "joint")
 steel.place()
 
-finish(out, "jinhe")
+finish(out, "jinhe-r19")

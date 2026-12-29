@@ -32,24 +32,25 @@ export function entranceHall(b,key,lamp,block){
   function door(x,z,yaw,width,h){
     group(x,low,z,yaw,()=>{
       const w=Math.min(1.28,width/2-.17),side=width/2-w
+      const frame=hall?0xd3a145:metal
       box(0,h/2+1.31,0,width,h-2.62,.175,m.plaster)
       sign('安 全 出 口',0,2.795,.094,.955,.226,'#f5fffa','#187554','Microsoft YaHei',true)
-      box(0,2.582,0,width,.091,.097,metal)
+      box(0,2.582,0,width,.091,.097,frame)
       plane(0,2.399,0,width,.329,pane)
       for(const d of [-1,1]){
-        for(const a of [w,width/2])box(d*a,1.31,0,.075,2.625,.096,metal)
+        for(const a of [w,width/2])box(d*a,1.31,0,.075,2.625,.096,frame)
         plane(d*(w+side/2),1.127,0,side,2.211,pane)
         group(d*w,0,0,d*pi/2,()=>{
           const u=-d*w/2
           plane(u,1.139,0,w,2.19,pane)
-          box(-d*w,1.13,0,.067,2.212,.081,metal)
+          box(-d*w,1.13,0,.067,2.212,.081,frame)
           box(u,1.181,.057,w,.087,.011,0xa93a36)
           rod([-d*(w-.122),.804,.098],[-d*(w-.122),1.441,.098],.021,m.steel)
           for(const y of [.82,1.425])rod([-d*(w-.122),y,.092],[-d*(w-.122),y,.021],.014,m.steel)
-          for(const y of [.116,2.182])box(u,y,0,w,.152,.087,metal)
+          for(const y of [.116,2.182])box(u,y,0,w,.152,.087,frame)
         })
       }
-      box(0,2.247,0,width,.083,.088,metal)
+      box(0,2.247,0,width,.083,.088,frame)
       box(0,.008,.757,2.329,.014,1.192,0x6c3b30)
       for(let k=-8;k<=8;k++)box(0,.019,.757+k*.063,2.303,.008,.021,0x875142)
     })
@@ -130,9 +131,29 @@ export function entranceHall(b,key,lamp,block){
     door(.059,0,pi/2,3,3.68)
     board('← 校史　　办公 ↑　　沙盘 →',4.167,low+3.02,0,-pi/2,2.806)
   }else if(books){
-    plant(-18.47,-4.118)
+    plant(-19.902,-4.007)
     landing(-17.77,-2.946,5.35,3.452,low,3.751)
     wall(-17.77,-4.663,5.354,.172,low,3.751)
+    group(-17.487,low,-4.548,0,()=>{
+      box(0,1.749,.037,3.938,3.499,.094,0x1e504a)
+      sign('徐沟中学图书馆',0,2.122,.105,3.284,.441,'#f7e5bb','','STKaiti')
+      sign('XUGOU HIGH SCHOOL LIBRARY',0,1.717,.107,2.135,.097,'#e3d5ad')
+      for(const s of [-1,1])for(let j=0;j<4;j++)
+        box(s*(1.654+j*.11),1.754,.114,.068,3.506,.146,m.wood)
+      box(0,.492,.436,3.682,.979,.628,m.wood)
+      for(let j=-21;j<=21;j++)box(j*.083,.497,.771,.032,.904,.057,0x925f43)
+      box(0,1.031,.446,3.851,.106,.747,m.limestone)
+      box(0,.571,.806,1.729,.491,.059,0x1e504a)
+      sign('咨 询 服 务',0,.574,.843,1.456,.334,'#ffefd2','','STKaiti')
+      box(-.658,1.303,.433,.519,.358,.085,m.black)
+      box(-.658,1.097,.443,.271,.054,.161,m.steel)
+      for(let j=0;j<3;j++)box(1.074,1.11+j*.051,.419,.417,.049,.26,[0x894438,0xe2c16f,0x477978][j])
+      for(const s of [-1,1]){
+        cylinder(1.218*s,3.441,.692,.011,.609,m.steel)
+        box(1.218*s,3.139,.692,.746,.087,.17,lamp)
+      }
+    })
+    block(-17.487,-4.107,3.836,.787)
     for(const d of [-1,1])wall(-15.104,-2.946+d*1.36,.181,.723,low,3.751)
     box(-15.104,low+3.114,-2.946,.181,1.274,2.01,m.plaster)
     wall(-19.331,-1.223,2.205,.161,low,3.751)

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {challenge,readRecords,stages} from './challenges.js'
 import {schoolRecords,ending,shotAt} from './school-records.js'
+import {rooms} from './campus.js'
 
 const records=readRecords({badges:[1,false,'yes'],palette:1,rush:-1,stars:[null,-1,'3']})
 assert.deepEqual(records,{badges:[false,false,false],palette:0,rush:0,endless:0,stars:[0,0,0]})
@@ -62,6 +63,9 @@ assert.deepEqual(schoolRecords({...old,stats:[10,0,0],club}).ending,club.ending)
 const invalid={photos:{0:'javascript:alert(1)',friend:'data:image/jpeg;base64,evil"',extra:'x'},relay:-7,hoops:'5'}
 assert.deepEqual(schoolRecords({club:invalid}),{photos:{},hoops:0,relay:0})
 const atRim=shotAt(1.22,0)
-assert(Math.abs(atRim.y-3.05)<1e-6&&Math.abs(atRim.x-6.411)<1e-6)
-assert(shotAt(1.45,.106).y<3&&shotAt(1.45,.107).x<atRim.x)
+const rim=rooms.gym.spots.gym
+assert(Math.abs(atRim.y-3.05)<1e-6&&Math.hypot(atRim.x-rim.x,atRim.z-rim.z)<1e-6)
+assert(Math.abs(shotAt(0,0).z+15.535)<1e-6,'release at the painted free-throw line')
+assert(shotAt(1.45,.106).y<3&&shotAt(1.45,.107).z>atRim.z)
+assert(shotAt(1.22,-.4).x<rim.x&&shotAt(1.22,.4).x>rim.x)
 console.log('PASS: four challenges, streaks, deadlines, three strikes, rewards, legacy saves and ball flight')

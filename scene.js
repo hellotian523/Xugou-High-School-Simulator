@@ -5,12 +5,101 @@ import {landscape} from './landscape.js'
 import {population,walker} from './people.js'
 import {cameraReach} from './navigation.js'
 import {constructRoom} from './interiors.js'
-import {worldPose,localPose} from './campus.js'
-import {rooms,spots,studios,groundHeight,wing,schoolHeight,floorAt,inRoom,jinheHeight,libraryFloors} from './campus.js'
+import {worldPose,localPose,portals} from './campus.js'
+import {rooms,spots,studios,groundHeight,wing,schoolHeight,floorAt,inRoom,jinheHeight,libraryFloors,eastBays} from './campus.js'
 import {optics} from './optics.js'
 import {playground} from './burst.js'
 
 const {PI}=Math
+// Keep shared wall and furniture materials unchanged outside a transition.
+const transitions=new WeakMap()
+function reveal(group,amount,clip=null,kind='interior'){
+  group.visible=amount>0
+  let transition=transitions.get(group)
+  if(!amount||amount===1&&!clip){
+    if(transition?.active){
+      for(const [mesh,original] of transition.meshes)mesh.material=original
+      transition.active=false
+    }
+    return
+  }
+  if(!transition){
+    const meshes=[],fades=new Map()
+    group.traverse(mesh=>{
+      if(!mesh.isMesh||mesh.material.isShaderMaterial)return
+      const original=mesh.material
+      if(!fades.has(original)){
+        const mat=original.clone()
+        if(kind==='glass'){
+          mat.transparent=true
+          mat.depthWrite=false
+        }else if(kind==='interior'&&!clip)mat.alphaHash=!mat.transparent
+        mat.clippingPlanes=clip
+        mat.clipIntersection=kind==='facade'
+        fades.set(original,mat)
+      }
+      meshes.push([mesh,original])
+    })
+    transition={meshes,fades}
+    transitions.set(group,transition)
+  }
+  if(!transition.active){
+    for(const [mesh,original] of transition.meshes)mesh.material=transition.fades.get(original)
+    transition.active=true
+  }
+  for(const [original,mat] of transition.fades){
+    mat.opacity=original.opacity*amount
+    mat.alphaTest=original.alphaTest*amount
+    if(mat.emissive){
+      mat.envMap=original.envMap
+      mat.envMapIntensity=original.envMapIntensity
+      mat.emissive.copy(original.emissive)
+      mat.emissiveIntensity=original.emissiveIntensity
+    }
+  }
+}
+
+// Portal planes pass through the eye and the four sides of the actual opening.
+// This keeps interior partitions behind the facade, including on oblique approaches.
+function passage({x,z,face,w,h},outdoors){
+  const front=vec(face,0,face?0:1),right=vec(face?0:1,0,face?1:0)
+  const center=vec(x,h/2,z),up=vec(0,1,0)
+  const jambs=[right,right.clone().negate(),up,up.clone().negate()].map((axis,i)=>
+    center.clone().addScaledVector(axis,i<2?w:h/2))
+  const planes=jambs.map(()=>new T.Plane())
+  const outside=planes.map(()=>new T.Plane())
+  const facePlane=new T.Plane().setFromNormalAndCoplanarPoint(front,center.clone().addScaledVector(front,-.18))
+  outside.push(facePlane)
+  // A distant opening looks into a shaded lobby, never straight through the empty building.
+  const shade=new T.Mesh(new T.PlaneGeometry(2*w+.045,h+.04),
+    new T.MeshBasicMaterial({color:0x293644,transparent:true,depthWrite:false}))
+  shade.position.copy(center).addScaledVector(front,-.021)
+  shade.rotation.y=face*PI/2
+  shade.renderOrder=1
+  outdoors.add(shade)
+  const v=vec()
+  function through(eye,entered){
+    const d=v.subVectors(eye,center).dot(front)
+    if(entered||d<=.00001){
+      for(let i=0;i<4;i++){
+        outside[i].copy(facePlane)
+        planes[i].copy(facePlane).negate()
+      }
+      return entered||d>=0
+    }
+    for(let i=0;i<4;i++){
+      const edge=jambs[i],axis=i<2?up:right
+      const plane=planes[i]
+      plane.normal.subVectors(eye,edge).cross(axis).normalize()
+      plane.setFromNormalAndCoplanarPoint(plane.normal,edge)
+      if(plane.distanceToPoint(center)<0)plane.negate()
+      outside[i].copy(plane).negate()
+    }
+    return true
+  }
+  return {through,planes,outside,shade}
+}
+
 export async function createCampus(canvas,progress,quality=true){
   const textures=loadMaps()
   await progress('准备图形设备',.12)
@@ -48,6 +137,9 @@ export async function createCampus(canvas,progress,quality=true){
   const b=workshop(land,materials)
   await progress('搭建教学楼与广场',.44)
   const env=await makeWorld(outdoors,materials,progress,compact)
+  renderer.localClippingEnabled=true
+  const passages={}
+  for(const [key,opening] of Object.entries(env.openings))passages[key]=passage(opening,outdoors)
   const setClock=env.setClock
   await progress('布置校园景观',.69)
   const foliage=landscape(b,env,compact)
@@ -79,6 +171,8 @@ export async function createCampus(canvas,progress,quality=true){
   }
   function release(key){
     const {root}=interiors[key],local=new Set()
+    reveal(root,0)
+    transitions.get(root)?.fades.forEach(mat=>mat.dispose())
     root.removeFromParent()
     root.traverse(o=>{
       if(!o.isMesh)return
@@ -95,13 +189,19 @@ export async function createCampus(canvas,progress,quality=true){
   }
   function roomFor(key){
     if(rooms[key].plan&&!visited.has(key)){
-      if(visited.size>=(compact?2:4))release(visited.keys().next().value)
+      if(visited.size>=(compact?2:4)){
+        const old=[...visited.keys()].find(k=>!interiors[k].root.visible)
+        if(old)release(old)
+      }
       visited.set(key,true)
     }
     if(!interiors[key]){
       const inside=constructRoom(scene,key,materials,compact)
       if(key==='jinhe')inside.desks=inside.floors.map((_,i)=>inside.root.getObjectByName('Homeroom'+i))
-      if(key==='east')inside.desks=inside.root.getObjectByName('EastDesks')
+      if(key==='east'){
+        inside.desks=inside.root.getObjectByName('EastDesks')
+        inside.upperDesks=inside.desks.getObjectByName('UpperDesks')
+      }
       inside.root.visible=false
       const students=new T.Group()
       inside.root.add(students)
@@ -115,7 +215,9 @@ export async function createCampus(canvas,progress,quality=true){
     }
     return interiors[key]
   }
-  let room=null,level=0,playing=false,photo=false,nearby=null
+  let room=null,level=0,playing=false,photo=false
+  const proximity=new Map()
+  const range=key=>key==='jinhe'||key==='arts'?32:rooms[key].plan||rooms[key].parentKey?14:21
   const lights=new T.Group()
   outdoors.add(lights)
   const glow=drawn(128,128,c=>{
@@ -154,7 +256,8 @@ export async function createCampus(canvas,progress,quality=true){
     accent.push([light,strength,light.position.clone(),reach])
   }
   const ray=new T.Raycaster()
-  let phase=-1,anchorX=Infinity,anchorZ=Infinity,flying=false,daySun,daySky
+  let phase=-1,anchorX=Infinity,anchorZ=Infinity,flying=false,daySun,daySky,dayHemi,exposure
+  const outsideTint=new T.Color(),insideTint=new T.Color(0xe4edff)
   const direction=vec()
   function weather(next){
     phase=next
@@ -202,14 +305,16 @@ export async function createCampus(canvas,progress,quality=true){
         light.intensity=night?17:11.2
       }else if(room==='labs'||room==='senior'||room==='east'){
         const [x,y,z]=rooms[room].site
-        light.position.set(x+(i-1)*19.927,y+level*jinheHeight+2.532,z+(i===1?-2.71:1.51))
+        const dx=room==='east'?eastBays[[0,1,3][i]][0]-.92:(i-1)*19.927
+        light.position.set(x+dx,y+level*jinheHeight+2.532,z+(room==='east'?-1.42:i===1?-2.71:1.51))
         light.color.setHex(0xfff7ed)
         light.distance=14.7
         light.intensity=night?17:11.5
       }else if(room==='gym'||room==='pool'){
         const [x,y,z]=rooms[room].site
         const fitness=room==='gym'&&!i
-        light.position.set(x+(fitness?-32.17:(i-1)*21.84),y+(fitness?3.06:8.76),z+(fitness?7.61:0))
+        if(room==='gym')light.position.set(x+[31,-17,9][i],y+(fitness?3.06:8.76),z+[-19.4,-9,4][i])
+        else light.position.set(x+(i-1)*21.84,y+8.76,z)
         light.color.setHex(fitness?0xffbf76:room==='gym'?0xfff4e5:0xe3f7ff)
         light.distance=fitness?11.2:33
         light.intensity=(fitness?21:132)*(night?1.45:1)
@@ -236,6 +341,7 @@ export async function createCampus(canvas,progress,quality=true){
         light.position.copy(pos);light.color.setHex(0xffd395);light.distance=reach
         light.intensity=night?power:evening?power*.22:0
       }
+      light.userData.power=light.intensity
     }
     for(const material of [materials.window,materials.glass,materials.wallGlass]){
       material.envMap=sky
@@ -252,14 +358,14 @@ export async function createCampus(canvas,progress,quality=true){
     sun.color.set([0xffe7c4,0xfff1d7,0xff995e,0xa4bfff,0x91adff][phase])
     hemi.color.set(night?0x9db9ef:0xc9deff)
     hemi.groundColor.set(night?0xbc978a:0xf2d2bf)
-    hemi.intensity=[.83,.91,.79,.48,.27][phase]
+    outsideTint.copy(hemi.color)
+    hemi.intensity=dayHemi=[.83,.91,.79,.48,.27][phase]
     direction.copy([vec(59,44,52),vec(-31,74,33),vec(-58,19,25),vec(-35,52,36),vec(-35,52,36)][phase]).normalize().multiplyScalar(115)
-    renderer.toneMappingExposure=[.93,.92,1.01,1.02,1.03][phase]
+    renderer.toneMappingExposure=exposure=[.93,.92,1.01,1.02,1.03][phase]
     scene.fog.color.set([0xd7dee7,0xc5d3e5,0xeab396,0x657194,0x273148][phase])
     materials.light.emissiveIntensity=night?4:.09
     materials.window.emissive.set(night?0xffc77f:0)
     materials.window.emissiveIntensity=night?.98:0
-    anchorX=Infinity
   }
   function resize(){
     const w=canvas.clientWidth,h=canvas.clientHeight
@@ -292,7 +398,7 @@ export async function createCampus(canvas,progress,quality=true){
     gym.ball.visible=!!shot
     if(shot){
       gym.ball.position.set(shot.x,shot.y,shot.z)
-      gym.ball.rotation.set(.24,0,shot.spin)
+      gym.ball.rotation.set(shot.spin,0,.24)
     }
   }
   function render(pose){
@@ -303,69 +409,96 @@ export async function createCampus(canvas,progress,quality=true){
       renderer.shadowMap.needsUpdate=true
     }
     const school=pose.room==='school'
-    const site=rooms[pose.room]?.site
     const {x:wx,z:wz,yaw:heading}=worldPose(pose)
-    let door=null,dist=9
-    if(!aerial&&!pose.sandbox&&!photo&&!pose.race&&!pose.room)for(const key in rooms){
-      const o=spots[key],face=rooms[key].door.face
-      const inFront=face?face*(wx-o.x):wz-o.z
-      const d=Math.hypot(wx-o.x,wz-o.z)
-      if(inFront>=0&&d<dist){dist=d;door=key}
-    }
-    if(phase!==pose.phase||room!==pose.room||level!==(pose.level||0)||flying!==!!aerial||playing!==!!pose.sandbox||nearby!==door){
+    if(phase!==pose.phase||room!==pose.room||level!==(pose.level||0)||flying!==!!aerial||playing!==!!pose.sandbox){
+      if(phase!==pose.phase||flying!==!!aerial||playing!==!!pose.sandbox)anchorX=Infinity
+      if(level!==(pose.level||0))renderer.shadowMap.needsUpdate=true
       playing=!!pose.sandbox
       if(flying!==!!aerial){flying=!!aerial;resize()}
-      if(room)interiors[room].root.visible=false
-      if(nearby&&interiors[nearby])interiors[nearby].root.visible=false
-      nearby=door
       room=pose.room
       level=pose.level||0
-      if(!playing)for(const [key,group] of Object.entries(env.shells))group.visible=key!==room&&key!==door
-      if(door||room){
-        const inside=roomFor(room||door)
-        inside.root.visible=true
-        if(inside.layers)inside.layers.forEach((layer,i)=>{layer.visible=Math.abs(level-i)<=1})
-      }
       weather(pose.phase)
-      const radius=school?27:room==='dorm'?22:room==='gym'||room==='pool'?47:room?32:flying?370:76
+      const radius=flying?370:76
       Object.assign(sun.shadow.camera,{left:-radius,right:radius,top:radius,bottom:-radius,far:flying?1180:276})
       sun.shadow.camera.updateProjectionMatrix()
       sun.shadow.normalBias=flying?.174:.029
       sun.shadow.bias=flying?-.00027:-.00018
-      scene.fog.density=flying?.00035:room?.004:.00305
       if(flying)direction.setLength(570)
-      if(room){
-        if(room==='east')interiors.east.desks.position.y=level*jinheHeight
-        if(school){
-          interiors.school.desks.visible=level>1
-          interiors.school.desks.position.y=level*wing.floor
-        }
-        scene.environmentIntensity*=school?.71:.69
-        hemi.intensity=school?hemi.intensity*1.11:phase<2?1.48:1.52
-        if(!school&&phase>=2)hemi.color.set(0xe4edff)
-        renderer.toneMappingExposure*=school?1.08:1.17
+    }
+    // Keep every exterior in place on approach, even between two nearby entrances.
+    let dist=Infinity,depth=Infinity
+    proximity.clear()
+    if(!aerial&&!playing)for(const o of portals){
+      const d=Math.hypot(wx-o.x,wz-o.z)
+      if(o.key===room&&(o.level||0)===level){
+        const across=Math.abs(o.face?wz-o.z:wx-o.x)
+        depth=Math.min(depth,Math.hypot(o.face?wx-o.x:wz-o.z,Math.max(0,across-o.half)))
+      }
+      if(d<dist)dist=d
+      if(d>=range(o.key))continue
+      const prev=proximity.get(o.key)
+      if(prev===undefined||d<prev)proximity.set(o.key,d)
+    }
+    const blend=photo?1:T.MathUtils.smoothstep(dist,1.22,6.66)
+    const follow=!!pose.third&&!room&&!pose.race&&!aerial&&blend>0
+    positionCamera(pose,wx,wz,heading,blend,follow)
+    const adapt=room?T.MathUtils.smoothstep(depth,0,3.25):0
+    if(room)proximity.set(room,0)
+    for(const [key,portal] of Object.entries(passages)){
+      const show=proximity.has(key)&&portal.through(camera.position,key===room)
+      if(!show)proximity.delete(key)
+      if(!playing)reveal(env.shells[key],1,show?portal.outside:null,'facade')
+      portal.shade.material.opacity=T.MathUtils.smoothstep(proximity.get(key)??Infinity,11,range(key)-1)
+      portal.shade.visible=!playing&&portal.shade.material.opacity>0
+    }
+    for(const [key,inside] of Object.entries(interiors)){
+      if(key!==room&&!proximity.has(key)&&inside.root.visible){
+        reveal(inside.root,0)
+        renderer.shadowMap.needsUpdate=true
       }
     }
+    for(const [key,d] of proximity){
+      const far=range(key)
+      const amount=passages[key]?1:1-T.MathUtils.smoothstep(d,far*.59,far)
+      if(!amount&&!interiors[key]?.root.visible)continue
+      const inside=roomFor(key)
+      if(!inside.root.visible)renderer.shadowMap.needsUpdate=true
+      reveal(inside.root,amount,key!==room?passages[key]?.planes:null)
+      const floor=key===room?level:0
+      inside.layers?.forEach((layer,i)=>{layer.visible=Math.abs(floor-i)<=1})
+      if(key==='east'){
+        inside.desks.position.y=floor*jinheHeight
+        inside.upperDesks.visible=floor>0
+      }
+      if(key==='school'){
+        inside.desks.visible=floor>1
+        inside.desks.position.y=floor*wing.floor
+      }
+      if(key==='jinhe')inside.desks.forEach((set,i)=>{set.visible=room!==key||i===level})
+    }
+    if(!playing)for(const [key,group] of Object.entries(env.glazing)){
+      const end=key==='arts'||key==='jinhe'?26:16
+      reveal(group,T.MathUtils.smoothstep(proximity.get(key)??Infinity,end*.52,end),null,'glass')
+    }
+    scene.fog.density=flying?.00035:.00305+.00095*adapt
+    scene.environmentIntensity=daySky*(1-(school?.29:.31)*adapt)
+    hemi.intensity=T.MathUtils.lerp(dayHemi,school?dayHemi*1.11:phase<2?1.48:1.52,adapt)
+    hemi.color.copy(outsideTint)
+    if(!school&&phase>=2)hemi.color.lerp(insideTint,adapt)
+    renderer.toneMappingExposure=exposure*(1+(school?.08:.17)*adapt)
+    sun.intensity=daySun
+    const lightMix=room?adapt:T.MathUtils.smoothstep(dist,1,4)
+    for(const [light] of accent)light.intensity=light.userData.power*lightMix
     if(room==='books'&&level===3&&x<0){
       const mix=T.MathUtils.smoothstep(z,-4.31,-2.11)
       hemi.intensity=1.48-.91*mix
       scene.environmentIntensity=daySky*(.69-.47*mix)
       sun.intensity=daySun*(1-mix)
     }
-    const atDoor=!playing&&!room&&!aerial&&Math.abs(x-spots.jinhe.x)<31&&Math.abs(z-spots.jinhe.z)<29
-    if(atDoor||interiors.jinhe){
-      const redHall=roomFor('jinhe').root,show=atDoor||room==='jinhe'
-      if(redHall.visible!==show)renderer.shadowMap.needsUpdate=true
-      redHall.visible=show
-      if(show)interiors.jinhe.desks.forEach((set,i)=>{set.visible=room!=='jinhe'||i===level})
-      if(!playing)env.shells.jinhe.visible=!show
-    }
-    const nearArts=!playing&&!room&&!aerial&&x>57&&x<130&&z> -51&&z<2
-    if(nearArts||interiors.arts){
-      const art=roomFor('arts'),show=room==='arts'||nearArts
-      const hall=room==='arts'?z<14.51:x<spots.arts.x
-      if(show!==art.root.visible||show&&art.hall.visible!==hall)renderer.shadowMap.needsUpdate=true
-      art.root.visible=show
+    if(interiors.arts?.root.visible){
+      const art=interiors.arts
+      const hall=room==='arts'?z<14.51:wz<spots.arts.z+14.51
+      if(art.hall.visible!==hall)renderer.shadowMap.needsUpdate=true
       art.hall.visible=hall
       art.mirror.visible=room==='arts'&&z>16.58&&x< -9.7
       art.tubes.emissiveIntensity=phase>=3?.21:1.59
@@ -377,21 +510,38 @@ export async function createCampus(canvas,progress,quality=true){
           fill.position.set(cx+(a+c)/2,base+3.94,cz+21.867)
         }else fill.position.set(cx-17.74,base+4.36,cz)
         const mix=T.MathUtils.smoothstep(x,-16,-11)*(1-T.MathUtils.smoothstep(z,14,16))
-        hemi.intensity=T.MathUtils.lerp(1.48,phase>=3?.52:1.15,mix)
+        hemi.intensity=T.MathUtils.lerp(hemi.intensity,phase>=3?.52:1.15,mix)
       }
-      if(!playing)env.shells.arts.visible=!show
     }
-    if(Math.abs(x-anchorX)>13||Math.abs(z-anchorZ)>16){
-      anchorX=x;anchorZ=z
+    if(Math.abs(wx-anchorX)>13||Math.abs(wz-anchorZ)>16){
+      anchorX=wx;anchorZ=wz
       if(flying)sun.target.position.set(8,0,-34)
-      else if(school)sun.target.position.set(wx,4.6,wz)
-      else if(site)sun.target.position.set(wx,floorAt(room,x,z,level)+1.6,wz)
-      else sun.target.position.set(x,4,z-24)
+      else sun.target.position.set(wx,4,wz-24)
       sun.position.copy(sun.target.position).add(direction)
       renderer.shadowMap.needsUpdate=true
     }
-    const blend=T.MathUtils.smoothstep(dist,1.22,6.66)
-    const follow=!!pose.third&&!room&&!pose.race&&!aerial&&blend>0
+    lastTime=time
+    avatar(pose.photoPose||pose,photo||follow&&reach*blend>.31,photo)
+    if(room){
+      interiors[room].crowd(pose)
+      if(room==='gym'){
+        const {mirror,finish}=interiors.gym
+        showBall(interiors.gym,pose.ball)
+        mirror.visible=!level&&x>24.65&&z< -13.35
+        if(finish)finish.visible=!level&&x> -27&&x<23&&pose.quality!==false
+      }
+      interiors[room].animate?.(time)
+    }
+    foliage(wx,wz,flying)
+    env.flutter(time);crowd(room?{...pose,x:wx,z:wz}:pose)
+    for(const [key,obj] of Object.entries(objects)){
+      obj.visible=!playing&&!pose.items?.includes(key)&&!pose.flags?.includes(key+'-given')
+    }
+    if(finish&&pose.quality!==false)finish.draw(scene,flying,phase,!flying&&adapt<1&&phase<3?direction:null)
+    else renderer.render(scene,camera)
+  }
+  function positionCamera(pose,wx,wz,heading,blend,follow){
+    const {x,z,pitch,yaw,time,aerial}=pose
     // Keep both raised hands and feet inside the album's 8:5 centre crop on portrait screens.
     const zoom=photo?Math.tan(camera.fov*PI/360)*Math.min(1,camera.aspect/1.6)/Math.tan(54*PI/360):1
     if(camera.zoom!==zoom){camera.zoom=zoom;camera.updateProjectionMatrix()}
@@ -421,25 +571,6 @@ export async function createCampus(canvas,progress,quality=true){
       camera.position.set(wx,1.68+floorAt(room,x,z,level)+(pose.bob||0),wz)
       camera.rotation.set(pitch,-heading,0,'YXZ')
     }
-    lastTime=time
-    avatar(pose.photoPose||pose,photo||follow&&reach*blend>.31,photo)
-    if(room){
-      interiors[room].crowd(pose)
-      if(room==='gym'){
-        const {mirror,finish}=interiors.gym
-        showBall(interiors.gym,pose.ball)
-        mirror.visible=x< -26.72
-        if(finish)finish.visible=!mirror.visible&&x<27&&pose.quality!==false
-      }
-      interiors[room].animate?.(time)
-    }
-    foliage(wx,wz,flying)
-    env.flutter(time);crowd(room?{...pose,x:wx,z:wz}:pose)
-    for(const [key,obj] of Object.entries(objects)){
-      obj.visible=!playing&&!pose.items?.includes(key)&&!pose.flags?.includes(key+'-given')
-    }
-    if(finish&&pose.quality!==false)finish.draw(scene,flying,phase,!flying&&!room&&phase<3?direction:null)
-    else renderer.render(scene,camera)
   }
   function project(x,y,z){
     const {x:wx,z:wz}=worldPose({room,x,z})
@@ -484,5 +615,8 @@ export async function createCampus(canvas,progress,quality=true){
     return interior.floors?.[level]??interior.solids
   }
   return {render,resize,setClock,project,ground,solids,software,enhanced:!!finish,
-    playground:()=>playground(outdoors,env,camera,renderer,compact)}
+    playground(){
+      for(const group of Object.values(env.shells))reveal(group,1)
+      return playground(outdoors,env,camera,renderer,compact)
+    }}
 }

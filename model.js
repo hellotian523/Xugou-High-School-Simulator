@@ -258,7 +258,6 @@ export function loadModel(asset){
 
 export async function loadParts(m){
   m.parts=new Map()
-  m.sashes=[]
   for(const asset of [campusAsset,artsAsset,fixturesAsset,astronomyAsset,livingAsset]){
     const {scene}=await loadModel(asset)
     for(const component of scene.children){
@@ -382,10 +381,6 @@ export function workshop(root,materials){
         mesh.removeFromParent()
         if(!mount.children.length)mount.removeFromParent()
       })
-      if(first.name==='Sash'){
-        batch.computeBoundingSphere()
-        materials.sashes.push({batch,frames:list.map(mesh=>mesh.matrixWorld)})
-      }
       root.add(batch)
     }
     instances.clear()

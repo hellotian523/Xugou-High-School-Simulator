@@ -4,6 +4,13 @@ import {drawn,seeded} from './model.js'
 const {PI}=Math
 
 // Shared details used on multiple shells. Coordinates here are local to each facade.
+export function plinth(b,x,z,w,h,d,material){
+  for(const s of [-1,1]){
+    b.box(x,h/2,z+s*(d/2-.085),w,h,.17,material)
+    b.box(x+s*(w/2-.085),h/2,z,.17,h,d-.34,material)
+  }
+}
+
 export function glazing(b,x,y,z,w,h,index=0,large=false){
   const {m,box}=b
   const frame=large?.078:.055
@@ -101,7 +108,7 @@ export function facadeKit(m){
             c.fillRect(x,71,1.1,240)
           }
         }
-        // Shallow reveals and panel reflections stay aligned with the close-up sash kit.
+        // Shallow reveals and panel reflections line up with the instanced sash kit.
         const reveal=c.createLinearGradient(0,0,256,0)
         reveal.addColorStop(0,'#0818239e');reveal.addColorStop(.11,'#08182300')
         reveal.addColorStop(.89,'#08182300');reveal.addColorStop(1,'#0818236e')

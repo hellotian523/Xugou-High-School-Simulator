@@ -97,7 +97,7 @@ async function test(){
       count++
       console.log('PASS',id,name)
     }
-    assert.equal(count,22)
+    assert.equal(count,23)
     await map('走进图书馆')
     await map(rooms.books.views.unit409[0])
     const exit=await guide('x')

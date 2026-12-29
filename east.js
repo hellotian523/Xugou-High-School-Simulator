@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {flatBlock} from './living.js'
-import {entry,bench,lamp} from './details.js'
+import {bench,lamp,plinth} from './details.js'
 import {seeded} from './model.js'
 import {rooms,libraryFloors} from './campus.js'
 
@@ -15,7 +15,7 @@ function dome(b,x,y,z,r,observatory=false){
       box(0,.78,.934*r,.059,.928,.078,m.trim)
     })
     cylinder(0,base,0,r*1.024,.225,m.steel,r*1.024,64)
-    const silver=new T.MeshStandardMaterial({color:observatory?0xb18b6e:0xced4db,metalness:.53,roughness:.4})
+    const silver=new T.MeshStandardMaterial({color:observatory?0x676967:0xecebe6,metalness:.34,roughness:.48})
     const center=base+r*.209
     put(new T.SphereGeometry(r,64,40,0,2*PI,0,PI*.56),silver,0,center,0)
     for(let i=0;i<10;i++){
@@ -30,12 +30,51 @@ function dome(b,x,y,z,r,observatory=false){
     })
   })
 }
+export function libraryPortico(b,env){
+  const {m,box,group,cylinder}=b
+  const gold=m.facade.clone()
+  gold.color.setHex(0xf0d8b2)
+  const blue=0x74a2a8
+  group(82.8,0,25.1,-PI/2,()=>{
+    box(1.118,8.453,.578,17.831,8.678,2.146,gold)
+    box(1.118,4.086,.596,17.929,.273,2.28,m.limestone)
+    for(const y of [4.336,4.611,7.748,9.064,12.116,12.504])
+      box(1.118,y,1.663,17.923,.126,.192,blue)
+    for(const y of [6.168,10.561]){
+      for(let k=-8;k<=8;k++){
+        const x=1.118+1.033*k
+        box(x,y,1.674,1.031,2.691,.084,m.panes[(k+9)%4])
+        box(x-.504,y,1.774,.075,2.771,.084,m.trim)
+        if(k===(y>8?-6:1))box(x,y+.982,1.868,.909,.659,.088,0x253943).rotation.x=-.194
+      }
+      for(const h of [-1.373,.564,.725,1.369])box(1.118,y+h,1.784,17.683,.075,.083,m.trim)
+    }
+    for(const [i,c] of [...'图书馆'].entries()){
+      const x=(i-1)*1.71
+      b.sign(c,x+.045,8.308,1.722,1.224,1.337,'#663d2e','','STKaiti')
+      b.sign(c,x,8.369,1.793,1.224,1.337,'#a0211f','','STKaiti')
+    }
+    for(const x of [-6.982,-2.844,5.991]){
+      cylinder(x,2.058,1.22,.448,3.94,0xb97d6d,.448,28)
+      cylinder(x,.206,1.22,.492,.262,0x744e41,.492,28)
+      cylinder(x,3.861,1.22,.511,.214,gold,.531,28)
+      env.block(81.58,25.1+x,.918,.918)
+    }
+    for(let j=-3;j<=5;j++)box(j*1.81,3.914,.743,.821,.051,.231,m.light)
+    box(1.118,12.909,.576,18.021,.232,2.39,gold)
+    for(let j=-4;j<=5;j++)box(.462+1.828*j,13.316,1.634,.051,.669,.049,m.black)
+    box(1.118,13.643,1.634,17.959,.068,.063,m.black)
+    for(let i=0;i<3;i++)box(1.118,.0215+i*.043,1.422-.143*i,17.91,.043,2.844-.286*i,m.granite)
+  })
+}
 export function library(b,env){
-  const {m,box,group,cylinder,sign}=b
+  const {m,box,group,cylinder}=b
+  const gold=m.facade.clone()
+  gold.color.setHex(0xf2dbba)
   const blue=0x628d98
   function wing(x,z,w,d,h){
-    box(x,h*.5,z,w,h,d,m.facade)
-    box(x,.244,z,w+.142,.489,d+.139,m.masonry)
+    box(x,h*.5,z,w,h,d,gold)
+    plinth(b,x,z,w+.142,.489,d+.139,m.masonry)
     box(x,h,z,w+.383,.296,d+.382,m.trim)
     box(x,h+.176,z,w-.18,.105,d-.18,m.masonry)
     for(let k=1;k<=3;k++)box(x,4.127*k,z,w+.185,.144,d+.196,blue)
@@ -59,7 +98,7 @@ export function library(b,env){
     box(x,y-height/2-.077,z+.136,w+.211,.109,.337,m.trim)
   }
   function arc(x,z,r,h,angles,floors){
-    cylinder(x,h/2,z,r,h,m.facade,r,72)
+    cylinder(x,h/2,z,r,h,gold,r,72)
     cylinder(x,h+.084,z,r+.11,.233,m.trim,r+.11,72)
     cylinder(x,h+.21,z,r-.215,.09,m.masonry,r-.215,72)
     for(let i=1;i<=floors;i++)cylinder(x,4.127*i,z,r+.071,.144,blue,r+.071,72)
@@ -84,11 +123,19 @@ export function library(b,env){
     bank(86.411,y,35.412,3.52,4)
     bank(92.018,y,35.412,5.556,6)
     for(const x of [98.898,105.659,112.417])bank(x,y,34.893,5.679)
-    group(83.386,0,25.1,-PI/2,()=>{
-      if(j)bank(.181,y,0,5.653)
-      for(const x of [-5.443,6.552])bank(x,y,0,4.383,5)
+    group(123.113,0,25.112,PI/2,()=>{
+      if(j)bank(0,y,0,6.03)
+      else{
+        box(0,1.67,.026,3.149,3.336,.105,m.wallGlass)
+        for(let i=-2;i<=2;i++)box(i*.773,1.694,.107,.066,3.388,.117,m.steel)
+        box(0,2.617,.118,3.141,.081,.131,m.steel)
+        for(const s of [-1,1]){
+          box(s*.103,1.279,.221,.032,.792,.036,m.trim)
+          bank(3.026*s,2.136,.042,2.427,3,2.13)
+        }
+        box(0,.073,.361,3.648,.146,.764,m.granite)
+      }
     })
-    group(123.113,0,25.112,PI/2,()=>bank(0,y,0,6.03))
   }
   for(let j=0;j<4;j++)for(const x of [89.842,114.27]){
     const y=2.217+j*4.127
@@ -102,16 +149,13 @@ export function library(b,env){
     bank(0,6.328,3.498,12.924,15,2.415)
     for(const y of [4.612,8.044])box(0,y,1.751,13.489,.247,3.839,m.trim)
   })
-  group(83.221,0,25.1,-PI/2,()=>{
-    box(0,1.841,0,6.049,3.675,.555,0x353c3e)
-    entry(b,0,.305,5.615)
-    box(0,3.839,.65,6.802,.568,2.071,m.trim)
-    sign('图 书 馆',0,3.834,1.698,3.421,.529,'#a72c1c','','STKaiti')
-    for(const d of [-1,1])box(d*3.088,1.815,.561,.54,3.632,1.471,m.facade)
+  group(82.917,0,25.1,-PI/2,()=>{
+    box(1.118,1.918,-.346,16.935,3.878,.639,m.wallGlass)
+    for(let j=-6;j<=8;j++)box(j*1.137,1.957,.074,.086,3.914,.115,m.steel)
+    for(const y of [.139,2.688,3.855])box(1.118,y,.068,16.951,.094,.127,m.steel)
+    for(const j of [-5,-3,-1,1,3,5,7])box(1.137*j,1.248,.197,.039,.702,.066,m.trim)
   })
-  // The side piers project farther west than the glass doors.
-  env.block(83.098,25.1,.682,6.049)
-  for(const d of [-1,1])env.block(82.66,25.1+d*3.088,1.471,.54)
+  env.block(83.098,26.218,.682,16.935)
   const {site:[x,y,z],spots:{stars,scope}}=rooms.books
   const roof=y+libraryFloors[3],top=y+libraryFloors[4]
   dome(b,x+stars.x,roof,z+stars.z,4.663)

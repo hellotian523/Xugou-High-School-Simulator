@@ -4,6 +4,16 @@ import {bridgeDeck} from './campus.js'
 import {bench,planter} from './details.js'
 
 const {sin,cos,PI}=Math
+export function cragGeometry(){
+  const g=new T.IcosahedronGeometry(1,2),p=g.attributes.position
+  for(let i=0;i<p.count;i++){
+    const u=p.getX(i),v=p.getY(i),w=p.getZ(i)
+    const n=1+.144*sin(u*8.1-v*6.7+w*4.49)+.066*cos(w*12.8+v*3.842)
+    p.setXYZ(i,u*n+.165*v,v*(1+.124*sin(3.17*u+1.24*w)),w*n)
+  }
+  g.computeVertexNormals()
+  return g
+}
 function stoneBridge(b,env){
   const {box,put,ball,m}=b
   const cx=106,z=88
@@ -134,15 +144,7 @@ function cascades(b,env){
   const rockMats=[0x979790,0x8f8073,0x626863,0xadb1a9].map(color=>
     new T.MeshStandardMaterial({color,map:m.strata.map,bumpMap:m.strata.map,bumpScale:.095,roughness:.94}))
   function crag(x,y,z,width,height,depth,index){
-    const g=new T.IcosahedronGeometry(1,2)
-    const p=g.attributes.position
-    for(let i=0;i<p.count;i++){
-      const u=p.getX(i),v=p.getY(i),w=p.getZ(i)
-      const n=1+.144*sin(u*8.1-v*6.7+w*4.49)+.066*cos(w*12.8+v*3.842)
-      p.setXYZ(i,u*n+.165*v,v*(1+.124*sin(3.17*u+1.24*w)),w*n)
-    }
-    g.computeVertexNormals()
-    const piece=put(g,rockMats[index%4],x,y,z)
+    const piece=put(cragGeometry(),rockMats[index%4],x,y,z)
     piece.rotation.y=rng()*3;piece.scale.set(width,height,depth)
   }
   for(let i=-5;i<=5;i++){

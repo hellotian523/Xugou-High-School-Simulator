@@ -25,7 +25,7 @@ export function constructRoom(scene,key,m,compact=false){
     return {root,solids,seated}
   }
   if(key==='arts')return {root,solids,seated,...artsInterior(b,block,compact)}
-  if(key==='gym'||key==='pool')return {root,solids,seated,...sportsInterior(b,block,key,compact)}
+  if(key==='gym'||key==='pool')return {root,solids,seated,...sportsInterior(b,block,key,compact,solids)}
   if(key==='school'){
     const upper=[],desks=workshop(new T.Group(),m)
     const board=classroomBoard(b,block,seated)

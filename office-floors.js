@@ -43,7 +43,7 @@ export function officeFloors(b,solids){
         box(0,0,0,4.38,.562,.117,0x23535b)
         sign('← 西区楼梯　　　东区 →',0,0,.069,3.849,.313)
       })
-    }else wall(-11.1,0,.18,14.56)
+    }else wall(-11.23,0,.18,14.56)
     for(const s of [-1,1]){
       windowWall(b,-20.63,s*7.28,19.06,h,6,s<0?0:PI)
       if(level!==1){
@@ -72,7 +72,7 @@ export function officeFloors(b,solids){
     }else floorSlab(b,0,19.06,-7.28,7.28)
     wall(-21.32,4.37,.18,5.82)
     wall(-20.69,-4.37,.18,5.82)
-    wall(-11.1,4.37,.18,5.82)
+    if(level)wall(-11.1,4.37,.18,5.82)
     if(level>=2)for(const s of [-1,1]){
       wall(9.53,s*4.37,.18,5.82)
       wall(0,s*4.37,.18,5.82)

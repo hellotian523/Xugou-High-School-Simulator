@@ -1,16 +1,13 @@
 import * as T from 'three'
 import {groundHeight,spots} from './campus.js'
 
-// Slice the existing world-space triangles only on the first hit. The original
-// meshes, materials and full collision map remain available to the school day.
-function sliceMesh(mesh,matrix,site){
-  const g=mesh.geometry.clone().applyMatrix4(matrix)
+// Both an open doorway and the sandbox cuts need to keep the original UVs and normals.
+function triangles(g){
   const pos=Array.from(g.attributes.position.array)
   const norm=g.attributes.normal?Array.from(g.attributes.normal.array):null
   const uv=g.attributes.uv?Array.from(g.attributes.uv.array):null
-  const bins=site.parts.map(()=>[])
-  const x=i=>pos[3*i]
-  function cut(poly,at){
+  function cut(poly,at,axis=0){
+    const x=i=>pos[3*i+axis]
     const left=[],right=[]
     let a=poly.at(-1)
     for(const b of poly){
@@ -32,6 +29,63 @@ function sliceMesh(mesh,matrix,site){
   function emit(bin,poly){
     for(let j=2;j<poly.length;j++)bin.push(poly[0],poly[j-1],poly[j])
   }
+  function attributes(){
+    g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+    if(norm)g.setAttribute('normal',new T.Float32BufferAttribute(norm,3))
+    if(uv)g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+  }
+  return {pos,cut,emit,attributes}
+}
+
+// Cut only the entrance bay, leaving the canopy, upper floors and both door jambs intact.
+export function openEntrance(group,{x,z,face,half,key}){
+  const w=half+.31,h=key==='books'?2.64:key==='hall'?2.55:2.47
+  const min=face?[x-.4,-.02,z-w]:[x-w,-.02,z-2.6]
+  const max=face?[x+2.6,h,z+w]:[x+w,h,z+.4]
+  const hole=new T.Box3(new T.Vector3(...min),new T.Vector3(...max))
+  group.updateMatrixWorld(true)
+  group.traverse(mesh=>{
+    if(!mesh.isMesh||mesh.isInstancedMesh)return
+    const g=mesh.geometry
+    if(!g.boundingBox)g.computeBoundingBox()
+    if(!hole.intersectsBox(g.boundingBox.clone().applyMatrix4(mesh.matrixWorld)))return
+    const world=g.clone().applyMatrix4(mesh.matrixWorld)
+    const {pos,cut,emit,attributes}=triangles(world),keep=[]
+    const ids=g.index?.array,count=ids?.length??g.attributes.position.count
+    for(let i=0;i<count;i+=3){
+      const a=ids?ids[i]:i,b=ids?ids[i+1]:i+1,c=ids?ids[i+2]:i+2
+      let outside=false
+      for(let j=0;j<3;j++){
+        const p=pos[3*a+j],q=pos[3*b+j],r=pos[3*c+j]
+        if(Math.max(p,q,r)<min[j]||Math.min(p,q,r)>max[j]){outside=true;break}
+      }
+      if(outside){keep.push(a,b,c);continue}
+      let poly=[a,b,c]
+      for(let j=0;j<3&&poly.length;j++){
+        const [lo,rest]=cut(poly,min[j],j)
+        emit(keep,lo)
+        if(!rest.length){poly=rest;break}
+        const [middle,hi]=cut(rest,max[j],j)
+        emit(keep,hi)
+        poly=middle
+      }
+    }
+    attributes()
+    world.setIndex(keep)
+    world.clearGroups()
+    world.applyMatrix4(mesh.matrixWorld.clone().invert())
+    mesh.geometry=world
+    g.dispose()
+  })
+  return {x,z,face,w,h}
+}
+
+// Sandbox sections are created lazily and leave the school-day meshes intact.
+function sliceMesh(mesh,matrix,site){
+  const g=mesh.geometry.clone().applyMatrix4(matrix)
+  const bins=site.parts.map(()=>[])
+  const {pos,cut,emit,attributes}=triangles(g)
+  const x=i=>pos[3*i]
   const ids=g.index?.array,count=ids?.length??g.attributes.position.count
   for(let i=0;i<count;i+=3){
     const a=ids?ids[i]:i,b=ids?ids[i+1]:i+1,c=ids?ids[i+2]:i+2
@@ -46,15 +100,11 @@ function sliceMesh(mesh,matrix,site){
     }
     emit(bins[k],tail)
   }
-  const positions=new T.Float32BufferAttribute(pos,3)
-  const normals=norm&&new T.Float32BufferAttribute(norm,3)
-  const uvs=uv&&new T.Float32BufferAttribute(uv,2)
+  attributes()
   bins.forEach((bin,i)=>{
     if(!bin.length)return
     const geom=new T.BufferGeometry()
-    geom.setAttribute('position',positions)
-    if(normals)geom.setAttribute('normal',normals)
-    if(uvs)geom.setAttribute('uv',uvs)
+    for(const [name,att] of Object.entries(g.attributes))geom.setAttribute(name,att)
     geom.setIndex(bin)
     const piece=new T.Mesh(geom,mesh.material)
     piece.castShadow=mesh.castShadow
@@ -66,12 +116,13 @@ function sliceMesh(mesh,matrix,site){
 
 export function sections(env){
   const parts=[],sites=[],owned=new Set(),byId=new Map()
+  // Existing saves use these indexes, including the centre section office-4.
+  const savedCounts={clinic:5,office:9,arts:3}
   const beam=new T.Raycaster(),down=new T.Vector3(0,-1,0)
   for(const [key,{groups,blocks,name}] of Object.entries(env.buildings)){
     if(key==='stand')continue
     const start=Math.min(...blocks.map(r=>r[0])),end=Math.max(...blocks.map(r=>r[2]))
-    // Keep the five saved clinic sections even after separating the adjacent store.
-    const count=key==='clinic'?5:Math.max(3,Math.round((end-start)/13))
+    const count=savedCounts[key]??Math.max(3,Math.round((end-start)/13))
     const width=(end-start)/count
     const site={key,groups,parts:[],meshes:[],index:x=>T.MathUtils.clamp(Math.floor((x-start)/width),0,count-1)}
     for(const group of groups){

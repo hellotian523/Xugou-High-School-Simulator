@@ -59,7 +59,7 @@ async function main(){
   function fresh(){
     const [,,x,z,yaw,pitch]=places[5]
     return {day:0,slot:0,stats:[80,12,56],items:[],flags:[],log:[],x,z,yaw,pitch,room:null,done:false,art:[],sound:false,club:schoolRecords({}),
-      level:0,layout:2,third:true,still:matchMedia('(prefers-reduced-motion: reduce)').matches}
+      level:0,layout:4,third:true,still:matchMedia('(prefers-reduced-motion: reduce)').matches}
   }
   function load(){
     try {
@@ -71,7 +71,8 @@ async function main(){
          !Array.isArray(s.art)||![0,2].includes(s.art.length)||!s.art.every(i=>Number.isInteger(i)&&i>=0&&i<3)||
          ![s.x,s.z,s.yaw,s.pitch].every(Number.isFinite)||typeof s.done!=='boolean'||
          (s.room!==null&&!(typeof s.room==='string'&&Object.hasOwn(rooms,s.room))))return fresh()
-      return {...s,...restorePose(s),club:schoolRecords(s),third:s.third!==false,pitch:clamp(s.pitch,-1.25,1.25),yaw:s.yaw%(2*Math.PI)}
+      const pose=restorePose(s)
+      return {...s,...pose,club:schoolRecords(s),third:s.third!==false,pitch:clamp(s.pitch,-1.25,1.25),yaw:(pose.yaw??s.yaw)%(2*Math.PI)}
     } catch {return fresh()}
   }
   let s=load(),saved=true
@@ -804,6 +805,8 @@ async function main(){
   }
   function basketball(timed){
     enterRoom('gym','court')
+    const startBall=shotAt(0,0)
+    const heldBall={x:startBall.x+.27,y:1.71,z:startBall.z,spin:.4}
     panel('体育馆　/　篮球场',timed?'30 秒投篮赛':'自由投篮',
       '<strong id="metres"></strong><div class="track"><div class="zone" style="left:40%;width:20%"></div><div class="runner"></div></div>'+
       '<div id="score" aria-live="polite">黄线进入绿色区时出手，越靠近中心越准。'+(timed?'首次出手开始计时。':'可随时结束练习。')+'</div>')
@@ -850,8 +853,8 @@ async function main(){
         bar.style.left=aim+'%';bar.hidden=false
       }
       timer.textContent=(timed?Math.ceil(left/1000)+' 秒　':'')+hits+' 球'
-      const ball=launched?shotAt(s.still?1.22:u,offset):{x:.92,y:1.71,z:.27,spin:.4}
-      app.render({...s,x:-.67,z:0,yaw:Math.PI/2,pitch:.206,phase:lighting(),time,ball})
+      const ball=launched?shotAt(s.still?1.22:u,offset):heldBall
+      app.render({...s,x:startBall.x,z:startBall.z+1.89,yaw:0,pitch:.239,phase:lighting(),time,ball})
       frame=requestAnimationFrame(tick)
     }
     function visibility(){
@@ -1208,10 +1211,10 @@ async function main(){
     westProse:'黑板上摘的是《劝学》中的两句。把脚下的一小步和眼前的千里路放在一起，荀子想说明什么？',
     westGraph:'把函数式写成顶点式，就能读出抛物线的顶点和对称轴。出后门右转是 2402 班。',
     westPoem:'黑板上的两句诗出自杜甫的《登高》。从四层向南看，窗外是菊园和办公楼。沿外廊向西走能到 2401 班。',
-    east:'一层最西边是 2424 班。站在讲台边往回看，前后两扇门都通向北廊，南窗下方是一排暖气片。',
-    eastStudy:'2417 班在二层中段。讲台上还放着教案。从前门出去，沿北廊向西就能找到楼梯间。',
+    east:'一层最西边是 2424 班。站在讲台边往回看，前后两扇门都通向竹苑一侧的外廊，北窗下方是一排暖气片。',
+    eastStudy:'2417 班在二层中段。讲台上还放着教案。从前门出去，沿外廊向西就能找到楼梯间。',
     eastWall:'三层的教室从西向东依次是 2412 到 2408 班。走廊转角的楼层牌和门上的班牌可以帮你辨认方向。',
-    eastWindow:'从四层的 2403 班走出来，沿北廊向东依次是 2404、2405、2406、2407 班。班号取自 2024 级报到图。',
+    eastWindow:'从四层的 2403 班走出来，沿外廊向东依次是 2404、2405、2406、2407 班。班号取自 2024 级报到图。',
     senior:'靠窗的位置还摞着几本练习册。穿过中间过道，出后门向东就到答疑室。',
     revision:'讲台上方的屏幕正在讲怎么整理错题。窗边的桌角摊着练习册，最后一排后面贴着学习园地。',
     tutorial:'几张课桌面对面拼在一起，桌上摊着练习本。推开北边的门，隔壁就是年级办公室。',
@@ -1223,7 +1226,7 @@ async function main(){
     drawingDesk:'制图台给图纸留出了整块桌面，键盘收在滑轨里。看一看幕布上的三视图，试着想象它在桌上的样子。',
     lens:'窗边的显微镜旁放着一盒玻片。抬头看看黑板，图中的叶脉把一片叶子分成无数小格。',
     apparatus:'玻璃柜里陈列着光具座、透镜和棱镜。展柜前的刻度能帮助你看清各个镜片的相对位置。',
-    gym:'站在篮下，沿木地板的白线看向另一端。西侧隔墙通往健身房，转身穿过东侧边线就到乒乓球区。',
+    gym:'穿过光荣榜长廊，红绿相间的主场就在眼前。西北角通往训练馆，南边是羽毛球馆。健身房在东门厅北侧，乒乓球室在楼上。',
     doubles:'球台正中拉着一张低网，两边的白线把台面分成左右两半。球拍和白球还留在近端。',
     bike:'健身房尽头的镜子里，能看到窗边的组合器械和橙色仰卧板。试着换个角度，从镜中找找两台单车。',
     pool:'四号台正对池底的深蓝标线。沿池边往前走，可以看到水面上的分道浮标和远端的转身旗。',
@@ -1639,6 +1642,16 @@ async function main(){
     if(document.hidden){arena.pause();save();cancelWalk();if(audio)audio.suspend()}
     else if(s.sound)audioStart()
   })
+  // Older first-floor saves can now be inside the 2421 desks or a gallery stand.
+  if(s.room==='east'&&!s.level&&!free(s.x,s.z)){
+    const here=roomName(s.room,s.x,s.z)
+    for(let i=1;i<=32;i++){
+      const d=i*.05
+      const spot=[[s.x,s.z-d],[s.x,s.z+d],[s.x-d,s.z],[s.x+d,s.z]].find(
+        ([x,z])=>free(x,z)&&roomName(s.room,x,z)===here)
+      if(spot){[s.x,s.z]=spot;break}
+    }
+  }
   if(!free(s.x,s.z)){
     if(s.room)enterRoom(s.room,'entry')
     else teleport(...places[district()===10?10:5].slice(2))
