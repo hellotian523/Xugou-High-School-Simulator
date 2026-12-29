@@ -38,10 +38,9 @@ for(const [x,z,destination,label] of [[-32,10,'training','健身房'],[9,-16,'pr
   assert.deepEqual([s.x,s.z],rooms.gym.views[destination].slice(1,3),'旧体育馆存档 '+destination)
   assert.deepEqual(restorePose({...s,room:'gym'}),s,'只迁移一次')
 }
-for(const [room,level,x,z] of [['gym',1,24,-14],['gym',0,-36,-19],['gym',0,30,-16],['books',3,4,7],['school',2,7,8],['dorm',1,0,0]]){
-  const s={level,x,z,layout:4}
-  assert.deepEqual(restorePose({...s,room,layout:3}),s,'第三版其他分区位置不变 '+room)
-  assert.deepEqual(restorePose({...s,room}),s,'恢复当前存档 '+room)
+for(const [room,level,x,z] of [['gym',1,24,-14],['gym',0,-36,-19],['gym',0,30,-16],['books',3,4,7],['dorm',1,0,0]]){
+  const s={level,x,z,layout:5}
+  for(const layout of [3,4,5])assert.deepEqual(restorePose({...s,room,layout}),s,'其他分区位置不变 '+room)
 }
 for(const key of ['podiumNorth','podiumSouth','roundHouse']){
   assert.equal(rooms[key]?.parentKey,'stand')
@@ -53,20 +52,67 @@ for(const key of ['gateWest','gateEast']){
   assert.equal(rooms[key].levels,1)
 }
 assert.equal(home.level,2)
-for(const [i,row] of campus.eastClasses.entries()){
-  assert.equal(rooms.east.views['floor'+i][2],5.413)
-  for(const [j,n] of row.entries()){
-    const [cx,w]=campus.eastBays[j]
-    const s=restorePose({room:'east',level:i,x:cx+w/2-.887,z:1.42,layout:3,yaw:-Math.PI/2})
-    assert.equal(campus.roomName('east',s.x,s.z,i),'东翼'+'一二三四'[i]+'层 · '+n+' 班')
-    assert(Math.abs(s.x-(cx-w/2+.887))<.001&&s.z===-1.42&&s.yaw===Math.PI/2)
-    assert.equal(s.layout,4)
-    assert.deepEqual({...s,...restorePose({...s,room:'east'})},s,'only migrate east class once')
-  }
+// The two old room keys now enter opposite ends of one continuous interior.
+assert.deepEqual(campus.eastClasses,[[2424,2423,2422,2421,2420],[2415,2416,2417,2418,2419],
+  [2412,2411,2410,2409,2408],[2403,2404,2405,2406,2407]])
+assert.deepEqual(campus.upperWest,[[],[],[2414,2413],[2401,2402]])
+const oldEast=[[-22.67,13.8],[-3.105,9.33],[6.225,9.33],[15.555,9.33],[24.885,9.33]]
+function migrated(room,layout,level,x,z,id){
+  const s=restorePose({room,layout,level,x,z,yaw:-Math.PI/2})
+  const [,cx,cz,yaw,,floor]=rooms[room].views[id]
+  assert.deepEqual(s,{x:cx,z:cz,yaw,level:floor,layout:5},[room,layout,level,x,z,id].join(' '))
+  assert(inRoom(room,cx,cz,floor),id)
+  assert.deepEqual({...s,...restorePose({...s,room})},s,'只迁移一次 '+id)
 }
-for(const [x,z,wantZ] of [[11,-5.1,5.1],[-14,-5.4,5.4],[-14,.96,.96],[-11.774,7.19,7.19]]){
-  const s=restorePose({room:'east',level:0,x,z,layout:3,yaw:.7})
-  assert.deepEqual([s.x,s.z],[x,wantZ],'east stairs, gallery and entrance')
+for(const layout of [3,4]){
+  const flip=layout===3?1:-1
+  for(const [level,row] of campus.eastClasses.entries()){
+    for(const [j,n] of row.entries()){
+      const [x,w]=oldEast[j]
+      migrated('east',layout,level,x+flip*(w/2-.887),flip*1.42,'class'+n)
+    }
+    for(const [j,n] of campus.upperWest[level].entries())migrated('school',layout,level,0,j?16:5.66,'class'+n)
+    migrated('east',layout,level,11,-flip*5.1,'floor'+level)
+    migrated('east',layout,level,-14,.96,'floor'+level)
+    migrated('school',layout,level,7,8,'westFloor'+level)
+    migrated('school',layout,level,1,-13.92,'westFloor'+level)
+  }
+  migrated('east',layout,0,-11.774,7.19,'entry')
+  migrated('school',layout,0,-5.5,8,'entry')
+}
+for(const key of ['school','east']){
+  const {teachingSteps,views,levels}=rooms[key]
+  assert.equal(levels,4)
+  assert.deepEqual(teachingSteps.map(s=>[s.x,s.start,s.turn,s.count,s.last]),[[4.41,-.06,-3.6,12,3],[62.8,1.62,-2.22,12,1]])
+  for(const [level,row] of campus.eastClasses.entries()){
+    for(const n of [...row,...campus.upperWest[level]]){
+      const [,x,z,,,l]=views['class'+n]
+      assert.equal(l,level)
+      assert.equal(campus.roomName(key,x,z,l),(row.includes(n)?'东翼':'西翼')+'一二三四'[l]+'层 · '+n+' 班')
+      assert.deepEqual(restorePose({room:key,x,z,level,layout:5}),{x,z,level,layout:5})
+    }
+  }
+  for(const {x,start,turn,last,count} of teachingSteps){
+    for(let l=0;l<levels;l++){
+      assert(!inRoom(key,x,start-.2,l),'不能穿越中栏')
+      assert.equal(inRoom(key,x-.82,start-.2,l),l<last,'顶层无上行')
+      assert.equal(inRoom(key,x+.82,start-.2,l),l>0&&l<=last,'首层无下行')
+    }
+    for(let l=0;l<last;l++){
+      const z=turn-.52
+      for(const d of [-1,1]){
+        const level=l+Number(d>0),u=x+d*.82
+        const p={room:key,x:u,z,level},other=nextLevel(p,x-d*.82,z)
+        assert.equal(other,level-d)
+        assert(Math.abs(floorAt(key,u,z,level)-floorAt(key,x-d*.82,z,other))<1e-6,'折返平台等高')
+        for(let i=0;i<=count;i++){
+          const v=start+(turn-start)*i/count
+          assert(inRoom(key,u,v,level))
+          assert(Math.abs(floorAt(key,u,v,level)-(.13+level*3.72-d*i*.155))<1e-6,'双跑踏步方向')
+        }
+      }
+    }
+  }
 }
 assert.equal(restorePose({room:'dorm',x:0,z:1,level:0}).level,2)
 assert.equal(restorePose({room:'school',x:0,z:1,level:0}).level,1)

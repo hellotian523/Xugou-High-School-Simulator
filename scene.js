@@ -6,7 +6,7 @@ import {population,walker} from './people.js'
 import {cameraReach} from './navigation.js'
 import {constructRoom} from './interiors.js'
 import {worldPose,localPose,portals} from './campus.js'
-import {rooms,spots,studios,groundHeight,wing,schoolHeight,floorAt,inRoom,jinheHeight,libraryFloors,eastBays} from './campus.js'
+import {rooms,spots,studios,groundHeight,floorAt,inRoom,jinheHeight,libraryFloors,eastBays} from './campus.js'
 import {optics} from './optics.js'
 import {playground} from './burst.js'
 
@@ -48,6 +48,7 @@ function reveal(group,amount,clip=null,kind='interior'){
     transition.active=true
   }
   for(const [original,mat] of transition.fades){
+    mat.clippingPlanes=clip
     mat.opacity=original.opacity*amount
     mat.alphaTest=original.alphaTest*amount
     if(mat.emissive){
@@ -188,6 +189,7 @@ export async function createCampus(canvas,progress,quality=true){
     visited.delete(key)
   }
   function roomFor(key){
+    if(key==='school')key='east'
     if(rooms[key].plan&&!visited.has(key)){
       if(visited.size>=(compact?2:4)){
         const old=[...visited.keys()].find(k=>!interiors[k].root.visible)
@@ -201,16 +203,13 @@ export async function createCampus(canvas,progress,quality=true){
       if(key==='east'){
         inside.desks=inside.root.getObjectByName('EastDesks')
         inside.upperDesks=inside.desks.getObjectByName('UpperDesks')
+        inside.westDesks=inside.desks.getObjectByName('WestDesks')
       }
       inside.root.visible=false
       const students=new T.Group()
       inside.root.add(students)
       inside.crowd=populate(students,rooms[key].spots,true,inside.seated)
-      if(key==='school'){
-        inside.root.position.set(wing.x,0,wing.z)
-        inside.root.rotation.y=PI/2
-        students.position.y=wing.floor
-      }else inside.root.position.set(...rooms[key].site)
+      inside.root.position.set(...rooms[key].site)
       interiors[key]=inside
     }
     return interiors[key]
@@ -269,8 +268,8 @@ export async function createCampus(canvas,progress,quality=true){
     scene.backgroundIntensity=[.69,.82,.19,.068,.011][phase]
     lights.visible=night
     for(const [i,[light,power,pos,reach]] of accent.entries()){
-      if(room==='school'){
-        light.position.set(wing.x+(level>1?[5.66,16,23.55]:[0,-16,13])[i],wing.floor*level+2.47,wing.z-.22)
+      if(rooms[room]?.teachingSteps){
+        light.position.set([-16.11,3.68,eastBays[3][0]][i],.13+jinheHeight*level+2.47,i===1?102.1:98.58)
         light.color.setHex(0xfff5e9)
         light.distance=14.7
         light.intensity=night?34:19
@@ -303,10 +302,9 @@ export async function createCampus(canvas,progress,quality=true){
         light.color.setHex(0xf6fafd)
         light.distance=10.6
         light.intensity=night?17:11.2
-      }else if(room==='labs'||room==='senior'||room==='east'){
+      }else if(room==='labs'||room==='senior'){
         const [x,y,z]=rooms[room].site
-        const dx=room==='east'?eastBays[[0,1,3][i]][0]-.92:(i-1)*19.927
-        light.position.set(x+dx,y+level*jinheHeight+2.532,z+(room==='east'?-1.42:i===1?-2.71:1.51))
+        light.position.set(x+(i-1)*19.927,y+level*jinheHeight+2.532,z+(i===1?-2.71:1.51))
         light.color.setHex(0xfff7ed)
         light.distance=14.7
         light.intensity=night?17:11.5
@@ -408,7 +406,8 @@ export async function createCampus(canvas,progress,quality=true){
       photo=!!pose.photoPose
       renderer.shadowMap.needsUpdate=true
     }
-    const school=pose.room==='school'
+    const school=!!rooms[pose.room]?.teachingSteps
+    env.middleCrossing.visible=!school
     const {x:wx,z:wz,yaw:heading}=worldPose(pose)
     if(phase!==pose.phase||room!==pose.room||level!==(pose.level||0)||flying!==!!aerial||playing!==!!pose.sandbox){
       if(phase!==pose.phase||flying!==!!aerial||playing!==!!pose.sandbox)anchorX=Infinity
@@ -430,7 +429,7 @@ export async function createCampus(canvas,progress,quality=true){
     proximity.clear()
     if(!aerial&&!playing)for(const o of portals){
       const d=Math.hypot(wx-o.x,wz-o.z)
-      if(o.key===room&&(o.level||0)===level){
+      if((o.key===room||school&&rooms[o.key].teachingSteps)&&(o.level||0)===level){
         const across=Math.abs(o.face?wz-o.z:wx-o.x)
         depth=Math.min(depth,Math.hypot(o.face?wx-o.x:wz-o.z,Math.max(0,across-o.half)))
       }
@@ -445,14 +444,21 @@ export async function createCampus(canvas,progress,quality=true){
     const adapt=room?T.MathUtils.smoothstep(depth,0,3.25):0
     if(room)proximity.set(room,0)
     for(const [key,portal] of Object.entries(passages)){
-      const show=proximity.has(key)&&portal.through(camera.position,key===room)
+      const entered=key===room||school&&!!rooms[key].teachingSteps
+      const show=(entered||proximity.has(key))&&portal.through(camera.position,entered)
       if(!show)proximity.delete(key)
       if(!playing)reveal(env.shells[key],1,show?portal.outside:null,'facade')
       portal.shade.material.opacity=T.MathUtils.smoothstep(proximity.get(key)??Infinity,11,range(key)-1)
-      portal.shade.visible=!playing&&portal.shade.material.opacity>0
+      portal.shade.visible=!playing&&!entered&&portal.shade.material.opacity>0
+    }
+    // Both doors look into one shared set of floors. Only the exterior clipping planes differ.
+    const westEntry=proximity.has('school')
+    if(westEntry){
+      proximity.set('east',proximity.get('school'))
+      proximity.delete('school')
     }
     for(const [key,inside] of Object.entries(interiors)){
-      if(key!==room&&!proximity.has(key)&&inside.root.visible){
+      if(!proximity.has(key)&&inside.root.visible){
         reveal(inside.root,0)
         renderer.shadowMap.needsUpdate=true
       }
@@ -463,16 +469,15 @@ export async function createCampus(canvas,progress,quality=true){
       if(!amount&&!interiors[key]?.root.visible)continue
       const inside=roomFor(key)
       if(!inside.root.visible)renderer.shadowMap.needsUpdate=true
-      reveal(inside.root,amount,key!==room?passages[key]?.planes:null)
-      const floor=key===room?level:0
+      const active=key===room||school&&key==='east'
+      const portal=passages[key==='east'&&westEntry?'school':key]
+      reveal(inside.root,amount,active?null:portal?.planes)
+      const floor=active?level:0
       inside.layers?.forEach((layer,i)=>{layer.visible=Math.abs(floor-i)<=1})
       if(key==='east'){
         inside.desks.position.y=floor*jinheHeight
         inside.upperDesks.visible=floor>0
-      }
-      if(key==='school'){
-        inside.desks.visible=floor>1
-        inside.desks.position.y=floor*wing.floor
+        inside.westDesks.visible=floor>1
       }
       if(key==='jinhe')inside.desks.forEach((set,i)=>{set.visible=room!==key||i===level})
     }
@@ -523,14 +528,15 @@ export async function createCampus(canvas,progress,quality=true){
     lastTime=time
     avatar(pose.photoPose||pose,photo||follow&&reach*blend>.31,photo)
     if(room){
-      interiors[room].crowd(pose)
+      const inside=interiors[school?'east':room]
+      inside.crowd(pose)
       if(room==='gym'){
         const {mirror,finish}=interiors.gym
         showBall(interiors.gym,pose.ball)
         mirror.visible=!level&&x>24.65&&z< -13.35
         if(finish)finish.visible=!level&&x> -27&&x<23&&pose.quality!==false
       }
-      interiors[room].animate?.(time)
+      inside.animate?.(time)
     }
     foliage(wx,wz,flying)
     env.flutter(time);crowd(room?{...pose,x:wx,z:wz}:pose)

@@ -91,7 +91,7 @@ export function livingInterior(b,block,key,seated,solids){
   }
   if(key==='jinhe')return jinheInterior(b,{desk,chair,book,lamp,glass},seated)
   if(key==='labs')return labInterior(b,block,{windows,desk,book,lamp,glass})
-  if(key==='east'||key==='senior')return lessons(b,block,key,{windows,desk,book,lamp,glass},seated,solids)
+  if(key==='east'||key==='school'||key==='senior')return lessons(b,block,key,{windows,desk,book,lamp,glass},seated,solids)
   if(key==='clinic')return clinicInterior(b,block,{windows,desk,book,lamp,glass})
   if(key!=='dorm')entranceHall(b,key,lamp,block)
   const westLobby=books?solids.splice(0):null

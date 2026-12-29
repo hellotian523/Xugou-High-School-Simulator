@@ -43,6 +43,7 @@ export function indoorBlocked(rectangles,x,z){
 }
 // Indoor aisles need finer spacing than the half-metre outdoor grid.
 export function insidePath(room,from,goal,free,toLevel=0){
+  if(room.teachingSteps)return teachingPath(room,from,goal,free,toLevel)
   // The fourth-floor east reading room has its own stair, separate from the dome.
   if(room.eastLink){
     const up=toLevel===3&&goal[0]>0,down=from.level===3&&from.x>0
@@ -90,6 +91,45 @@ export function insidePath(room,from,goal,free,toLevel=0){
     path.push([from.x,from.z,side>0?0:Math.PI,-.12])
     level+=step
   }
+}
+function teachingPath(room,from,goal,free,toLevel){
+  const stairs=room.teachingSteps,[main,east]=stairs,path=[]
+  let level=from.level||0
+  if(![level,toLevel].every(l=>Number.isInteger(l)&&l>=0&&l<=main.last)||!free(...goal,toLevel))return null
+  const step=Math.sign(toLevel-level)
+  // Keep a single-floor search on its own side of each half-storey landing.
+  // A saved position can be exactly on the seam (which belongs to the west flight).
+  const seam=(x,z)=>stairs.find(s=>z<s.start+.36&&Math.abs(x-s.x)<.18)
+  const sidePoint=(x,s)=>s.x+(x<=s.x?-.36:.36)
+  const start=seam(from.x,from.z),end=seam(...goal)
+  if(start){
+    const x=sidePoint(from.x,start)
+    if(!free(x,from.z,level))return null
+    path.push([x,from.z,Math.sign(x-from.x)*Math.PI/2,-.09])
+    from={x,z:from.z}
+  }
+  function walk(target){
+    const leg=aislePath(room,from,target,(x,z)=>!seam(x,z)&&free(x,z,level))
+    if(!leg)return false
+    path.push(...leg)
+    return true
+  }
+  while(level!==toLevel){
+    // Finish a flight already in progress, even if another stair serves the final floor.
+    const active=stairs.find(s=>from.z<s.start+.36&&from.x>=s.west&&from.x<=s.east&&
+      (from.x<=s.x)===(step>0))
+    const cost=s=>Math.abs(from.x-s.x)+Math.abs(goal[0]-s.x)
+    const s=active||(Math.max(level,toLevel)<=east.last&&cost(east)<cost(main)?east:main)
+    const z=s.turn-.8,x=s.x+step*.82
+    if(Math.max(level,level+step)>s.last||!walk([s.x-step*.82,z]))return null
+    level+=step
+    if(!free(x,z,level))return null
+    path.push([x,z,step*Math.PI/2,-.12])
+    from={x,z}
+  }
+  if(!walk(end?[sidePoint(goal[0],end),goal[1]]:goal))return null
+  if(end)path.push([...goal,goal[0]<=end.x?Math.PI/2:-Math.PI/2,-.09])
+  return path
 }
 function aislePath({bounds},from,[gx,gz],free){
   const [x0,z0,x1,z1]=bounds,step=.18

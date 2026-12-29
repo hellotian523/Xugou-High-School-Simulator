@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {entry,bench,lamp,calligraphy,glazing,plinth} from './details.js'
 import {drawn,seeded} from './model.js'
-import {arcadeDoors,arcadeSteps,eastBays,eastClasses,jinheHeight,northSteps,rooms,spots,westBays,wing} from './campus.js'
+import {arcadeDoors,arcadeSteps,eastBays,eastClasses,jinheHeight,northSteps,rooms,spots} from './campus.js'
 import {bambooGallery,galleryFinish,schoolFitout} from './classes.js'
 
 const {PI,cos,sin}=Math
@@ -234,7 +234,7 @@ function block(b,env,x,z,width,labs,middle){
                 bambooGallery(b,f,m.light)
                 group(0,0,0,PI,()=>{
                   const {doors}=schoolFitout(b,()=>{},null)
-                  for(const [j,[cx,w]] of eastBays.entries())doors(-cx,w,eastClasses[f][j]+' 班',false,true)
+                  for(const [j,[cx,w]] of eastBays.entries())doors(x-cx,w,eastClasses[f][j]+' 班',false,true)
                 })
               })
               continue
@@ -249,8 +249,8 @@ function block(b,env,x,z,width,labs,middle){
               box(u,y+1.169,-.016,.049,.239,.061,m.steel)
               cylinder(u,y+3.347,-1.447,.193,.126,m.light,.198,10)
             }
-            for(const cx of f>1?westBays:[-20.68,-10.34,0,16]){
-              const u=x-wing.x-cx
+            for(const cx of f>1?[-25.34,-15]:[-51.68,-41.34,-31,-15]){
+              const u=x-cx
               env.ribbon(b,u,y+2.098,-2.928,10.34-2*1.476-1.7,1.823,2,f)
               for(const s of [-1,1]){
                 const door=u+s*(10.34/2-1.476)
@@ -355,7 +355,7 @@ function block(b,env,x,z,width,labs,middle){
     box(offset,16.382,7.883,7.858,.101,.139,m.granite)
     if(middle&&d<0){
       box(offset+4.12,1.95,7.04,.887,.451,.096,0x245374)
-      sign('高一（6）班',offset+4.12,1.95,7.098,.809,.29,'#f1f5f9')
+      sign('中楼西翼',offset+4.12,1.95,7.098,.809,.29,'#f1f5f9')
     }
     for(const X of [-width*.37,width*.37]){
       box(X,15.92,0,4.91,1.517,3.44,m.facade)
@@ -552,9 +552,13 @@ export function seniorClassrooms(b,env){
   block(b,env,-34.774,60,59.59,false,false)
 }
 
+export function middleCrossing(b,env){
+  cloister(b,env,100)
+}
+
 export function teaching(b,env){
   const {m,box}=b
-  for(const z of [100,60])cloister(b,env,z)
+  cloister(b,env,60)
   for(const [z,l] of [[79.798,26.342],[119.12,24.82]]){
     // Upper bridges span both gardens. The ground-floor openings on the sides
     // are deliberately kept clear for the walk from lobby to classrooms.

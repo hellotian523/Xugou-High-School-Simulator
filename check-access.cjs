@@ -13,6 +13,57 @@ function check(ok,...message){
   }
 }
 const blocked=(x,z,rects)=>rects.some(([a,b,c,d])=>a-.3<x&&x<c+.3&&b-.3<z&&z<d+.3)
+function checkTeaching(key,inside,canStand){
+  const {teachingSteps,site}=rooms[key],entry=spots[key],exit=spots[key==='east'?'school':'east']
+  const gallery=5.14,route=[[entry.x,gallery,0]]
+  for(const {x,turn,last} of teachingSteps){
+    const climb=[]
+    for(let l=0;l<last;l++)climb.push([x-.82,gallery,l],[x-.82,turn-.8,l],[x+.82,turn-.8,l+1],[x+.82,gallery,l+1])
+    route.push(...climb,...climb.slice(0,-1).reverse())
+  }
+  route.push([exit.x,gallery,0],[exit.x,exit.z-site[2]+.82,0,null])
+  let p={room:null,x:entry.x,z:entry.z+.82,level:0,yaw:0,pitch:0}
+  for(const [x,z,level,room=key] of route){
+    const start=worldPose(p),dx=x-start.x,dz=z+site[2]-start.z,n=Math.ceil(Math.hypot(dx,dz)/.075)
+    for(let i=0;i<n;i++){
+      const q=walkStep(p,dx/n,dz/n,canStand),before=worldPose(p),after=worldPose(q)
+      const dy=floorAt(q.room,q.x,q.z,q.level)-floorAt(p.room,p.x,p.z,p.level)
+      if(Math.hypot(after.x-before.x-dx/n,after.z-before.z-dz/n)>1e-6||Math.abs(dy)>.042){
+        check(false,key,'blocked teaching route or height jump',p.x,p.z,p.level,x,z,dy)
+        return
+      }
+      p=q
+    }
+    check(p.level===level&&p.room===room,key,'wrong wing exit or landing',x,z,level)
+  }
+  // Both entry keys build the same geometry. Probe every tread once.
+  if(key!=='school')return
+  const down=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0),0,.32)
+  const up=new T.Raycaster(new T.Vector3(),new T.Vector3(0,1,0),0,2.24)
+  function support(x,z,y,level){
+    down.ray.origin.set(x,y+.25,z)
+    up.ray.origin.set(x,y+.01,z)
+    const hit=down.intersectObject(inside.root)[0]
+    check(Math.abs(hit?.point.y-y)<.005&&!up.intersectObject(inside.root).length,key,'stair mesh or clearance',x,z,y)
+    check(Math.abs(floorAt(key,x,z,level)-site[1]-y)<.08,key,'feet too far from tread',x,z,y)
+  }
+  for(const {x,start,turn,east,last,count} of teachingSteps){
+    for(let l=0;l<last;l++){
+      for(let i=0;i<count;i++){
+        const z=start+(turn-start)*(i+.5)/count
+        support(x-.82,z,l*3.72+(i+1)*.155,l)
+        support(x+.82,z,(l+1)*3.72-i*.155,l+1)
+      }
+      for(const dx of [-.82,0,.82])support(x+dx,turn-.8,(l+.5)*3.72,l+Number(dx>0))
+    }
+    // Sample each bin on the main stair, and the solid wall on the east stair.
+    const bottom=last===3?[.5,1.5,2.5].map(i=>[i*(east-.16-x)/3,.76]):[[.82,.76]]
+    for(const [dx,y] of [...bottom,[-.82,last*3.72+1.04]]){
+      const ray=new T.Raycaster(new T.Vector3(x+dx,y,start+.44),new T.Vector3(0,0,-1),0,.72)
+      check(ray.intersectObject(inside.root).length,key,'missing bottom closure or top guard',x,dx)
+    }
+  }
+}
 function checkDoor(key,inside,env,free){
   const room=rooms[key],o=spots[key],a=o.west?Math.PI/2:o.east?-Math.PI/2:0
   function canStand(k,x,z,l){
@@ -44,6 +95,7 @@ function checkDoor(key,inside,env,free){
   inside.root.updateMatrixWorld(true)
   const hit=ray.intersectObject(inside.root)[0]
   check(!hit,key,'closed indoor entrance',hit?.point.toArray(),hit?.object.material?.name)
+  if(room.teachingSteps)checkTeaching(key,inside,canStand)
   for(const group of env.buildings[room.parentKey||key].groups){
     if(group===env.glazing[key])continue
     group.updateMatrixWorld(true)
@@ -382,6 +434,18 @@ function flood(key,inside,free){
     for(let l=room.firstFlight||0;l<room.levels-1;l++){
       const x=turn+dir*.445
       check(mask[index(x,mid+.89*dir,l)]===2&&mask[index(x,mid-.89*dir,l+1)]===2,key,'landing',l)
+    }
+  }
+  for(const {x,start,turn,west,east,last,count} of room.teachingSteps||[]){
+    for(let l=0;l<last;l++)for(const side of [-1,1]){
+      const floor=l+Number(side>0)
+      for(const u of [x+side*.55,x+side*.82,side<0?west+.65:east-.65]){
+        for(let j=0;j<=count;j++){
+          const z=start+(turn-start)*j/count
+          check(mask[index(u,z,floor)]===2,key,'unreachable flight',u,z,floor)
+        }
+        check(mask[index(u,turn-.8,floor)]===2,key,'unreachable half landing',u,floor)
+      }
     }
   }
   return n

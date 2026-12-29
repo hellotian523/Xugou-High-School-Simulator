@@ -59,7 +59,7 @@ async function main(){
   function fresh(){
     const [,,x,z,yaw,pitch]=places[5]
     return {day:0,slot:0,stats:[80,12,56],items:[],flags:[],log:[],x,z,yaw,pitch,room:null,done:false,art:[],sound:false,club:schoolRecords({}),
-      level:0,layout:4,third:true,still:matchMedia('(prefers-reduced-motion: reduce)').matches}
+      level:0,layout:5,third:true,still:matchMedia('(prefers-reduced-motion: reduce)').matches}
   }
   function load(){
     try {
@@ -189,7 +189,7 @@ async function main(){
   const district=()=>s.room?zone(spots[s.room].x,spots[s.room].z):zone(s.x,s.z)
   const place=()=>s.room?roomName(s.room,s.x,s.z,s.level):clinicApproach(s.x,s.z)?'医务室南门外':places[district()][0]
   const doors=Object.keys(rooms)
-  const buildingName=key=>key==='school'?'中楼西翼':key==='jinhe'?'红楼':spots[key].name
+  const buildingName=key=>key==='jinhe'?'红楼':spots[key].name
   function venue(){
     if(s.room)return
     let nearest,d=15
@@ -257,9 +257,10 @@ async function main(){
     if(guide)return cancelWalk()
     if(s.done)return summary()
     if(dialog.open)close()
-    if(s.room===current()[2])return indoorWalk()
-    if(s.room)return indoorWalk('exit',current()[2])
-    walkOutside(current()[2])
+    const key=current()[2]
+    if(rooms[s.room]?.spots[key])return indoorWalk(key)
+    if(s.room)return indoorWalk('exit',key)
+    walkOutside(key)
   }
   function walkOutside(key){
     const goal=spots[key]
@@ -385,7 +386,7 @@ async function main(){
   function mission(){
     if(s.done)return summary()
     const key=current()[2]
-    if(rooms[key]&&s.room!==key)enterRoom(key,key==='school'?'seat':key==='arts'?'stage':'foyer')
+    if(rooms[key]&&!rooms[s.room]?.spots[key])enterRoom(key,key==='school'?'seat':key==='arts'?'stage':'foyer')
     go(key,'main')
   }
   const free=(x,z,level=s.level)=>canStand(s.room,x,z,level)
@@ -461,7 +462,7 @@ async function main(){
     const nearby=venue()
     walk.hidden=!guide&&!indoors&&!nearby&&district()!==5
     const primary=rooms[s.room]?.spots[s.room]
-    const label=guide?'停止导览':indoors?primary?'去'+primary.name:'步行出楼':nearby?'走进'+(nearby==='school'?'中楼西翼':nearby==='jinhe'?'红楼':spots[nearby].name):'步行入校'
+    const label=guide?'停止导览':indoors?primary?'去'+primary.name:'步行出楼':nearby?'走进'+buildingName(nearby):'步行入校'
     if(walk.dataset.label!==label){
       walk.dataset.label=label
       walk.title=guide?'停止导览 (Esc)':indoors||nearby?label+' (G)':'从南门步行前往分班榜 (G)'
@@ -1041,7 +1042,7 @@ async function main(){
     if(!readonly){
       $('.links').append(button('换个主题',()=>{theme=(theme+1)%3;draw()},''),
         button('更换配色',()=>{palette=(palette+1)%3;draw()},''))
-      if(practice)choices(['保存练习稿',()=>download(canvas,themes[theme])],[s.room==='arts'?'回到画室':'回到美术教室',close])
+      if(practice)choices(['保存练习稿',()=>download(canvas,themes[theme])],[s.room==='arts'?'回到画室':'结束练习',close])
       else choices(['完成海报',()=>{
         s.art=[theme,palette]
         advance('为社团设计了《'+themes[theme]+'》，可以在书包里翻看。',[-18,4,5],'art')
@@ -1170,7 +1171,7 @@ async function main(){
       case 'roll':
         panel('下沉广场　/　国旗下','新生分班榜',
           '<p>人群里有同学喊着「六班在这边！」你在第三张名单上找到了自己的名字。</p>'+
-          '<div class="box"><strong>高一（6）班　·　学号 26</strong><p>中楼西侧，二层靠窗的座位。从楼梯上去左转，沿外廊走到六班。</p><strong>住宿安排　1-302-1</strong><p>1 号公寓三层，302 室 1 号床。床位号已印在校园卡上。</p></div>')
+          '<div class="box"><strong>高一（6）班　·　学号 26</strong><p>六班是故事里的班级。课堂借用中楼一层的 2421 班场景，沿外廊向东走到讲台前就能上课。</p><strong>住宿安排　1-302-1</strong><p>1 号公寓三层，302 室 1 号床。床位号已印在校园卡上。</p></div>')
         choices(['领取校园卡',()=>advance('找到了自己的班级，被分到高一（6）班。',[0,0,3],'card')])
         break
       case 'class': case 'science':case 'read':quiz(current()[4]);break
@@ -1205,14 +1206,23 @@ async function main(){
     reward(spots[key].name+'的谢礼',message,[0,2,8],gift)
     life.invite(key)
   }
+  function pendulumExercise(){
+    panel('课堂练习　/　单摆','哪只摆球先回来？','<p>两只摆球从相同的小角度释放。左边的摆线长 36 厘米，右边长 81 厘米。哪只摆球先完成一次往返？</p>')
+    choices(['左边',()=>{const learned=once('swing');use('swing');reward('观察正确','短摆往返三次，长摆刚好往返两次。',[0,learned?0:2,0])}],
+      ['右边',()=>reward('再想一想','小角度摆动时，摆线越长，往返一次的时间越长。',[0,0,0])])
+  }
+  function globeExercise(){
+    panel('课堂练习　/　地理','倾斜的地轴','<p>地球的自转轴是倾斜的。从春分到夏至，太阳在太原的正午高度变得更高，还是更低？</p>')
+    choices(['更高',()=>{const learned=once('globe');use('globe');reward('夏日的影子','正午的太阳升得更高，旗杆的影子会更短。',[0,learned?0:2,0])}],['更低',()=>reward('再想一想','这段时间太阳直射点北移，太原的正午太阳高度会升高。',[0,0,0])])
+  }
   const exhibits={
-    westGuide:'从门厅上二楼，到外廊右转，经过美术教室就能看到通往三、四层的折返楼梯。选一间教室，沿路走过去。',
-    westMath:'顺着黑板上的曲线，从原点往右看。横坐标每增加 2π，正弦函数的图象就重复一次。出后门右转，隔壁是 2413 班。',
-    westProse:'黑板上摘的是《劝学》中的两句。把脚下的一小步和眼前的千里路放在一起，荀子想说明什么？',
-    westGraph:'把函数式写成顶点式，就能读出抛物线的顶点和对称轴。出后门右转是 2402 班。',
-    westPoem:'黑板上的两句诗出自杜甫的《登高》。从四层向南看，窗外是菊园和办公楼。沿外廊向西走能到 2401 班。',
+    westGuide:'沿外廊向东走到中廊，2424 班西侧的主楼梯通往二、三、四层。面朝北从左边上楼，在半层平台向右折返。2420 班东侧的楼梯只通到二层。西翼未标明用途的空间仍待核实。',
+    westMath:'三层西翼从西向东是 2414 班和 2413 班。试着在黑板上画一条正弦曲线，标出一个周期。',
+    westProse:'从 2413 班出门向东，过中廊就到了 2412 班。荀子在《劝学》中把脚下的一小步和眼前的千里路放在一起，想说明什么？',
+    westGraph:'把函数式写成顶点式，就能读出抛物线的顶点和对称轴。沿外廊向东，隔壁是 2402 班。',
+    westPoem:'走出 2402 班，向南可以看到菊园和办公楼。沿外廊向西是 2401 班，向东过中廊是 2403 班。',
     east:'一层最西边是 2424 班。站在讲台边往回看，前后两扇门都通向竹苑一侧的外廊，北窗下方是一排暖气片。',
-    eastStudy:'2417 班在二层中段。讲台上还放着教案。从前门出去，沿外廊向西就能找到楼梯间。',
+    eastStudy:'2417 班在二层东翼中段。沿外廊向西到主楼梯可以继续上楼，向东经过 2419 班可从东楼梯回到一层。',
     eastWall:'三层的教室从西向东依次是 2412 到 2408 班。走廊转角的楼层牌和门上的班牌可以帮你辨认方向。',
     eastWindow:'从四层的 2403 班走出来，沿外廊向东依次是 2404、2405、2406、2407 班。班号取自 2024 级报到图。',
     senior:'靠窗的位置还摞着几本练习册。穿过中间过道，出后门向东就到答疑室。',
@@ -1237,7 +1247,7 @@ async function main(){
     cancelWalk();hideHints()
     if(!s.room&&rooms[key])return walkOutside(key)
     if(!s.done&&current()[2]===key&&flow!=='side'){
-      if(!flow&&['field','books','friend','captain','hall','arts'].includes(key)){
+      if(!flow&&['school','field','books','friend','captain','hall','arts'].includes(key)){
         panel(place(),'现在想做什么？')
         choices([current()[3],story,'继续课表'],['课余活动',()=>visit(key,'side'),'不推进课表'])
         return
@@ -1248,7 +1258,7 @@ async function main(){
     if(s.room&&Object.hasOwn(exhibits,key)){
       panel(place(),o.name,'<p>'+exhibits[key]+'</p>')
       if(key==='gym')choices(['上场投篮',life.court])
-      const nearby=entries().filter(([id,o])=>id!==key&&(key!=='westGuide'||o.level||id==='school'))
+      const nearby=entries().filter(([id])=>id!==key)
       choices(...nearby.map(([id,target])=>['步行去'+target.name,()=>indoorWalk(id)]),
         ['拍张照片',postcard],['继续参观',close])
       return
@@ -1346,22 +1356,12 @@ async function main(){
         choices(['去教师办公室',()=>indoorWalk('planner')],['去教研室',()=>indoorWalk('seminar')],['去一层看校史',()=>indoorWalk('history')])
         break
       case 'planner':
-        panel('教师办公室　/　备课本','写在页边的问题','<p>「如果把摆线从 36 厘米换成 81 厘米，往返一次要多久？」旁边画了两段长短不同的线。中楼物理教室里摆着这组实验。</p>')
-        choices(['去物理教室',()=>enterRoom('school','physics')],['合上备课本',close])
+        panel('教师办公室　/　备课本','写在页边的问题','<p>「如果把摆线从 36 厘米换成 81 厘米，往返一次要多久？」旁边画了两段长短不同的线。</p>')
+        choices(['做单摆练习',pendulumExercise],['合上备课本',close])
         break
       case 'seminar':
         panel('教研室　/　校园速写','画面里的对称轴','<p>投影上画着双钟塔和校门前的大路。试试以楼顶校徽为中心，让两座钟塔和画面边缘的距离相等。</p>')
-        choices(['去楼前取景',()=>arrive(6)],['去美术教室',()=>enterRoom('school','studio')],['留在教研室',close])
-        break
-      case 'easel':return paint(false,true)
-      case 'pendulum':
-        panel('物理教室　/　单摆演示','哪只摆球先回来？','<p>两只摆球从相同的小角度释放。左边的摆线长 36 厘米，右边长 81 厘米。哪只摆球先完成一次往返？</p>')
-        choices(['左边',()=>{const learned=once('swing');use('swing');reward('观察正确','短摆往返三次，长摆刚好往返两次。试着看它们什么时候再次同步。',[0,learned?0:2,0])}],
-          ['右边',()=>reward('再观察一下','小角度摆动时，摆线越长，往返一次的时间越长。',[0,0,0])])
-        break
-      case 'globe':
-        panel('中楼二层　/　地理教室','倾斜的地轴','<p>地球仪的转轴是倾斜的。北半球的夏季，太阳在太原的正午高度更高，还是更低？</p>')
-        choices(['更高',()=>{const learned=once('globe');use('globe');reward('夏日的影子','正午的太阳升得更高，旗杆的影子会更短。',[0,learned?0:2,0])}],['更低',()=>reward('再看一眼地球仪','夏季北半球朝向太阳倾斜，正午太阳高度会升高。',[0,0,0])])
+        choices(['去楼前取景',()=>arrive(6)],['做海报练习',()=>paint(false,true)],['留在教研室',close])
         break
       case 'catalog':
         panel('图书馆　/　电子检索台','馆藏定位',
@@ -1458,8 +1458,9 @@ async function main(){
         life.invite('roomie')
         break
       case 'school':
-        panel('教学楼　/　高一（6）班','靠窗的座位','<p>黑板的右上角写着今天的值日生。走廊里传来阵阵读书声。</p>')
-        choices(['查看今日课表',timetable],['看看窗外',postcard,'拍一张校园纪念照'])
+        panel('剧情课堂　/　高一（6）班','课堂练习','<p>六班的故事借用 2421 班场景。在讲台前选一道练习，课表进度不会改变。</p>')
+        choices(['做单摆练习',pendulumExercise],['做地理练习',globeExercise],['做海报练习',()=>paint(false,true)],
+          ['查看今日课表',timetable],['看看窗外',postcard,'拍一张校园纪念照'])
         break
       case 'dorm':
         panel('学生寝室　/　书桌','台灯还亮着','<p>把今天写进日记，也可以看一看接下来的安排。完成今天的活动后再回来熄灯吧。</p>')
@@ -1476,7 +1477,7 @@ async function main(){
     panel('徐中时光　/　游戏设置','校园生活指南',
       '<p>拖动转头，点地面行走，走近后点击人物或入口互动。左下角任务可以直接前往。手机上可在左下区域拖动行走，右侧拖动转头。</p>'+
       '<p>按 J 或点「玩法中心」参加课余活动，或进入无人校园副本。副本中按 F 换视角，G 聚焦，E 引爆，Esc 暂停。</p>'+
-      '<div class="box"><p>WASD 移动　·　← → 转头　·　Shift 加速<br>C 室外切换人称　·　G 自动带路　·　X 步行出楼<br>R 步行去任务点　·　Q 直达任务　·　E 互动<br>M 地图　·　F 鸟瞰　·　T 切换光照<br>B 书包　·　P 拍照　·　V 声音　·　Esc 返回</p><p>中楼两翼各有南门。进西翼按 E 查看楼层索引，二层是六班和学科教室，三、四层与东翼共 24 间教室按 2024 级报到图编号。红楼是金河中学教学楼，东楼梯连通四层。北楼西翼是高三教学区，医务室在库房东侧。按 M 选择建筑和房间。</p><p>按 T 可预览五种光照。鸟瞰时拖动旋转，滚轮或双指缩放。点地面聚焦，点地名到达。H 隐藏地名，P 保存全景。</p></div>'+
+      '<div class="box"><p>WASD 移动　·　← → 转头　·　Shift 加速<br>C 室外切换人称　·　G 自动带路　·　X 步行出楼<br>R 步行去任务点　·　Q 直达任务　·　E 互动<br>M 地图　·　F 鸟瞰　·　T 切换光照<br>B 书包　·　P 拍照　·　V 声音　·　Esc 返回</p><p>中楼两翼的南门都通向一层外廊。进西翼按 E 查看楼层索引。2424 班西侧的主楼梯连通四层，2420 班东侧的楼梯只通一、二层。六班剧情借用一层 2421 班场景。红楼是金河中学教学楼，东楼梯连通四层。北楼西翼是高三教学区，医务室在库房东侧。按 M 选择建筑和房间。</p><p>按 T 可预览五种光照。鸟瞰时拖动旋转，滚轮或双指缩放。点地面聚焦，点地名到达。H 隐藏地名，P 保存全景。</p></div>'+
       '<div class="links"></div><p>艺术馆西门朝向下沉广场。进门直走是影剧院，右转去南廊。北楼东翼是实验楼。体育中心北侧为体育馆，南侧为游泳馆，开放池畔步道。按 G 从楼外步行到室内，按 X 走回门口，Esc 可停止带路或直接离开。</p><p class="muted">山西省太原市清徐县徐沟镇<br>参照校园图集、航拍和 2024 级报到图制作。室内布局、展品与陈设为模拟设计，人物与剧情虚构。本作品为非官方模拟。'+(saved?'进度保存在本浏览器。':'当前无法写入浏览器存档。')+'</p>')
     $('.links').append(button(s.sound?'关闭声音':'开启声音',()=>{toggleAudio();settings()},''),
       button(s.still?'恢复场景动画':'减少场景动画',()=>{s.still=!s.still;save();settings()},''),
@@ -1642,21 +1643,12 @@ async function main(){
     if(document.hidden){arena.pause();save();cancelWalk();if(audio)audio.suspend()}
     else if(s.sound)audioStart()
   })
-  // Older first-floor saves can now be inside the 2421 desks or a gallery stand.
-  if(s.room==='east'&&!s.level&&!free(s.x,s.z)){
-    const here=roomName(s.room,s.x,s.z)
-    for(let i=1;i<=32;i++){
-      const d=i*.05
-      const spot=[[s.x,s.z-d],[s.x,s.z+d],[s.x-d,s.z],[s.x+d,s.z]].find(
-        ([x,z])=>free(x,z)&&roomName(s.room,x,z)===here)
-      if(spot){[s.x,s.z]=spot;break}
-    }
-  }
   if(!free(s.x,s.z)){
-    if(s.room)enterRoom(s.room,'entry')
+    if(rooms[s.room]?.teachingSteps)enterRoom(s.room,(s.x<0?'westFloor':'floor')+s.level)
+    else if(s.room)enterRoom(s.room,'entry')
     else teleport(...places[district()===10?10:5].slice(2))
   }
-  if(s.done)save()
+  if(s.done||rooms[s.room]?.teachingSteps)save()
   hud();drawGame()
   requestAnimationFrame(()=>{
     $('#loading').remove()

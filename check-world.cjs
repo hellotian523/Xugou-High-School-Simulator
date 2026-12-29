@@ -16,7 +16,7 @@ new Function('require','module','document',output.outputFiles[0].text)(require,e
 const {makeWorld,surfaces,places,spots,zone,groundHeight,anchors,lane,approach,plaza}=exportsForTest.exports
 const T=require('three')
 const {navigatorFor,cameraReach,insidePath,nextLevel,jinheHeight,roomName}=exportsForTest.exports
-const {schoolHeight,wing,field,constructRoom,rooms,artsRise,libraryFloors}=exportsForTest.exports
+const {field,constructRoom,rooms,artsRise,libraryFloors,teachingStage,westBays}=exportsForTest.exports
 
 async function check(){
   const group=new T.Group()
@@ -155,36 +155,47 @@ async function check(){
   let indoorRoutes=0
   for(const key of Object.keys(rooms)){
     if(process.argv.length>2&&!process.argv.slice(2).includes(key))continue
-    const room=rooms[key],{solids,seated,root,floors,desks}=constructRoom(new T.Group(),key,materials)
+    const room=rooms[key],{solids,seated,root,floors}=constructRoom(new T.Group(),key,materials)
     assert(room.plan||room.parentKey?env.buildings[room.parentKey||key].groups.every(o=>o.parent===group):env.shells[key].parent===group)
     const targets=Object.values(room.spots)
     const [,ex,ez]=room.views.entry
-    const school=key==='school'
-    if(school){
-      assert.equal(seated.length,13)
-      assert.equal(root.getObjectByName('WestWing').getObjectByName('Chair').count,180)
+    if(room.teachingSteps){
+      assert(seated.length>0&&seated.every(([x,z])=>roomName(key,x,z,0).endsWith('2421 班')))
+      for(const [name,count] of [['EastDesks',45+3*63],['UpperDesks',63],['WestDesks',126]]){
+        const group=root.getObjectByName(name)
+        for(const part of ['Chair','Desk']){
+          const meshes=group.children.filter(o=>o.name===part)
+          assert.equal(meshes.length,materials.parts.get(part).length)
+          const box=new T.Box3()
+          for(const mesh of meshes){
+            assert.equal(mesh.count,count,name+' '+part)
+            mesh.computeBoundingBox()
+            box.union(mesh.boundingBox)
+          }
+          assert(Math.abs(box.min.y)<.005&&Math.abs(box.max.y-(part==='Desk'?.792:.887))<.005,name+' feet and height')
+        }
+      }
     }
-    if(school||key==='jinhe'){
-      for(let level=0;level<(school?2:4);level++){
-        const set=school?(level?desks:root):root.getObjectByName('Homeroom'+level)
+    if(key==='jinhe'){
+      for(let level=0;level<4;level++){
+        const set=root.getObjectByName('Homeroom'+level)
         for(const name of ['Chair','Desk']){
           const parts=set.children.filter(o=>o.name===name)
           assert.equal(parts.length,materials.parts.get(name).length)
           const bounds=new T.Box3()
           for(const part of parts){
-            assert.equal(part.count,school?(level?96:48):36,name+' count on floor '+level)
+            assert.equal(part.count,36,name+' count on floor '+level)
             part.computeBoundingBox()
             bounds.union(part.boundingBox)
           }
-          const floor=school&&!level?wing.floor:0
-          assert(Math.abs(bounds.min.y-floor)<.005,name+' feet')
-          assert(Math.abs(bounds.max.y-floor-(name==='Desk'?.792:.887))<.005,name+' height')
-          if(!school)assert.equal(set.position.y,level*jinheHeight)
+          assert(Math.abs(bounds.min.y)<.005,name+' feet')
+          assert(Math.abs(bounds.max.y-(name==='Desk'?.792:.887))<.005,name+' height')
+          assert.equal(set.position.y,level*jinheHeight)
         }
       }
     }
-    assert(Math.abs(floorAt(key,ex,ez)-(school?0:key==='arts'?.868:key==='jinhe'?.54:.13))<1e-5,key+' start floor')
-    const [mx,mz]=school?[wing.x+ez,wing.z-ex]:[ex+room.site[0],ez+room.site[2]]
+    assert(Math.abs(floorAt(key,ex,ez)-(key==='arts'?.868:key==='jinhe'?.54:.13))<1e-5,key+' start floor')
+    const [mx,mz]=[ex+room.site[0],ez+room.site[2]]
     assert(Math.hypot(mx-spots[key].x,mz-spots[key].z)<3.5,key+' door alignment')
     root.traverse(obj=>{
       if(!obj.isMesh)return
@@ -203,7 +214,7 @@ async function check(){
       const east=key==='east',{eastBays,seniorBays,rostrum}=exportsForTest.exports
       const overlap=[]
       for(const [cx,w] of east?eastBays:seniorBays.slice(0,2))for(let f=0;f<(east?4:1);f++){
-        const y=f*jinheHeight+rostrum.rise
+        const y=f*jinheHeight+(east?teachingStage:rostrum).rise
         for(const dz of [-2.614,2.614]){
           deck.ray.origin.set(cx+(east?1:-1)*(w/2-1.183),y+.43,(east?-1.42:1.42)+dz)
           const faces=deck.intersectObject(root).filter(hit=>Math.abs(hit.point.y-y)<.001)
@@ -213,20 +224,21 @@ async function check(){
       assert.equal(overlap.length,0,key+' overlapping platform surfaces '+JSON.stringify(overlap.slice(0,2)))
       console.log('PASS',key,east?40:4,'platform surface samples')
       if(east){
-        deck.ray.origin.set(18.706,1.317,-1.42)
+        const [center,w]=eastBays[3],front=center+w/2,back=center-w/2
+        deck.ray.origin.set(front-teachingStage.desk,1.317,-1.42)
         const controls=deck.intersectObject(root)[0]
-        assert(controls.point.y>.966&&controls.point.y<1.03&&controls.object.material!==materials.desk,'2421 control panel')
-        const rear=new T.Raycaster(new T.Vector3(13.795,3.092,-1.42),new T.Vector3(-1,0,0),0,3)
+        assert(controls.point.y>.941&&controls.point.y<1.03&&controls.object.material!==materials.desk,'2421 control panel')
+        const rear=new T.Raycaster(new T.Vector3(back+2,3.092,-1.42),new T.Vector3(-1,0,0),0,3)
         assert(rear.intersectObject(root).some(h=>h.object.material===materials.red),'2421 rear banner')
         for(let i=-2;i<=2;i++){
-          rear.ray.origin.set(13.795,2.677,-1.42-i*.55)
+          rear.ray.origin.set(back+2,2.677,-1.42-i*.55)
           const hit=rear.intersectObject(root)[0]
-          assert(hit?.point.x>11.052&&hit.point.x<11.19,'2421 award '+i)
+          assert(hit?.point.x>back+.162&&hit.point.x<back+.30,'2421 award '+i)
         }
         console.log('PASS 2421 control panel, banner and five awards')
         const panes=new T.Raycaster(new T.Vector3(),new T.Vector3(0,0,-1),0,1.45)
         const faults=[]
-        for(const x of [12.445,15.555,18.665])for(const dx of [-.818,.219,.86]){
+        for(const x of [center-w/3,center,center+w/3])for(const dx of [-.818,.219,.86]){
           for(const y of [1.167,1.818]){
             panes.ray.origin.set(x+dx,y,-5.472)
             const hit=panes.intersectObject(root)[0]
@@ -236,13 +248,13 @@ async function check(){
           }
         }
         panes.ray.direction.z=1
-        for(const x of [14.791,15.532]){
+        for(const x of [center-.71,center+.477]){
           panes.ray.origin.set(x,1.873,2.787)
           const face=panes.intersectObject(root)[0]
           if(!face?.object.material.transparent||face.object.material.opacity>.45)faults.push(['corridor',x])
         }
         panes.ray.direction.z=-1
-        panes.ray.origin.set(18.89,2.162,4.68)
+        panes.ray.origin.set(front-1.03+.472,2.162,4.68)
         if(!panes.intersectObject(root).length)faults.push(['door ornament'])
         assert.equal(faults.length,0,'2421 '+JSON.stringify(faults.slice(0,5)))
         console.log('PASS 2421 nine frosted panes, nine clear panes, two gallery views and door ornament')
@@ -254,13 +266,13 @@ async function check(){
           if(typeof material==='number'?hit?.color.getHex()!==material:hit!==material)finish.push([x,y,z,hit?.color.getHex()])
         }
         for(const z of [-3.57,-1.42,.88]){
-          checkFinish(19.21,.616,z,0xdccba2)
-          checkFinish(19.21,jinheHeight+.616,z,materials.facade)
+          checkFinish(front-1,.616,z,0xdccba2)
+          checkFinish(front-1,jinheHeight+.616,z,materials.facade)
         }
-        checkFinish(19.38,2.742,2.013,materials.trim)
-        checkFinish(19.38,2.536,-1.427,0x40545b)
+        checkFinish(front-.84,2.742,2.013,materials.trim)
+        checkFinish(front-.84,2.536,-1.427,0x40545b)
         wall.ray.direction.set(0,0,1)
-        for(const x of [13.835,16.55,19.656]){
+        for(const x of [center-1.772,center+1.466,front-.12]){
           checkFinish(x,1.884,2.987,materials.plaster)
           checkFinish(x,1.884+jinheHeight,2.987,materials.bambooTile)
         }
@@ -268,74 +280,51 @@ async function check(){
         console.log('PASS 2421 front wall, light dial, board top, painted inner face and unchanged second floor')
       }
     }
-    if(key==='east'||school){
-      if(!school){
-        for(let x=12.25;x<17.72;x+=.08){
-          for(const side of [-1,1]){
-            assert(free(x,-1.42+side*1.595),'2421 side aisle '+[x,side])
-            assert(!free(x,-1.42+side*3.19),'2421 side desks '+[x,side])
-          }
-          assert(!free(x,-1.42),'2421 middle group '+x)
-          for(let f=1;f<4;f++)assert(free(x,-1.42,f)&&!free(x,.175,f),'upper desks '+[x,f])
-        }
-        const shared=root.getObjectByName('EastDesks')
-        assert.equal(shared.getObjectByName('Desk').count,216)
-        assert.equal(shared.getObjectByName('UpperDesks').getObjectByName('Desk').count,48)
+    if(room.teachingSteps){
+      // Independent copy of the class order printed in the registration plan.
+      const plan=[[2424,2423,2422,2421,2420],[2415,2416,2417,2418,2419],
+        [2414,2413,2412,2411,2410,2409,2408],[2401,2402,2403,2404,2405,2406,2407]]
+      const actual=plan.map(()=>[])
+      for(const [view,[name,x,z,,,level]] of Object.entries(room.views))if(view.startsWith('class')){
+        assert(roomName(key,x,z,level).endsWith(name),'wrong class '+name)
+        actual[level].push([x,Number(name.split(' ')[0])])
+      }
+      assert.deepEqual(actual.map(row=>row.sort(([a],[b])=>a-b).map(([,n])=>n)),plan)
+      for(let level=0;level<4;level++){
+        assert.equal(roomName(key,-40,0,level),'西翼'+'一二三四'[level]+'层 · 未知空间')
+        for(let x=-62;x<(level>1?-28:-6);x+=.5)assert(free(x,0,level),'fictitious western partition')
+      }
+      if(key==='east'){
         const deskRay=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0),0,.36)
         const furniture=root.getObjectsByProperty('isMesh',true).filter(o=>!o.userData.mobile)
-        for(let row=0;row<6;row++)for(const side of [-1,0,1])for(const n of [-1,0,1]){
-          const x=20.22-2.962-row*.8488,z=-1.42+side*3.19+n*.684
+        for(let row=0;row<7;row++)for(const side of [-1,0,1])for(const n of [-1,0,1]){
+          const x=49.89-2.29-row*1.14,z=-1.42+side*3.19+n*.684
           deskRay.ray.origin.set(x+.186,.931,z)
           const top=deskRay.intersectObjects(furniture,false)[0]?.point.y
           assert(Math.abs(top-.792)<.005,'2421 tabletop '+[row,side,n,top])
           deskRay.ray.origin.set(x-.473,.594,z)
           assert(Math.abs(deskRay.intersectObjects(furniture,false)[0]?.point.y-.45)<.005,'2421 stool')
         }
-        console.log('PASS 2421 three groups, 54 desktops and stools, two side aisles and upper floor middle aisles')
+        console.log('PASS 2421 three groups, seven rows, 63 desktops and stools')
       }
-      // West to east, as printed on the 2024 registration map.
-      const plan=school?[[],[],[2414,2413],[2401,2402]]:
-        [[2424,2423,2422,2421,2420],[2415,2416,2417,2418,2419],[2412,2411,2410,2409,2408],[2403,2404,2405,2406,2407]]
-      const actual=plan.map(()=>[])
-      for(const [view,[name,x,z,,,level]] of Object.entries(room.views))if(view.startsWith('class')){
-        assert(roomName(key,x,z,level).endsWith(name),'wrong class '+name)
-        actual[level].push([school?z:x,Number(name.split(' ')[0])])
-        if(school){
-          const center=z-4.47
-          for(const d of [-1,1])for(let i=0;i<=30;i++)
-            assert(free(3.6+i*.08,center+3.694*d,level),'blocked classroom door '+[name,d,i])
-          for(let i=0;i<=80;i++){
-            assert(free(3.83,center-3.75+i*.1,level),'blocked side aisle '+name)
-            assert(free(-3.6+i*.09,center+4.47,level),'blocked back aisle '+name)
-          }
-          assert(!free(4.54,center,level)&&!free(.852,center-1.273,level),'classroom wall and desk '+name)
-        }
-      }
-      assert.deepEqual(actual.map(row=>row.sort(([a],[b])=>a-b).map(([,n])=>n)),plan)
     }
-    if(key==='east'||school||key==='books'||key==='labs'||key==='senior'||key==='clinic'||key==='hall'||key==='office'||key==='gym'){
+    if(key==='books'||key==='labs'||key==='senior'||key==='clinic'||key==='hall'||key==='office'||key==='gym'){
       const {start,run,count,turn,dir=1,mid=0}=room.stairs
-      const last=room.levels-1,base=school?0:key==='office'?.13:room.site[1],first=room.firstFlight||0
+      const last=room.levels-1,base=key==='office'?.13:room.site[1],first=room.firstFlight||0
       assert(!free(start+dir,mid-dir,first)&&!free(start+dir,mid+dir,last),'closed top and bottom flights')
       assert(!free(start+2*dir,mid,first+1)&&!free(start+2*dir,mid+1.87,first+1),'stair rails')
       root.updateMatrixWorld(true)
-      const shared=new Set(school?desks.getObjectsByProperty('isMesh',true):[])
-      const slabs=root.getObjectsByProperty('isMesh',true).filter(o=>!shared.has(o)&&!o.isInstancedMesh&&!o.material.transparent)
+      const slabs=root.getObjectsByProperty('isMesh',true).filter(o=>!o.isInstancedMesh&&!o.material.transparent)
       const down=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0),0,.68)
       const up=new T.Raycaster(new T.Vector3(),new T.Vector3(0,1,0),0,1.7)
       function checkHeight(x,z,level){
-        const y=floorAt(key,x,z,level)-(school?0:room.site[1])
+        const y=floorAt(key,x,z,level)-room.site[1]
         assert(free(x,z,level))
         down.ray.origin.set(x,y+.34,z)
         up.ray.origin.copy(down.ray.origin)
         const top=down.intersectObjects(slabs,false)[0]?.point.y
         assert(Math.abs(top-y)<.11,key+' floor '+[level,x,z,top,y])
         assert(!up.intersectObjects(slabs,false).length,key+' headroom '+[level,x,z])
-      }
-      if(school){
-        for(let i=0;i<22;i++)checkHeight(wing.foot+(i+.5)*(wing.top-wing.foot)/22,wing.stairZ,0)
-        for(const [name,[,,z,,,level]] of Object.entries(room.views))if(name.startsWith('class'))
-          for(const d of [-1,1])checkHeight(4.54,z-4.47+3.694*d,level)
       }
       if(key==='books'){
         assert.equal(root.getObjectByName('DomeSeat').count,20)
@@ -388,7 +377,7 @@ async function check(){
     if(key==='east'){
       const set=root.getObjectByName('EastDesks')
       for(const key of ['Bookends','DeskFan','PenCup'])assert(set.getObjectByName(key)?.count>1,key+' desk detail')
-      for(const [name,count] of [['WindowDrape',120],['WallClock',19],['LouvreLight',180]])
+      for(const [name,count] of [['WindowDrape',144],['WallClock',23],['LouvreLight',216]])
         assert.equal(root.getObjectByName(name)?.count,count,'middle building '+name)
       const {eastBays}=exportsForTest.exports
       const down=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0),0,.6)
@@ -402,26 +391,29 @@ async function check(){
           const origin=new T.Vector3(x,y,5.25)
           if(surface!==root)origin.add(new T.Vector3(ox,oy,oz))
           const hit=new T.Raycaster(origin,dir,0,2).intersectObject(surface)[0]
-          const matches=seeThrough&&surface===root?hit?.object.material.transparent:hit?.object.material===material
-          if(!matches||Math.abs(hit.point.z-(surface===root?0:oz)-z)>.017)
-            galleryErrors.push([surface===root?'inside':'outside',x,y,material===materials.wallGlass?'window':'tile',hit?.point.z])
+          const expectedZ=Array.isArray(z)?z:[z]
+          const matches=seeThrough&&surface===root?hit?.object.material.transparent:material?hit?.object.material===material:!!hit&&!hit.object.material.transparent
+          if(!matches||!expectedZ.some(value=>Math.abs(hit.point.z-(surface===root?0:oz)-value)<=.017))
+            galleryErrors.push([surface===root?'inside':'outside',x,y,material===materials.wallGlass?'window':'tile',hit?.point.z,
+              hit?.object.material===materials.bambooTile?'bamboo':hit?.object.material===materials.plaster?'plaster':hit?.object.material===materials.facade?'facade':'other'])
         }
       }
       for(let level=0;level<4;level++){
         const y=level*jinheHeight
         if(level)for(const x of [-3.82,0,3.82]){
-          const edge=new T.Raycaster(new T.Vector3(ox+x,oy+y-.13,oz+7.45),new T.Vector3(0,0,-1),0,1)
+          const edge=new T.Raycaster(new T.Vector3(34.774+x,oy+y-.13,oz+7.45),new T.Vector3(0,0,-1),0,1)
           const z=edge.intersectObject(env.shells.east)[0]?.point.z
           if(!(Math.abs(z-oz-6.7935)<.005))galleryErrors.push(['column gap',x,level,z])
         }
         for(const [index,[cx]] of eastBays.entries()){
-          const mid=cx-(1.802-1.045)/2
+          const mid=cx
           galleryFace(mid+.41,y+1.81,-1,materials.wallGlass,3.742,exportsForTest.exports.eastClasses[level][index]===2421)
-          for(const side of [-1,1])galleryFace(mid+side*1.148,y+2.075,-1,materials.bambooTile,3.817)
+          for(const side of [-1,1])galleryFace(mid+side*1.444,y+2.075,-1,null,[3.817,3.8925])
         }
         for(const x of [-26.74,-19.1,-3.82,0,3.82,11.46,22.92,26.74])
-          galleryFace(x,y+1.686,1,materials.bambooTile,6.3325)
-        for(const x of [-4.273,-.453,3.367]){
+          galleryFace(x+34.774,y+1.686,1,materials.bambooTile,6.3325)
+        for(const dx of [-4.273,-.453,3.367]){
+          const x=dx+34.774
           down.ray.origin.set(x,y+1.014,6.25)
           down.far=1.04
           const top=down.intersectObject(root)[0]?.point.y-y
@@ -432,28 +424,42 @@ async function check(){
       }
       assert.equal(galleryErrors.length,0,'east gallery '+JSON.stringify(galleryErrors.slice(0,5)))
       console.log('PASS east gallery 184 wall, window and column rays, 9 slab edges, 12 floor-specific checks')
-      for(const [cx,w] of eastBays)for(let level=0;level<4;level++){
-        const right=cx+w/2,y=level*jinheHeight
-        for(const dx of [.97,2.51]){
-          down.ray.origin.set(right-dx,y+.43,-1.42-2.127)
-          const hit=down.intersectObject(root,true)[0]
-          const floor=floorAt(key,right-dx,-1.42-2.127,level)-room.site[1]
-          assert(Math.abs(floor-y-(dx<2?.158:0))<.001&&Math.abs(hit?.point.y-floor)<.005,'platform at '+[right,level])
-        }
-        for(const x of [right-1.802,right-w+1.045]){
-          for(let z=5.5;z>=(x>cx?.74:-5.59);z-=.11)
-            assert(free(x,z,level),'blocked east class door '+[x,level,z])
-          const line=new T.Raycaster(new T.Vector3(),new T.Vector3(0,0,-1),0,2.53)
-          for(const height of [.16,.81,1.66,2.2]){
-            line.ray.origin.set(x,y+height,5.35)
-            assert(!line.intersectObject(root).length,'south door clear '+[x,level,height])
+      for(let level=0;level<4;level++){
+        for(const [cx,w] of (level>1?[...westBays,...eastBays]:eastBays)){
+          const right=cx+w/2,y=level*jinheHeight
+          for(const dx of [.97,1.749]){
+            down.ray.origin.set(right-dx,y+.43,-1.42-2.127)
+            const hit=down.intersectObject(root,true)[0]
+            const floor=floorAt(key,right-dx,-1.42-2.127,level)-room.site[1]
+            assert(Math.abs(floor-y-(dx<1?.135:0))<.001&&Math.abs(hit?.point.y-floor)<.005,'platform at '+[right,level])
+          }
+          for(const x of [right-1.03,right-w+1.03]){
+            for(let z=5.5;z>=(x>cx?.74:-5.59);z-=.11)
+              assert(free(x,z,level),'blocked class door '+[x,z,level])
+            const line=new T.Raycaster(new T.Vector3(),new T.Vector3(0,0,-1),0,2.53)
+            for(const height of [.16,.81,1.66,2.2]){
+              line.ray.origin.set(x,y+height,5.35)
+              assert(!line.intersectObject(root).length,'south door clear '+[x,level,height])
+            }
+          }
+          for(let x=right-w+2.24;x<right-2.42;x+=.15){
+            for(const d of [-1,1]){
+              assert(free(x,-1.42+d*1.595,level),'side aisle '+[x,d,level]+' '+JSON.stringify(targets.filter(o=>o.id&&(o.level||0)===level&&Math.hypot(x-o.x,-1.42+d*1.595-o.z)<.62)))
+              assert(!free(x,-1.42+d*3.19,level),'side desks '+[x,d,level])
+            }
+            assert(!free(x,-1.42,level),'middle desks '+[x,level])
+          }
+          assert(!free(cx,3.73,level)&&!free(right,-1.42,level),'window or side wall '+[cx,level])
+          for(let z=-5.62;z<2.11;z+=.1)assert(free(right-w+.91,z,level),'rear aisle '+[cx,level])
+          const south=new T.Raycaster(new T.Vector3(cx,y+1.63,5.18),new T.Vector3(0,0,1),0,2)
+          if(Math.abs(cx-23)>4){
+            const hit=south.intersectObject(root)[0]
+            assert(!hit||hit.object.material===materials.bambooTile||hit.object.material===materials.wallGlass,'class to courtyard sight '+[cx,level])
           }
         }
-        const south=new T.Raycaster(new T.Vector3(cx,y+1.63,5.18),new T.Vector3(0,0,1),0,2)
-        assert(!south.intersectObject(root).length,'class to courtyard sight '+[cx,level])
+        for(let x=-64;x<64;x+=.1)
+          assert(free(x,5.19,level)&&roomName(key,x,5.19,level).endsWith('外廊'),'south gallery at '+[level,x])
       }
-      for(let level=0;level<4;level++)for(let x=-28;x<28;x+=.1)
-        assert(free(x,5.19,level)&&roomName(key,x,5.19,level).endsWith('外廊'),'south gallery at '+[level,x])
     }
     if(key==='senior'){
       const down=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0),0,.6)
@@ -600,7 +606,7 @@ async function check(){
           px=u;pz=v
         }
         assert(Math.hypot(px-target.x,pz-target.z)<(target.radius||2.8),msg)
-        const height=school?0:key==='arts'?room.site[1]+artsRise(px,pz):key==='office'?.13:room.site[1]
+        const height=key==='arts'?room.site[1]+artsRise(px,pz):key==='office'?.13:room.site[1]
         assert.equal(level,goal,msg+' storey')
         assert.equal(roomName(key,px,pz,level),roomName(key,target.x,target.z,goal),msg+' interaction')
         const rise=key==='books'?libraryFloors[goal]:goal*(room.height||jinheHeight)
@@ -611,7 +617,7 @@ async function check(){
     }
     console.log(key,{solids:floors?floors.flat().length:solids.length,seated:seated.length,indoorRoutes})
   }
-  assert.equal(schoolHeight(...rooms.school.views.hall.slice(1,3)),wing.floor)
+  assert.equal(floorAt('school',...rooms.school.views.floor1.slice(1,3),1),.13+jinheHeight)
   group.updateMatrixWorld(true)
   const facadeRay=new T.Raycaster(new T.Vector3(),new T.Vector3(0,0,1))
   for(const x of [-16,0,16]){

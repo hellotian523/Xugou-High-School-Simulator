@@ -1,5 +1,6 @@
 import * as T from 'three'
-import {eastClasses,eastBays,eastDoorInsets,seniorBays,rostrum,jinheHeight,rooms} from './campus.js'
+import {eastClasses,eastBays,eastDoorInsets,seniorBays,rostrum,jinheHeight,teachingStage,upperWest,westBays} from './campus.js'
+import {teachingInterior} from './classroom.js'
 import {drawn,seeded,workshop} from './model.js'
 import {flagMap} from './plaza.js'
 import {planter} from './details.js'
@@ -42,15 +43,15 @@ export function galleryFinish(b,length,width,lamp){
 
 const standPositions=[-4.273,-.453,3.367]
 // One set of coordinates for the two sides of the entrance clipping plane.
-export function bambooGallery(b,level,lamp){
-  const {box,group,rod,cylinder,m}=b,portal=rooms.east.views.entry[1]
+export function bambooGallery(b,level,lamp,west=false){
+  const {box,group,rod,cylinder,m}=b,portal=west?11.774:-11.774
   if(!m.bambooTile){
     const tile=m.bambooTile=m.facade.clone()
     tile.map=tile.bumpMap=m.facade.map.clone()
     tile.map.repeat.x=2.52
     tile.color.setHex(0xd7d5ce)
   }
-  for(const [a,c,n] of [[-29.58,portal-3.77,4],[portal+3.77,29.58,10]]){
+  for(const [a,c,n] of [[-29.58,portal-3.77,west?10:4],[portal+3.77,29.58,west?4:10]]){
     const mid=(a+c)/2,w=c-a
     group(mid,0,5.178,0,()=>galleryFloor(b,w,2.689,n))
     box(mid,3.436,5.232,w,.028,2.956,m.plaster)
@@ -82,7 +83,7 @@ export function bambooGallery(b,level,lamp){
     }
   }
   // Only the ground-floor views 167 and 172 show these three stands.
-  if(!level)for(const x of standPositions)group(x,0,6.25,0,()=>{
+  if(!level&&!west)for(const x of standPositions)group(x,0,6.25,0,()=>{
     box(0,.126,0,.398,.236,.39,0x922320)
     cylinder(0,.483,0,.116,.48,m.red,.116,12)
     cylinder(0,.748,0,.116,.054,m.red,.058,12)
@@ -171,7 +172,7 @@ export function schoolFitout(b,block,glass,skirt=paint){
       if(review&&glass)b.plane(x,y,-3.73+depth/2+.004,w,h,m.plaster)
     }
     if(bamboo){
-      const pane=1.581,flank=(span-pane)/2
+      const pane=2.48,flank=(span-pane)/2
       for(const d of [-1,1])panel(mid+d*(pane+flank)/2,1.725,flank,3.45)
       panel(mid,.492,pane,.984)
       panel(mid,3.135,pane,.63)
@@ -226,7 +227,7 @@ export function schoolFitout(b,block,glass,skirt=paint){
       box(x,2.92,-3.73,1.676,.054,.213,trim)
       if(review&&d<0)b.group(x,0,-3.859,PI,()=>doorPendant(b))
       if(/^24\d\d/.test(title)){
-        if(d===-1)b.group(x-1.081,0,-4.043,0,()=>classPlate(b,title.slice(0,4)))
+        if(d===-1)b.group(x-.687,0,-4.043,0,()=>classPlate(b,title.slice(0,4)))
       }else{
         box(x,2.791,-3.852,1.401,.311,.11,trim)
         sign(title,x,2.791,-3.915,1.293,.226,'#fffbe9').rotation.y=PI
@@ -391,87 +392,48 @@ export function schoolFlights(b,{start,run,count,landing},floor,height=jinheHeig
 }
 
 export function lessons(b,block,key,{windows,desk,book,lamp,glass},seated,solids){
-  const east=key==='east',bays=east?eastBays:seniorBays,portal=east?-11.774:0
+  const east=key!=='senior',portal=0
   const {box,plane,sign,rod,group,part,shade,m}=b
   const flag=new T.MeshStandardMaterial({map:flagMap()})
   const boards=(east?[0,1]:[2]).map(chalkboard)
   const random=seeded(east?297:681)
-  const {start,run,count,landing}=rooms.east.stairs,end=start+run*count
   const floor=m.tile.clone();floor.color.setHex(0xe9e8df)
-  // Four bays share the same desks on all levels. The bay above 2421 changes on the first landing.
   const seats=east?workshop(new T.Group(),m):b
   const upperSeats=east&&workshop(new T.Group(),m)
+  const westSeats=east&&workshop(new T.Group(),m)
+  const floors=[]
   const [reviewCenter,reviewWidth]=eastBays[eastClasses[0].indexOf(2421)]
-  let upperOnly
   // Rotate the classroom fittings and their solid footprints together, keeping each bay in place.
   const classBlock=east?(x,z,w,d)=>block(-x,-z,w,d):block
-  const print=schoolBooks(seats),detail=seeded(143)
+  const deskPrint=schoolBooks(seats),detail=seeded(143)
   for(let level=0;level<(east?4:1);level++)group(0,level*jinheHeight,0,0,()=>{
-    const stop=level?()=>{}:block
-    const {partition,entrance}=schoolFitout(b,stop,glass,east?m.facade:0xede0bf)
+    if(east){
+      const cursor=solids.length
+      teachingInterior(b,level,block,{windows,glass,lamp,schoolFitout,bambooGallery,galleryFinish})
+      group(0,0,0,PI,()=>{
+        fitClasses(level,eastBays,eastClasses[level])
+        if(level>1)fitClasses(level,westBays,upperWest[level])
+        if(!level)reviewSeats(-reviewCenter-reviewWidth/2,reviewWidth)
+      })
+      if(!level)for(const x of standPositions)block(x+34.774,6.25,.398,.39)
+      floors.push(solids.splice(cursor))
+      return
+    }
+    const stop=block
+    const {partition,entrance}=schoolFitout(b,stop,glass,0xede0bf)
     function slab(x0,x1,z0,z1,material=floor){
       box((x0+x1)/2,-.135,(z0+z1)/2,x1-x0,.27,z1-z0,material)
     }
-    if(east&&!level){
-      const west=reviewCenter-reviewWidth/2,eastEdge=reviewCenter+reviewWidth/2
-      const stone=m.granite.clone()
-      stone.color.setHex(0x848e98);stone.roughness=.87
-      slab(-29.76,west,-6.74,6.74)
-      slab(west,eastEdge,-6.74,3.73,stone)
-      slab(west,eastEdge,3.73,6.74)
-      slab(eastEdge,29.76,-6.74,6.74)
-    }else if(!level)slab(-29.76,29.76,-6.74,6.74)
-    else{
-      slab(-29.76,start,-6.74,6.74)
-      slab(end+landing,29.76,-6.74,6.74)
-      slab(start,end+landing,-6.74,-1.853)
-      slab(start,end+landing,1.853,6.74)
-    }
-    slab(portal-3.81,portal+3.81,6.74,7.85)
-    if(level===3){
-      box(0,3.585,0,59.55,.27,13.48,m.plaster)
-      box(portal,3.585,7.29,7.62,.27,1.12,m.plaster)
-    }
-    if(!level)entrance(portal)
-    else windows(portal,7.787,PI,7.62,3,1.04)
+    slab(-29.76,29.76,-6.74,6.74)
+    slab(-3.81,3.81,6.74,7.85)
+    entrance(portal)
     for(const d of [-1,1]){
       partition(d*29.67,0,.18,13.47)
-      if(east){
-        partition(portal+d*4,-1.48,.16,10.398)
-        partition(portal+d*3.77,7.221,.14,1.257)
-      }else partition(portal+d*3.81,2.016,.16,11.568)
+      partition(d*3.81,2.016,.16,11.568)
     }
-    if(east&&!level){
-      // 165/166 show a vent grille and a low green exit plate at the east end.
-      const ventX=29.555,ventZ=5.178
-      box(ventX,3.34,ventZ,.09,.16,2.15,m.black)
-      box(ventX,1.84,ventZ,.052,1.46,1.92,m.steel)
-      for(const z of [-.82,-.41,0,.41,.82])box(ventX-.034,1.84,ventZ+z,.027,1.26,.026,m.black)
-      for(const y of [1.24,1.55,1.86,2.17,2.48])box(ventX-.034,y,ventZ,.027,.026,1.72,m.black)
-      sign('←',ventX-.049,.84,ventZ,.46,.24,'#f6fff7','#216346','Microsoft YaHei',true).rotation.y=-PI/2
-    }
-    if(east)bambooGallery(b,level,lamp)
-    else group(0,0,-5.178,0,()=>galleryFinish(b,59.11,2.689,lamp))
-    for(const z of east?[-4.91,-2.84,3.02,7.12]:[-2.84,3.02,5.97])light(portal,z,0)
-    if(east){
-      windows(portal,-6.644,0,7.84,3,1.04)
-      for(const d of [-1,1])partition((start-8.17)/2,d*1.863,-8.17-start,.13)
-      partition(-8.173,0,.164,3.82)
-      if(level<3)schoolFlights(b,rooms.east.stairs,level+1)
-      const row=eastClasses[level]
-      box(-10.81,1.769,1.955,4.498,1.417,.071,m.steel)
-      box(-10.81,1.769,1.987,4.37,1.301,.05,trim)
-      sign('竹苑　中楼东翼　'+(level+1)+'F',-10.81,2.025,2.018,3.17,.431,'#f6ecc3')
-      sign('← '+row[0]+'　　 '+row.slice(1).join('　')+' →',-10.81,1.494,2.019,4.073,.279)
-      sign('← 楼梯',-12.39,2.856,1.977,1.184,.345,'#ffffff','#286163')
-      planter(b,-8.859,2.566,false,.009,1.139)
-      stop(-8.859,2.566,.536,.536)
-      sign((level+1)+'F',-10.775,1.901,-1.962,.864,.834,'#ffffff','#286163').rotation.y=PI
-      for(const d of [-1,1])if(d>0?level===3:level===0){
-        box(start,.47,d*.962,.068,.94,1.791,paint)
-        box(start,.967,d*.962,.126,.054,1.864,m.steel)
-      }
-    }else{
+    group(0,0,-5.178,0,()=>galleryFinish(b,59.11,2.689,lamp))
+    for(const z of [-2.84,3.02,5.97])light(portal,z,0)
+    {
       windows(0,-6.642,0,59.23,15,1.04,2.987)
       box(0,1.81,-6.219,5.121,1.608,.133,trim)
       for(const d of [-1,1])box(d*1.82,.508,-6.214,.086,1.016,.089,m.steel)
@@ -495,17 +457,17 @@ export function lessons(b,block,key,{windows,desk,book,lamp,glass},seated,solids
         })
       }
     }
-    group(0,0,0,east?PI:0,()=>fitClasses(level))
+    fitClasses(0,seniorBays)
   })
-  function fitClasses(level){
-    const stop=level?()=>{}:classBlock
+  function fitClasses(level,bays,row){
+    const stop=classBlock
     const {partition,doors}=schoolFitout(b,stop,glass,east?m.facade:0xede0bf)
     for(const [j,[center,width,label]] of bays.entries()){
       const cx=east?-center:center
       const left=cx-width/2,right=cx+width/2
-      const title=east?eastClasses[level][j]+' 班':label
-      const review=east&&eastClasses[level][j]===2421
-      if(east?j>1:j&&Math.abs(left-portal)>4.05)partition(east?right:left,1.42,.152,10.338)
+      const title=east?row[j]+' 班':label
+      const review=east&&row[j]===2421
+      if(j&&(east||Math.abs(left-portal)>4.05))partition(east?right:left,1.42,.152,10.338)
       const seniorRoom=!east&&j<2
       // Align the rear door with the clear aisle behind the last row of chairs.
       doors(cx,width,title,seniorRoom,east)
@@ -537,7 +499,7 @@ export function lessons(b,block,key,{windows,desk,book,lamp,glass},seated,solids
       if(!seniorRoom)for(const d of [-1,1])for(const s of [-1,1])part('Fan',cx+width*.174*d,2.983,1.42+s*1.48)
       group(left,0,1.42,PI/2,()=>{
         box(0,1.767,.156,5.619,1.606,.128,m.steel)
-        if(east)middleWall(width,j,level)
+        if(east)middleWall(width,j,level,left,review)
         else if(seniorRoom)seniorWall(j)
         else plane(0,1.767,.228,5.515,1.504,boards[0])
         box(0,.982,.237,5.716,.058,.178,m.steel)
@@ -551,12 +513,13 @@ export function lessons(b,block,key,{windows,desk,book,lamp,glass},seated,solids
         for(let i=0;i<4;i++)box(.71+i*.11,1.024,.253,.081,.024,.026,i%2?m.cream:m.trim)
         box(-1.313,1.055,.243,.194,.088,.099,m.wood)
         if(east||seniorRoom){
-          const {width,depth,rise}=rostrum
+          const {width,depth,rise}=east?teachingStage:rostrum
           box(0,(rise-.03)/2,depth/2,width,rise-.03,depth,m.granite)
           box(0,rise-.015,depth/2,width+.018,.03,depth+.014,review?m.masonry:m.tile,.006)
           for(const v of [.044,.07])box(0,rise+.001,depth-v,width-.034,.002,.012,m.granite)
         }
-        group(0,east||seniorRoom?rostrum.rise:0,0,0,()=>{
+        const front=east?teachingStage.desk:1.514
+        group(0,east?teachingStage.rise:seniorRoom?rostrum.rise:0,front-1.514,0,()=>{
           if(review)controlDesk()
           else desk(0,1.514,1.832,.706)
           box(0,.372,1.83,1.71,.683,.047,m.wood)
@@ -570,7 +533,7 @@ export function lessons(b,block,key,{windows,desk,book,lamp,glass},seated,solids
             part('Thermos',-.616,.792,1.411)
           }
         })
-        stop(left+1.514,1.42,.705,1.83)
+        stop(left+front,1.42,.737,1.846)
       })
       group(right-.145,0,1.42,-PI/2,()=>{
         if(review)return reviewWall()
@@ -584,30 +547,26 @@ export function lessons(b,block,key,{windows,desk,book,lamp,glass},seated,solids
           for(let k=0;k<5;k++)box(u,1.656-.081*k,.071,.38,.012,.009,trim)
         }
       })
-      if(level)continue
       if(!east&&j===2)tutorial(cx)
-      else if(review){
-        const start=solids.length
-        pupils(left,width,false,upperSeats,schoolBooks(upperSeats))
-        upperOnly=solids.splice(start)
+      else if(!east)pupils(left,width,j===0)
+      else if(!review){
+        const batch=bays===westBays?westSeats:j===3?upperSeats:seats
+        const draw=level===(batch===westSeats?2:batch===upperSeats?1:0)
+        pupils(left,width,false,batch,draw)
       }
-      else pupils(left,width,!east&&j===0)
     }
   }
   if(east){
-    seats.bake()
-    upperSeats.bake()
-    upperSeats.root.name='UpperDesks'
-    upperSeats.root.visible=false
-    seats.root.add(upperSeats.root)
+    for(const [kit,name] of [[seats,'EastDesks'],[upperSeats,'UpperDesks'],[westSeats,'WestDesks']]){
+      kit.bake()
+      kit.root.name=name
+      kit.root.traverse(o=>o.userData.mobile=true)
+    }
+    upperSeats.root.visible=westSeats.root.visible=false
+    seats.root.add(upperSeats.root,westSeats.root)
     seats.root.rotation.y=PI
-    seats.root.traverse(o=>o.userData.mobile=true)
-    seats.root.name='EastDesks'
     b.root.add(seats.root)
-    const upper=solids.concat(upperOnly)
-    group(0,0,0,PI,()=>reviewSeats(-reviewCenter-reviewWidth/2,reviewWidth))
-    for(const x of standPositions)block(x,6.25,.398,.39)
-    return [solids,upper,upper,upper]
+    return floors
   }
   function light(x,z,yaw){
     group(x,3.286,z,yaw,()=>{
@@ -707,8 +666,7 @@ export function lessons(b,block,key,{windows,desk,book,lamp,glass},seated,solids
     box(3.288,1.664,.039,.356,.252,.029,m.cream)
     sign('追梦人',3.288,1.636,.057,.197,.075,'#901929')
   }
-  function middleWall(width,j,level){
-    const review=eastClasses[level][j]===2421
+  function middleWall(width,j,level,left,review){
     if(review||!(j%2)){
       box(0,1.767,.227,5.53,1.527,.026,0x202529)
       lessonScreen(b,0,1.768,.265,2.523)
@@ -764,7 +722,7 @@ export function lessons(b,block,key,{windows,desk,book,lamp,glass},seated,solids
       box(4.003+d*.198,1.096,.574,.385,2.052,.037,0xe8eae9)
       box(4.003+d*.049,1.136,.606,.023,.159,.026,m.steel)
     }
-    if(!level)classBlock(-eastBays[j][0]-width/2+.327,1.42-4.003,.554,.819)
+    classBlock(left+.327,1.42-4.003,.554,.819)
   }
   function seniorWall(j){
     // Side boards, recessed display, clock and pennant as seen in the SDU visit.
@@ -843,12 +801,13 @@ export function lessons(b,block,key,{windows,desk,book,lamp,glass},seated,solids
     const wood=m.desk.clone(),paint=0x4e614b,leg=0x4e5752
     wood.color.setHex(0xac8956)
     const rng=seeded(2421),page=schoolBooks(b)
-    // The two views agree on three banks. The number of rows is inherited from this bay.
+    // Seven rows and three banks in the alumni 2421 scene (Do and Io.seating).
     for(const side of [-1,0,1]){
       const mid=1.42+side*3.19
-      classBlock(left+width/2+.645,mid,width-4.191,2.04)
-      for(let row=0;row<6;row++)for(const seat of [-1,0,1]){
-        const x=left+2.962+row*(width-5.086)/5,z=mid+seat*.684
+      classBlock(left+width/2+.435,mid,width-4.1,1.8)
+      for(let row=0;row<7;row++)for(const seat of [-1,0,1]){
+        const x=left+2.29+row*1.14,z=mid+seat*.684
+        if((row*3+seat+side*2+5)%5===0)seated.push([-(x+.473),-z,PI/2])
         box(x,.767,z,.453,.05,.675,wood)
         box(x,.739,z,.459,.011,.679,0xb1b2a8)
         box(x-.017,.619,z,.369,.223,.623,paint)
@@ -889,14 +848,19 @@ export function lessons(b,block,key,{windows,desk,book,lamp,glass},seated,solids
       }
     }
   }
-  function pupils(left,width,occupied,seatsBatch=seats,bookPrint=print){
-    const seats=seatsBatch,print=bookPrint
-    const rows=width<10?6:9,spacing=(width-5.086)/(rows-1)
-    for(const d of [-1,1])for(const side of [1.194,3.221]){
-      const mid=1.42+d*side
-      classBlock(left+width/2+.645,mid,width-4.191,1.321)
-      for(let i=0;i<rows;i++)for(const c of [-1,1]){
-        const x=left+2.962+i*spacing,z=mid+c*.342
+  function pupils(left,width,occupied,seatsBatch=seats,draw=true){
+    const seats=seatsBatch,print=draw&&(seats===upperSeats||seats===westSeats)?schoolBooks(seats):deskPrint
+    const rows=east?(width<10?5:7):9
+    const spacing=(width-(east?4.48:5.086))/(rows-1)
+    const groups=east?[-3.19,0,3.19]:[-1.194,-3.221,1.194,3.221]
+    for(const offset of groups){
+      const mid=1.42+offset
+      // Keep the door-side aisle clear of the desk collision footprint.
+      if(east)classBlock(left+width/2+.435,mid,width-4.1,1.8)
+      else classBlock(left+width/2+.645,mid,width-4.191,1.321)
+      if(!draw)continue
+      for(let i=0;i<rows;i++)for(const c of east?[-1,0,1]:[-1,1]){
+        const x=left+(east?2.29:2.962)+i*spacing,z=mid+c*(east?.684:.342)
         seats.part('Desk',x,0,z,PI/2)
         seats.part('Chair',x+.448,0,z,PI/2)
         seats.shade(x+.207,z,1.29,.998)
@@ -925,7 +889,7 @@ export function lessons(b,block,key,{windows,desk,book,lamp,glass},seated,solids
         if(item<.075)seats.part('DeskFan',x-.132,.792,z-.121,PI/2+(detail()-.5)*.43).scale.setScalar(.84)
         else if(item<.41)seats.part('PenCup',x-.14,.792,z-.143)
         else if(item<.665)seats.part('Thermos',x-.14,.792,z-.236,-PI/2).scale.setScalar(.53+.2*detail())
-        if(occupied&&(i*3+(d>0?3:0)+(side>2?2:0)+(c>0?1:0))%7<5&&i<8)seated.push([x+.455,z,-PI/2])
+        if(occupied&&(i*3+(offset>0?3:0)+(Math.abs(offset)>2?2:0)+(c>0?1:0))%7<5&&i<8)seated.push([x+.455,z,-PI/2])
         if(random()<.24)seats.box(x+.656,.485,z,.121,.335,.276,c===1?m.denim:m.canvas,.034)
       }
     }
