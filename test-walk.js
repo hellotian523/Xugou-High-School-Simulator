@@ -56,6 +56,11 @@ assert.equal(home.level,2)
 assert.deepEqual(campus.eastClasses,[[2424,2423,2422,2421,2420],[2415,2416,2417,2418,2419],
   [2412,2411,2410,2409,2408],[2403,2404,2405,2406,2407]])
 assert.deepEqual(campus.upperWest,[[],[],[2414,2413],[2401,2402]])
+for(const {x,z,level=0,name,stand:[u,v],radius=2.3,id} of Object.values(rooms.east.spots)){
+  assert(Math.hypot(x-u,z-v)<radius,'引导终点在互动范围内 '+name)
+  assert.equal(campus.roomName('east',x,z,level),campus.roomName('east',u,v,level),name)
+  if(id)assert.equal(floorAt('east',x,z,level),rooms.east.site[1],'人物应站在讲台外的平地上')
+}
 const oldEast=[[-22.67,13.8],[-3.105,9.33],[6.225,9.33],[15.555,9.33],[24.885,9.33]]
 function migrated(room,layout,level,x,z,id){
   const s=restorePose({room,layout,level,x,z,yaw:-Math.PI/2})

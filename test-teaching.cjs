@@ -16,6 +16,7 @@ const checks={
   '1f-gallery':['一层外廊向东','view-167','同翼异位','沿廊看教室在左、庭院在右，核对柱列、顶灯和管线。两图起点不同。'],
   '1f-rear-door':['2421 班西门','2421-view-46','同处对照','核对西侧副门、上亮窗和门后通道。门扇开启状态随场景而异。'],
   '1f-2421':['2421 班后排看讲台','2421-view-130','同处对照','核对东端讲台、三组桌列及两条纵向过道。陈设尺寸以画面比例为准。'],
+  '1f-2421-aisle':['2421 班北侧过道看讲台','2421-view-130','同室异位','沿后排走到北侧过道，补看中间桌组、过道和讲台前方的净空。'],
   '1f-north-windows':['2421 班北窗','2421-view-33','同室异位','核对窗与课桌、窗下墙及窗间装饰的相对位置。实走停在后排，参考镜头更靠前。'],
   '1f-front-door':['2421 班正门','2421-view-30','同处对照','核对正门在东端、门上亮窗与班牌。右图采用校友站“后来 · 2421”时期。'],
   '1f-east-end':['2420 班外廊东端','view-166','同处对照','核对端墙格栅、低位绿色箭头和楼梯口方向，构件未实测。'],
@@ -24,11 +25,11 @@ const checks={
   '2f-gallery':['二层东端向西','view-123','同处对照','检查二层出梯后外廊朝西延伸，右侧为教室，左侧为庭院。'],
   '2f-2417':['二层 2417 班','2421-view-130','异班参照','班级按报到图定位。右图仅提供一层 2421 班讲台方向和开窗参考，未证实 2417 班家具摆法。'],
   '2f-main-up':['二层主梯上行','sample-landingb','同层异位','核对主梯左跑上行、右跑下行及中部扶手。实走从左侧接近。'],
-  '3f-gallery':['三层向西翼','view-123','异层参照','检查主梯到西翼外廊是否连续。右图是二层东翼，不能确定三层西翼的具体栏板或柱数。'],
+  '3f-gallery':['三层中廊向西翼','view-123','异层参照','检查主梯到西翼外廊是否连续。右图是二层东翼，不能确定三层西翼的具体栏板或柱数。'],
   '3f-2413':['三层西翼 2413 班','2421-view-130','异班参照','班级位置有报到图。右图为一层东翼，西翼内部朝向和桌列仍属推定。'],
   '3f-main-up':['三层主梯上行','sample-landingb','异层参照','检查左侧上行和右侧下行的空间关系。右图为二层，不能确定三层扶手细节。'],
   '4f-gallery':['四层向东翼','view-167','异层参照','检查外廊与东侧教室的连接。右图是首层，不据此增设四层的红筒或告示。'],
-  '4f-2403':['四层东翼 2403 班','sample-rear2424','异层参照','核对主梯东侧第一开间的相对宽度与后门通道。右图为首层同开间，四层家具未实测。'],
+  '4f-2403':['四层东翼 2403 班','2421-view-130','异班异层','左图为主梯东侧的窄开间。右图仅对照讲台朝向和过道，四层家具与朝向未实测。'],
   '4f-main-down':['四层主梯下行','sample-landingb','异层参照','检查顶层仅保留下行入口，楼板洞口有防护。右图位于二层，仍有上行梯。'],
   '3f-main-down':['三层主梯下行','sample-landingb','异层参照','核对下行方向和折返点，三层材质及净高没有实景测量。'],
   '2f-main-down':['二层主梯下行','sample-landingb','同处对照','对照左上右下、走廊地面与踏步衔接，确认可由主梯返回首层。'],
@@ -156,10 +157,17 @@ async function test(){
   }
   async function classroom(level,number,door){
     await x(door)
-    if(!level)await shot('1f-rear-door',level,'外廊',0,-26)
+    if(!level){
+      await z(5.82)
+      await shot('1f-rear-door',level,'外廊',0,-49)
+    }
     await z(-1.42)
     await shot((level+1)+'f-'+number,level,String(number),365,19)
-    if(!level)await shot('1f-north-windows',level,'2421',93,-24)
+    if(!level){
+      await shot('1f-north-windows',level,'2421',93,-24)
+      await z(-3.015)
+      await shot('1f-2421-aisle',level,'2421',407,32)
+    }
     await z(5.15)
   }
   async function mainFlight(level,up){
@@ -202,7 +210,7 @@ async function test(){
     assert.deepEqual([pose.room,pose.x,pose.z],[null,23,111.12])
     await shot('00-outside',0,null,0,-52)
     await z(6.97)
-    await shot('01-entry',0,'南门厅')
+    await shot('01-entry',0,'南门厅',222,8)
     await z(5.15)
     await shot('1f-gallery',0,'外廊',338,8)
     await x(33)
@@ -212,11 +220,14 @@ async function test(){
     await z(5.15)
     await classroom(0,2421,39.66)
     await x(48.86)
-    await shot('1f-front-door',0,'外廊',0,-30)
+    await z(5.82)
+    await shot('1f-front-door',0,'外廊',44,-54)
+    await z(5.15)
+    await x(60.2)
+    await shot('1f-east-end',0,'外廊',330,8)
     await x(61.98)
-    await shot('1f-east-end',0,'外廊',338,15)
     await shot('1f-east-stair',0,'外廊',0,-35)
-    await z(-3.5)
+    await z(-4.3)
     await x(62.62)
     await shot('1f-east-landing',0,'东楼梯',730,24)
     await x(63.62)

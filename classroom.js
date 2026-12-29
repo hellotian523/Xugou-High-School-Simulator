@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {teachingSteps,eastBays,westBays,upperWest,jinheHeight} from './campus.js'
 import {teachingStairs} from './teaching-stairs.js'
+import {drawn} from './model.js'
 
 // Laboratory window module, shared with the north block.
 const {PI,cos}=Math,trim=0x40575b
@@ -66,7 +67,7 @@ export function teachingInterior(b,level,block,{windows,glass,lamp,schoolFitout,
     group(side*34.774,0,0,0,()=>bambooGallery(b,level,lamp,side<0))
     for(let i=-14;i<=14;i+=2){
       const u=side*34.774+1.91*i
-      if(!level&&Math.abs(u-x)>3.77)block(u,6.563,.437,.461)
+      if(Math.abs(u-x)>=3.77)block(u,6.563,.437,.461)
     }
     group(x,0,5.178,Math.PI,()=>galleryFinish(b,7.54,2.689,lamp))
   }
@@ -79,14 +80,7 @@ export function teachingInterior(b,level,block,{windows,glass,lamp,schoolFitout,
   // Keep the stairwell outside 2420. Only floors one and two open onto it.
   partition(right,level>1?5.18:(end.start+6.74)/2,.15,level>1?3.12:6.74-end.start)
   if(level>1)partition((end.west+right)/2,face,right-end.west,.174)
-  if(!level){
-    const x=right-.115,z=5.178
-    box(x,3.34,z,.09,.16,2.15,m.black)
-    box(x,1.84,z,.052,1.46,1.92,m.steel)
-    for(let i=-2;i<=2;i++)box(x-.034,1.84,z+.41*i,.027,1.26,.026,m.black)
-    for(let i=-2;i<=2;i++)box(x-.034,1.86+.31*i,z,.027,.026,1.72,m.black)
-    sign('←',x-.049,.84,z,.46,.24,'#f6fff7','#216346','Microsoft YaHei',true).rotation.y=-Math.PI/2
-  }
+  if(!level)eastEndPanel(b,right-.12,5.178)
   partition(left,0,.18,13.47)
   // The western blanks in the registration diagram have no confirmed internal divisions.
   const last=upperWest[level].length?westBays[0][0]-westBays[0][1]/2:-4.85
@@ -124,17 +118,44 @@ function unknownWing(b,partition,windows,left,right){
     box(x,3.391,z,1.23,.105,.237,m.light)
 }
 
+// First floor only, as seen from the gallery in views 165 and 166.
+function eastEndPanel(b,x,z){
+  const {box,plane,sign,m}=b
+  const face=new T.MeshStandardMaterial({map:drawn(384,400,c=>{
+    c.fillStyle='#b2b6b6';c.fillRect(0,0,384,400)
+    c.fillStyle='#424d50'
+    for(let row=0;row<17;row++)for(let col=0;col<(row===16?14:27);col++)
+      c.fillRect(32+col*12,55+row*17,9,6)
+  })})
+  box(x,2.27,z-.51,.078,1.36,1.29,0x959c9d)
+  plane(x-.04,2.27,z-.51,1.25,1.32,face,[0,-PI/2,0])
+  box(x,.626,z+.18,.072,.21,.42,m.steel)
+  sign('←',x-.04,.626,z+.18,.391,.186,'#edf7e6','#195140','Microsoft YaHei',true).rotation.y=-PI/2
+}
+
 function washroomDoor(b,partition,block){
   const {box,m,sign}=b
   // Only the doorway on the first floor is documented (tb / spinewc).
   const x=-4.02,z=-3.09
   for(const [a,c] of [[-6.66,z-.704],[z+.704,3.73]])partition(x,(a+c)/2,.164,c-a)
   box(x,3.125,z,.164,.65,1.408,m.plaster)
-  for(const d of [-1,1])box(x,1.4,z+d*.682,.197,2.8,.045,m.steel)
-  box(x,1.344,z,.052,2.688,1.325,m.trim)
-  box(x+.057,1.794,z,.052,.685,.83,m.window)
-  box(x+.109,1.069,z+.484,.083,.051,.168,m.steel)
+  const frame=0x3a494b,red='#802c37'
+  for(const d of [-1,1])box(x,1.4,z+d*.657,.197,2.8,.094,frame)
+  for(const y of [2.237,2.749])box(x,y,z,.197,.102,1.23,frame)
+  box(x,2.493,z,.069,.414,1.22,0x698289)
+  box(x,2.493,z,.173,.414,.049,frame)
+  box(x,1.093,z,.09,2.186,1.22,0xe5e5df)
+  box(x+.052,.084,z,.022,.168,1.214,0x697376)
+  box(x+.052,.384,z,.019,.244,.88,0x465659)
+  for(let i=-3;i<=3;i++)box(x+.069,.384+.031*i,z,.016,.015,.84,0x849092)
+  box(x+.056,1.04,z-.47,.026,.226,.09,frame)
+  box(x+.102,1.054,z-.47,.096,.033,.033,m.steel)
+  box(x+.152,1.054,z-.393,.034,.033,.178,0xbac1c2)
+  sign('女厕所',x+.048,1.586,z,.264,.174,'#fffef3',red).rotation.y=PI/2
   block(x,z,.197,1.408)
-  box(x+.326,2.28,z+.878,.598,.293,.052,0x972f2b)
-  for(const d of [-1,1])sign('女厕所',x+.326,2.28,z+.908+(d-1)*.03,.514,.2,'#fffef3','#972f2b').rotation.y=d<0?Math.PI:0
+  box(x+.326,2.28,z-.878,.516,.342,.052,0x802c37)
+  for(const d of [-1,1]){
+    box(x+.326,2.28,z-.878+d*.028,.486,.312,.004,0xeadcd3)
+    sign('女厕所',x+.326,2.28,z-.878+d*.032,.472,.297,'#fffef3',red).rotation.y=d<0?PI:0
+  }
 }

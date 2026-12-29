@@ -14,11 +14,17 @@
 
 - 实现文件为 `teaching-stairs.js`、`classroom.js`、`classes.js`、`teaching.js`、`campus.js`、`navigation.js` 及其调用方。教学楼局部原点保持 `[0, .13, 100]`，外观壳体、体育馆入口和其他建筑不在本轮重建范围内。
 - 平面按审计表落地。四层东翼班号为 `2424–2420`、`2415–2419`、`2412–2408`、`2403–2407`。西翼只落地三层 `2414、2413` 和四层 `2401、2402`，其余西翼保持可替换的未知占位。主梯连一至四层，2420 东侧楼梯只连一至二层，首层中廊西墙保留女厕门位。
-- 已加入旧存档迁移、楼层碰撞矩形、门洞净空和楼梯连通检查。基础命令为 `node test-walk.js`、`node check-access.cjs`、`node check-world.cjs`。浏览器路线脚本为 `node test-teaching.cjs candidate-r41-c.html ..\\xugou-evidence-20261226\\r41-route-final`，构建使用唯一输出名 `node make.cjs candidate-r41-c.html`，避免根目录已有 `index.html` 导致独占硬链接冲突。
-- 证据截图目录为 `../xugou-evidence-20261226/r41-reference/`，包含 `views.json`、`views-2421.json`、主梯、东梯、中廊、女厕门、2421 教室和各层校友站参考图。浏览器实走截图与 `route.json` 统一写入 `../xugou-evidence-20261226/r41-route-final/`，以该目录实际生成文件为准。
+- 已加入旧存档迁移、楼层碰撞矩形、门洞净空和楼梯连通检查。构建时给 `npm run build -- <新文件名>.html` 传入未使用的路径，打包器拒绝同名覆盖。实走使用 `node test-teaching.cjs index.html ../xugou-evidence-20261226/<新目录名>`，生成逐张对照页、PNG 和 `route.json`。
+- 本机 `../xugou-evidence-20261226/r41-reference/` 包含 `views.json`、`views-2421.json`、主梯、东梯、中廊、女厕门、2421 教室和各层校友站参考图。实走证据按检查点分目录保留。
 - 当前已确认的未知项仍包括西翼空白区的分间和用途、女厕内部、男厕及其他卫生间、未被校友站显示的梯位、上层家具和讲台朝向、全部实测尺寸、完整门窗表。占位区没有命名为办公室、物理、地理、美术等房间。
 - 只推送 `candidate/teaching-interior-r41`，不修改或合并 `main`。
 
 ### 首次连续往返检查点
 
 用 `candidate-r41-d.html` 运行 `test-teaching.cjs` 的首组完整结果在 `../xugou-evidence-20261226/r41-route-final-5/`。打开其中的 `index.html` 可左右对照，`route.json` 记录 55 段、3812 次移动、384.088 米、24 张图和 0 个错误。从东翼南门经 2421、东梯、2417、主梯、2413、2403，沿主梯返回一层，查看西墙门位后从原门出楼。本次使用的文件早于人物站位微调。后续仍需复查碰撞、完整回归和根目录发布文件。
+
+### 碰撞与门位复查
+
+校友站 `visit-spinewc.jpg` 与 `view-166.jpg` 用于校正一层女厕门上亮窗、底部通风口、侧挂牌和东端墙的浅灰细孔板。恢复二至四层廊柱碰撞，按桌椅真实外沿修正碰撞盒，陈默改站讲台旁平地。根入口 E 版的 `../xugou-evidence-20261226/r41-route-verified/` 留有 25 张截图，往返 390.008 米、6701 次移动，浏览器未报错。全测随后检出窗边互动的站位被末排椅子占用，已移到门后过道；`r41-geometry-c.log` 确认两翼 1064 条室内路线均通过。E 版图片早于这次站位修正。
+
+补充复现见 `../xugou-evidence-20261226/r41-shell-review.md`。东、西翼南门均能双向通行，但首层中廊南北两端到室外的过渡尚未打通，后续需单独检查两端及上层窗边界。

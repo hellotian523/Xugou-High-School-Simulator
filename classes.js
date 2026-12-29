@@ -533,7 +533,7 @@ export function lessons(b,block,key,{windows,desk,book,lamp,glass},seated,solids
             part('Thermos',-.616,.792,1.411)
           }
         })
-        stop(left+front,1.42,.737,1.846)
+        stop(left+front,1.42,east?.737:.705,east?1.846:1.83)
       })
       group(right-.145,0,1.42,-PI/2,()=>{
         if(review)return reviewWall()
@@ -797,6 +797,11 @@ export function lessons(b,block,key,{windows,desk,book,lamp,glass},seated,solids
       m.clockHands.push(hand)
     }
   }
+  function deskBank(left,width,mid){
+    // Cover the first desktop, the last chair and its bag, leaving both door aisles clear.
+    const first=left+2.06,last=left+width-1.47
+    classBlock((first+last)/2,mid,last-first,2.048)
+  }
   function reviewSeats(left,width){
     const wood=m.desk.clone(),paint=0x4e614b,leg=0x4e5752
     wood.color.setHex(0xac8956)
@@ -804,7 +809,7 @@ export function lessons(b,block,key,{windows,desk,book,lamp,glass},seated,solids
     // Seven rows and three banks in the alumni 2421 scene (Do and Io.seating).
     for(const side of [-1,0,1]){
       const mid=1.42+side*3.19
-      classBlock(left+width/2+.435,mid,width-4.1,1.8)
+      deskBank(left,width,mid)
       for(let row=0;row<7;row++)for(const seat of [-1,0,1]){
         const x=left+2.29+row*1.14,z=mid+seat*.684
         if((row*3+seat+side*2+5)%5===0)seated.push([-(x+.473),-z,PI/2])
@@ -855,8 +860,7 @@ export function lessons(b,block,key,{windows,desk,book,lamp,glass},seated,solids
     const groups=east?[-3.19,0,3.19]:[-1.194,-3.221,1.194,3.221]
     for(const offset of groups){
       const mid=1.42+offset
-      // Keep the door-side aisle clear of the desk collision footprint.
-      if(east)classBlock(left+width/2+.435,mid,width-4.1,1.8)
+      if(east)deskBank(left,width,mid)
       else classBlock(left+width/2+.645,mid,width-4.191,1.321)
       if(!draw)continue
       for(let i=0;i<rows;i++)for(const c of east?[-1,0,1]:[-1,1]){

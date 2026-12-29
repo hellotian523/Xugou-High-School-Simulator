@@ -245,8 +245,8 @@ const teachingSpots={
   school:{x:48.98,z:-1.42,y:1.01,name:'剧情课堂 · 讲台',stand:[48.22,-1.42]},
   westGuide:{x:-25.17,z:7.61,y:1.68,name:'西翼楼层索引',stand:[-25.17,6.41],radius:2.6},
   bulletin:{x:38.86,z:1.83,y:1.74,name:'值日表',stand:[39.52,1.83],radius:1.69},
-  math:{x:49.3,z:-2.97,id:2,name:'陈默',angle:-.81,stand:[47.25,-2.97],radius:1.84},
-  window:{x:40.21,z:-5.94,y:1.21,name:'窗边座位',stand:[40.21,-5.87],radius:1.28}
+  math:{x:48.16,z:-2.97,id:2,name:'陈默',angle:-.81,stand:[46.91,-2.97],radius:1.84},
+  window:{x:40.21,z:-5.94,y:1.21,name:'窗边座位',stand:[39.66,-5.87],radius:1.28}
 }
 for(const [key,level,west,j,what] of [
   ['east',0,false,0,'黑板'],['eastStudy',1,false,2,'讲台'],

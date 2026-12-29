@@ -391,11 +391,9 @@ async function check(){
           const origin=new T.Vector3(x,y,5.25)
           if(surface!==root)origin.add(new T.Vector3(ox,oy,oz))
           const hit=new T.Raycaster(origin,dir,0,2).intersectObject(surface)[0]
-          const expectedZ=Array.isArray(z)?z:[z]
-          const matches=seeThrough&&surface===root?hit?.object.material.transparent:material?hit?.object.material===material:!!hit&&!hit.object.material.transparent
-          if(!matches||!expectedZ.some(value=>Math.abs(hit.point.z-(surface===root?0:oz)-value)<=.017))
-            galleryErrors.push([surface===root?'inside':'outside',x,y,material===materials.wallGlass?'window':'tile',hit?.point.z,
-              hit?.object.material===materials.bambooTile?'bamboo':hit?.object.material===materials.plaster?'plaster':hit?.object.material===materials.facade?'facade':'other'])
+          const matches=seeThrough&&surface===root?hit?.object.material.transparent:hit?.object.material===material
+          if(!matches||Math.abs(hit.point.z-(surface===root?0:oz)-z)>.017)
+            galleryErrors.push([surface===root?'inside':'outside',x,y,material===materials.wallGlass?'window':'tile',hit?.point.z])
         }
       }
       for(let level=0;level<4;level++){
@@ -408,17 +406,25 @@ async function check(){
         for(const [index,[cx]] of eastBays.entries()){
           const mid=cx
           galleryFace(mid+.41,y+1.81,-1,materials.wallGlass,3.742,exportsForTest.exports.eastClasses[level][index]===2421)
-          for(const side of [-1,1])galleryFace(mid+side*1.444,y+2.075,-1,null,[3.817,3.8925])
+          // The red notices on 2422–2424 cover the tile up to y=2.247.
+          for(const side of [-1,1])galleryFace(mid+side*1.444,y+2.42,-1,materials.bambooTile,3.817)
         }
         for(const x of [-26.74,-19.1,-3.82,0,3.82,11.46,22.92,26.74])
           galleryFace(x+34.774,y+1.686,1,materials.bambooTile,6.3325)
+        for(const side of [-1,1])for(let i=-7;i<=7;i++){
+          const x=side*34.774+3.82*i
+          if(Math.abs(x-side*23)<3.77)continue
+          // The offset also keeps this probe clear of the three floor-one stands to the west.
+          assert(!free(x+.15,6.09,level)&&free(x+.15,5.95,level),'gallery column clearance '+[x,level])
+        }
         for(const dx of [-4.273,-.453,3.367]){
           const x=dx+34.774
           down.ray.origin.set(x,y+1.014,6.25)
           down.far=1.04
           const top=down.intersectObject(root)[0]?.point.y-y
-          if(free(x,6.061,level)!==!!level||!(level?top<.035:top>.65&&top<1))
-            galleryErrors.push(['stand',x,level,top,free(x,6.061,level)])
+          // z=5.91 reaches the stand but stays clear of the adjacent column on every floor.
+          if(free(x,5.91,level)!==!!level||!(level?top<.035:top>.65&&top<1))
+            galleryErrors.push(['stand',x,level,top,free(x,5.91,level)])
         }
         down.far=.6
       }
@@ -442,24 +448,30 @@ async function check(){
               assert(!line.intersectObject(root).length,'south door clear '+[x,level,height])
             }
           }
+          // Probe a player radius just inside the first desk, last chair and outer desktop edges.
+          for(const bank of [-1,0,1]){
+            const z=-1.42+bank*3.19
+            assert(!free(right-2.29+.224+.29,z,level),'front desk clearance '+[cx,level,bank])
+            assert(!free(right-w+1.52-.29,z,level),'rear chair clearance '+[cx,level,bank])
+            for(const d of [-1,1])assert(!free(cx,z+d*(.684+.332+.29),level),'desk width '+[cx,level,bank,d])
+          }
           for(let x=right-w+2.24;x<right-2.42;x+=.15){
             for(const d of [-1,1]){
-              assert(free(x,-1.42+d*1.595,level),'side aisle '+[x,d,level]+' '+JSON.stringify(targets.filter(o=>o.id&&(o.level||0)===level&&Math.hypot(x-o.x,-1.42+d*1.595-o.z)<.62)))
+              assert(free(x,-1.42+d*1.595,level),'side aisle '+[x,d,level])
               assert(!free(x,-1.42+d*3.19,level),'side desks '+[x,d,level])
             }
             assert(!free(x,-1.42,level),'middle desks '+[x,level])
           }
           assert(!free(cx,3.73,level)&&!free(right,-1.42,level),'window or side wall '+[cx,level])
           for(let z=-5.62;z<2.11;z+=.1)assert(free(right-w+.91,z,level),'rear aisle '+[cx,level])
-          const south=new T.Raycaster(new T.Vector3(cx,y+1.63,5.18),new T.Vector3(0,0,1),0,2)
-          if(Math.abs(cx-23)>4){
-            const hit=south.intersectObject(root)[0]
-            assert(!hit||hit.object.material===materials.bambooTile||hit.object.material===materials.wallGlass,'class to courtyard sight '+[cx,level])
-          }
+          // The centre of 2424 lines up with a column. Look past it through the east half of the window.
+          const south=new T.Raycaster(new T.Vector3(cx+.75,y+1.63,5.18),new T.Vector3(0,0,1),0,2)
+          assert(!south.intersectObject(root).length,'class to courtyard sight '+[cx,level])
         }
         for(let x=-64;x<64;x+=.1)
           assert(free(x,5.19,level)&&roomName(key,x,5.19,level).endsWith('外廊'),'south gallery at '+[level,x])
       }
+      console.log('PASS 48 doors, 72 desk banks, 24 courtyard views and four unobstructed galleries')
     }
     if(key==='senior'){
       const down=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0),0,.6)
