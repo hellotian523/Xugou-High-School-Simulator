@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {teachingSteps,eastBays,westBays,upperWest,jinheHeight} from './campus.js'
+import {teachingSteps,eastBays,westBays,upperWest,jinheHeight,middlePassage} from './campus.js'
 import {teachingStairs} from './teaching-stairs.js'
 import {drawn} from './model.js'
 
@@ -96,8 +96,9 @@ export function teachingInterior(b,level,block,{windows,glass,lamp,schoolFitout,
       windows(-1.23,z,side<0?0:Math.PI,5.54,3,1.04,2.946)
       block(-1.23,z,5.54,.192)
     }else{
-      for(const d of [-1,1])partition(-1.23+d*2.06,z,1.39,.171)
-      box(-1.23,3.014,z,2.75,.872,.171,m.plaster)
+      const {x,width}=middlePassage,jamb=(5.54-width)/2
+      for(const d of [-1,1])partition(x+d*(width+jamb)/2,z,jamb,.171)
+      box(x,3.014,z,width,.872,.171,m.plaster)
     }
     partition(-4.52,z,.88,.166)
   }

@@ -119,7 +119,7 @@ export async function makeWorld(root,m,progress,compact){
   }
   env.openings={}
   for(const door of portals){
-    if(env.shells[door.key]&&!env.glazing[door.key]){
+    if(!door.crossing&&env.shells[door.key]&&!env.glazing[door.key]){
       env.openings[door.key]=openEntrance(env.shells[door.key],door)
     }
   }

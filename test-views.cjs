@@ -24,6 +24,44 @@ else for(const pose of [...Object.values(original),...Object.values(compare)]){
   if(pose.room==='office'&&pose.x>4.28)pose.level=1
 }
 
+// Keep the historical JSON usable for --baseline. Only the candidate shares one
+// coordinate system between the wings. The shell stayed put as the bays moved.
+function teachingCameras({rooms,eastBays,eastDoorInsets}){
+  const oldBays=[[-22.67,13.8],[-3.105,9.33],[6.225,9.33],[15.555,9.33],[24.885,9.33]]
+  for(const [key,p] of Object.entries(views)){
+    if(p.room!=='school'&&p.room!=='east')continue
+    if(key==='school-lab'){
+      // The former lab key now looks through the opening of the unassigned west shell.
+      Object.assign(p,{x:-34.65,z:5.32,yaw:0,pitch:-.06,level:1})
+      continue
+    }
+    const target={'school-ground':'entry',corridor:'westFloor1','bamboo-upstairs':'mainStair'}[key]
+    if(target){
+      const [,x,z,yaw,pitch,level]=rooms[p.room].views[target]
+      Object.assign(p,{x,z,yaw,pitch,level})
+      continue
+    }
+    if(/^view-|^bamboo-(stand|column|rail|lobby|end|wall|trim|lamp|floor)/.test(key)){
+      p.x+=34.774
+      if(key==='bamboo-lobby')p.yaw=1.15
+      continue
+    }
+    const i=oldBays.findIndex(([cx,w])=>Math.abs(p.x-cx)<=w/2+.0001)
+    assert(i>=0,'Unmapped teaching camera '+key)
+    const [cx,w]=oldBays[i],[center,width]=eastBays[i]
+    const side=p.x<cx?-1:1,edge=w/2-Math.abs(p.x-cx)
+    const oldInset=side<0?1.045:1.802,inset=eastDoorInsets[side<0?0:1]
+    // Preserve door close-ups, sightlines along the side walls and the central window.
+    if(p.z>1.5&&Math.abs(edge-oldInset)<.65)p.x=center+side*(width/2-inset+oldInset-edge)
+    else if(edge<2.5)p.x=center+side*(width/2-edge)
+    else p.x=center+p.x-cx
+    // Keep the board clear of the character beside it and frame the narrower podium.
+    if(key==='board-sill'||key==='review-front-row')p.z+=1.08
+    if(key==='review-keys'||key==='review-papers')p.pitch=-1.18
+    if(key==='review-seat-view')p.yaw=2.06
+  }
+}
+
 function approaches({rooms,portals,localPose,groundHeight},solids){
   const counters={}
   function clear({x,z}){
@@ -65,6 +103,7 @@ function approaches({rooms,portals,localPose,groundHeight},solids){
 async function test(){
   const campus=await import('./campus.js')
   const {rooms}=campus
+  if(!baseline&&!approach)teachingCameras(campus)
   const dest=process.argv.slice(2).find(arg=>!arg.startsWith('--'))
   const only=process.argv.find(arg=>arg.startsWith('--only='))?.slice(7).split(',')
   if(only){

@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {entry,bench,lamp,calligraphy,glazing,plinth} from './details.js'
 import {drawn,seeded} from './model.js'
-import {arcadeDoors,arcadeSteps,eastBays,eastClasses,jinheHeight,northSteps,rooms,spots} from './campus.js'
+import {arcadeDoors,arcadeSteps,eastBays,eastClasses,jinheHeight,northSteps,rooms,spots,middlePassage} from './campus.js'
 import {bambooGallery,galleryFinish,schoolFitout} from './classes.js'
 
 const {PI,cos,sin}=Math
@@ -554,6 +554,19 @@ export function seniorClassrooms(b,env){
 
 export function middleCrossing(b,env){
   cloister(b,env,100)
+  // Keep the original overhead connection. Match the ground-floor returns to
+  // the interior openings, leaving the existing campus walk through the centre.
+  const {x,width,end,ramp}=middlePassage
+  for(const side of [-1,1]){
+    const z=100+side*(end-.1)
+    for(const [a,c] of [[-4.55,x-width/2],[x+width/2,4.55]]){
+      b.box((a+c)/2,1.79,z,c-a,3.58,.171,b.m.facade)
+      env.block((a+c)/2,z,c-a,.171)
+    }
+    b.box(x,3.144,z,width,.872,.171,b.m.plaster)
+    b.box(x,.025,100+side*(end+ramp/2),width,.08,Math.hypot(ramp,.13),b.m.tile)
+      .rotation.x=side*Math.atan2(.13,ramp)
+  }
 }
 
 export function teaching(b,env){

@@ -62,8 +62,8 @@ function reveal(group,amount,clip=null,kind='interior'){
 
 // Portal planes pass through the eye and the four sides of the actual opening.
 // This keeps interior partitions behind the facade, including on oblique approaches.
-function passage({x,z,face,w,h},outdoors){
-  const front=vec(face,0,face?0:1),right=vec(face?0:1,0,face?1:0)
+function passage({x,z,face,w,h,north=false,crossing=false},outdoors){
+  const front=vec(face,0,face?0:north?-1:1),right=vec(face?0:1,0,face?1:0)
   const center=vec(x,h/2,z),up=vec(0,1,0)
   const jambs=[right,right.clone().negate(),up,up.clone().negate()].map((axis,i)=>
     center.clone().addScaledVector(axis,i<2?w:h/2))
@@ -77,7 +77,7 @@ function passage({x,z,face,w,h},outdoors){
   shade.position.copy(center).addScaledVector(front,-.021)
   shade.rotation.y=face*PI/2
   shade.renderOrder=1
-  outdoors.add(shade)
+  if(!crossing)outdoors.add(shade)
   const v=vec()
   function through(eye,entered){
     const d=v.subVectors(eye,center).dot(front)
@@ -141,6 +141,9 @@ export async function createCampus(canvas,progress,quality=true){
   renderer.localClippingEnabled=true
   const passages={}
   for(const [key,opening] of Object.entries(env.openings))passages[key]=passage(opening,outdoors)
+  const middle=new Map()
+  for(const door of portals)if(door.crossing)
+    middle.set(door,passage({...door,w:door.half+.31,h:2.708},outdoors))
   const setClock=env.setClock
   await progress('布置校园景观',.69)
   const foliage=landscape(b,env,compact)
@@ -407,7 +410,6 @@ export async function createCampus(canvas,progress,quality=true){
       renderer.shadowMap.needsUpdate=true
     }
     const school=!!rooms[pose.room]?.teachingSteps
-    env.middleCrossing.visible=!school
     const {x:wx,z:wz,yaw:heading}=worldPose(pose)
     if(phase!==pose.phase||room!==pose.room||level!==(pose.level||0)||flying!==!!aerial||playing!==!!pose.sandbox){
       if(phase!==pose.phase||flying!==!!aerial||playing!==!!pose.sandbox)anchorX=Infinity
@@ -425,13 +427,19 @@ export async function createCampus(canvas,progress,quality=true){
       if(flying)direction.setLength(570)
     }
     // Keep every exterior in place on approach, even between two nearby entrances.
-    let dist=Infinity,depth=Infinity
+    let dist=Infinity,depth=Infinity,crossing=null
     proximity.clear()
     if(!aerial&&!playing)for(const o of portals){
       const d=Math.hypot(wx-o.x,wz-o.z)
       if((o.key===room||school&&rooms[o.key].teachingSteps)&&(o.level||0)===level){
         const across=Math.abs(o.face?wz-o.z:wx-o.x)
         depth=Math.min(depth,Math.hypot(o.face?wx-o.x:wz-o.z,Math.max(0,across-o.half)))
+      }
+      if(o.crossing){
+        const across=Math.max(0,Math.abs(wx-o.x)-o.half)
+        dist=Math.min(dist,Math.hypot(across,wz-o.z))
+        if(!room&&d<11&&(o.north?wz<=o.z:wz>=o.z))crossing=middle.get(o)
+        continue
       }
       if(d<dist)dist=d
       if(d>=range(o.key))continue
@@ -441,13 +449,15 @@ export async function createCampus(canvas,progress,quality=true){
     const blend=photo?1:T.MathUtils.smoothstep(dist,1.22,6.66)
     const follow=!!pose.third&&!room&&!pose.race&&!aerial&&blend>0
     positionCamera(pose,wx,wz,heading,blend,follow)
+    if(crossing&&!crossing.through(camera.position,false))crossing=null
+    reveal(env.middleCrossing,school?0:1,crossing?.outside,'facade')
     const adapt=room?T.MathUtils.smoothstep(depth,0,3.25):0
     if(room)proximity.set(room,0)
     for(const [key,portal] of Object.entries(passages)){
       const entered=key===room||school&&!!rooms[key].teachingSteps
       const show=(entered||proximity.has(key))&&portal.through(camera.position,entered)
       if(!show)proximity.delete(key)
-      if(!playing)reveal(env.shells[key],1,show?portal.outside:null,'facade')
+      if(!playing)reveal(env.shells[key],1,crossing&&rooms[key].teachingSteps?crossing.outside:show?portal.outside:null,'facade')
       portal.shade.material.opacity=T.MathUtils.smoothstep(proximity.get(key)??Infinity,11,range(key)-1)
       portal.shade.visible=!playing&&!entered&&portal.shade.material.opacity>0
     }
@@ -457,6 +467,7 @@ export async function createCampus(canvas,progress,quality=true){
       proximity.set('east',proximity.get('school'))
       proximity.delete('school')
     }
+    if(crossing)proximity.set('east',0)
     for(const [key,inside] of Object.entries(interiors)){
       if(!proximity.has(key)&&inside.root.visible){
         reveal(inside.root,0)
@@ -470,7 +481,7 @@ export async function createCampus(canvas,progress,quality=true){
       const inside=roomFor(key)
       if(!inside.root.visible)renderer.shadowMap.needsUpdate=true
       const active=key===room||school&&key==='east'
-      const portal=passages[key==='east'&&westEntry?'school':key]
+      const portal=key==='east'&&crossing?crossing:passages[key==='east'&&westEntry?'school':key]
       reveal(inside.root,amount,active?null:portal?.planes)
       const floor=active?level:0
       inside.layers?.forEach((layer,i)=>{layer.visible=Math.abs(floor-i)<=1})
@@ -588,7 +599,7 @@ export async function createCampus(canvas,progress,quality=true){
   function ground(x,y){
     ray.setFromCamera(new T.Vector2(2*x/canvas.clientWidth-1,1-2*y/canvas.clientHeight),camera)
     const r=ray.ray
-    if(room==='school'||room==='arts'||room==='senior'||rooms[room]?.stairs){
+    if(rooms[room]?.teachingSteps||room==='arts'||room==='senior'||rooms[room]?.stairs){
       for(let t=.1;t<39;t+=.057){
         const u=r.origin.x+r.direction.x*t,v=r.origin.z+r.direction.z*t
         const {x,z}=localPose(room,{x:u,z:v})

@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict')
 const T=require('three')
 const {makeWorld,rooms,spots,surfaces,outside,inRoom,groundHeight,constructRoom,worldPose,localPose,
-       floorAt,walkStep,nextLevel,roomName,insidePath}=require('./check-world.cjs')
+       floorAt,walkStep,nextLevel,roomName,insidePath,middlePassage,inMiddlePassage,approach}=require('./check-world.cjs')
 const requested=process.argv.slice(2)
 const failures=[]
 let levels=0,units=0,checks=0
@@ -13,6 +13,79 @@ function check(ok,...message){
   }
 }
 const blocked=(x,z,rects)=>rects.some(([a,b,c,d])=>a-.3<x&&x<c+.3&&b-.3<z&&z<d+.3)
+function checkPassage(key,inside,env,free){
+  const {x,width,end,ramp}=middlePassage,cz=rooms[key].site[2],outsideZ=end+ramp+.52
+  // Both saved wing keys use one floor. Entering the middle from outside selects east.
+  const clear=(k,u,v,l)=>k?!!rooms[k].teachingSteps&&free(u,v,l):
+    groundHeight(u,v)!==null&&!blocked(u,v,env.solids)
+  const height=p=>floorAt(p.room,p.x,p.z,p.level)
+  const start=failures.length
+  function walk(label,wing,points){
+    let p=localPose(null,{x:points[0][0],z:cz+points[0][1]})
+    for(const [u,v] of points.slice(1)){
+      const a=worldPose(p),dx=u-a.x,dz=cz+v-a.z,n=Math.ceil(Math.hypot(dx,dz)/.06)
+      for(let j=1;j<=n;j++){
+        const q=walkStep(p,dx/n,dz/n,clear),b=worldPose(q)
+        if(Math.hypot(b.x-a.x-j*dx/n,b.z-a.z-j*dz/n)>1e-6||Math.abs(height(q)-height(p))>.042||
+           q.level!==0||q.room&&q.room!==wing){
+          check(false,key,label,'blocked or wrong floor',p,q)
+          return
+        }
+        p=q
+      }
+      check(p.room===(Math.abs(v)<end?wing:null),key,label,'wrong room',u,v,p.room)
+    }
+  }
+  const wing=spots[key],door=[wing.x,wing.z-cz+.82]
+  for(const side of [-1,1]){
+    const middle=[x,side*outsideZ],path=[door,[wing.x,5.14],[x,5.14],middle]
+    walk('wing to middle',key,path)
+    walk('middle to wing','east',path.reverse())
+    for(const u of [x,0]){
+      if(key==='east')walk('through passage','east',[[u,side*outsideZ],[u,0],[u,-side*outsideZ]])
+      for(let level=1;level<rooms[key].levels;level++){
+        let p=localPose(key,{x:u,z:cz+side*5.24},level)
+        check(free(p.x,p.z,level),key,'upper approach blocked',u,side,level)
+        for(let i=0;i<48;i++)p=walkStep(p,0,side*.05,clear)
+        check(p.room===key&&p.level===level&&side*p.z<end-.3,key,'open upper window',u,side,level)
+      }
+    }
+    if(key!=='east')continue
+    for(const d of [-1,1]){
+      const u=x+d*(width/2+.19)
+      let p=localPose(null,{x:u,z:cz+side*outsideZ})
+      check(clear(null,p.x,p.z,0),key,'jamb approach blocked',u,side)
+      for(let i=0;i<56;i++)p=walkStep(p,0,-side*.05,clear)
+      check(!p.room&&side*(p.z-cz)>end&&!inMiddlePassage(u,cz),key,'walked through jamb',u,side)
+    }
+    for(const u of [x,0]){
+      const ray=new T.Raycaster(new T.Vector3(u,1.68,side*outsideZ),new T.Vector3(0,0,-side),0,outsideZ*2)
+      check(!ray.intersectObject(inside.root).length,key,'blocked indoor passage',u,side)
+      ray.ray.origin.z+=cz
+      env.middleCrossing.updateMatrixWorld(true)
+      check(!ray.intersectObject(env.middleCrossing).length,key,'blocked outdoor passage',u,side)
+    }
+  }
+  if(key==='east'){
+    // Follow the actual world-space tour across both thresholds, including the x=0 stop at z=94.
+    let transitions=0,room=null
+    for(let i=1;i<approach.length;i++){
+      const [a,b]=approach[i-1],[u,v]=approach[i],n=Math.ceil(Math.hypot(u-a,v-b)/.08)
+      for(let j=1;j<=n;j++){
+        const wx=a+(u-a)*j/n,wz=b+(v-b)*j/n
+        if(Math.abs(wz-cz)>outsideZ)continue
+        const k=inMiddlePassage(wx,wz)?'east':null,p=localPose(k,{x:wx,z:wz})
+        if(k!==room)transitions++
+        room=k
+        check(wx===0&&!!k===(Math.abs(wz-cz)<=end)&&clear(k,p.x,p.z,0)&&
+          Math.abs(height(p)-groundHeight(wx,wz))<.001,key,'tour lost the centre line',wx,wz,k)
+      }
+    }
+    check(transitions===2&&!room,key,'tour must enter and exit once',transitions)
+  }
+  if(failures.length===start)console.log('PASS',key,'middle passage, both wing connections and upper barriers'+
+    (key==='east'?', jambs, sightlines and x=0 tour':''))
+}
 function checkTeaching(key,inside,canStand){
   const {teachingSteps,site}=rooms[key],entry=spots[key],exit=spots[key==='east'?'school':'east']
   const gallery=5.14,route=[[entry.x,gallery,0]]
@@ -95,7 +168,10 @@ function checkDoor(key,inside,env,free){
   inside.root.updateMatrixWorld(true)
   const hit=ray.intersectObject(inside.root)[0]
   check(!hit,key,'closed indoor entrance',hit?.point.toArray(),hit?.object.material?.name)
-  if(room.teachingSteps)checkTeaching(key,inside,canStand)
+  if(room.teachingSteps){
+    checkTeaching(key,inside,canStand)
+    checkPassage(key,inside,env,free)
+  }
   for(const group of env.buildings[room.parentKey||key].groups){
     if(group===env.glazing[key])continue
     group.updateMatrixWorld(true)

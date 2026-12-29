@@ -5,7 +5,7 @@ import {schoolRecords,ending,shotAt} from './school-records.js'
 import {afterSchool} from './after-school.js'
 import {navigatorFor,insidePath,indoorBlocked} from './navigation.js'
 import {worldPose,localPose,walkStep,restorePose} from './campus.js'
-import {places,spots,rooms,songs,zone,lane,groundHeight,approach,clinicApproach,roomName,inRoom,outside,floorAt,nextLevel} from './campus.js'
+import {places,spots,rooms,songs,zone,lane,groundHeight,approach,clinicApproach,roomName,inRoom,outside,floorAt,nextLevel,inMiddlePassage,middlePassage} from './campus.js'
 
 async function main(){
   'use strict'
@@ -190,6 +190,21 @@ async function main(){
   const place=()=>s.room?roomName(s.room,s.x,s.z,s.level):clinicApproach(s.x,s.z)?'医务室南门外':places[district()][0]
   const doors=Object.keys(rooms)
   const buildingName=key=>key==='jinhe'?'红楼':spots[key].name
+  function atCrossing(){
+    const d=Math.abs(s.z-100)-middlePassage.end
+    return !s.room&&d>=0&&d<6&&Math.abs(s.x-middlePassage.x)<middlePassage.width/2-.31
+  }
+  function promenade(){
+    if(guide)return cancelWalk()
+    if(s.room)return indoorWalk()
+    if(atCrossing()){
+      hideHints()
+      guide={key:'east',stuck:0,passage:true,cross:{x:middlePassage.x,z:100+Math.sign(s.z-100)*5.14}}
+      return
+    }
+    const key=venue()
+    return key?walkOutside(key):tour()
+  }
   function venue(){
     if(s.room)return
     let nearest,d=15
@@ -274,13 +289,14 @@ async function main(){
     guide={key,exit,after,stuck:0,cross:exit?{x:ox,z:oz}:worldPose({room:key,x,z})}
   }
   function crossDoor(dt){
-    const {key,exit,cross,after}=guide
+    const {key,exit,cross,after,passage}=guide
     const p=worldPose(s)
     const goal=localPose(s.room,cross)
     const dx=goal.x-s.x,dz=goal.z-s.z,d=Math.hypot(dx,dz)
     if(d<1e-6&&s.room===(exit?null:key)){
       if(exit)Object.assign(s,{x:cross.x,z:cross.z,level:0})
       guide=null;save()
+      if(passage)return toast('已走进中廊，沿外廊可到两翼。')
       if(after)return walkOutside(after)
       if(!exit&&rooms[key].spots[key])return indoorWalk()
       toast(exit?'已走出'+spots[key].name:'走进'+spots[key].name)
@@ -296,26 +312,31 @@ async function main(){
   }
   function follow(dt){
     if(guide.cross)return crossDoor(dt)
-    const goal=guide.goal,turn=goal&&navigate(s,goal)
+    // The tour remains in world coordinates as it passes through the middle
+    // building. Taking manual control here must leave the player on its floor.
+    const from=guide.lesson?s:worldPose(s)
+    const goal=guide.goal,turn=goal&&navigate(from,goal)
     if(goal&&!turn){
       cancelWalk();toast('请移到开阔处再试，或按 Q 直达任务。');return
     }
-    const [x,z,yaw,pitch]=goal?[turn.x,turn.z,Math.atan2(turn.x-s.x,s.z-turn.z),.041]:(guide.lesson||approach)[guide.index]
-    const dx=x-s.x,dz=z-s.z,d=Math.hypot(dx,dz)
+    const [x,z,yaw,pitch]=goal?[turn.x,turn.z,Math.atan2(turn.x-from.x,from.z-turn.z),.041]:(guide.lesson||approach)[guide.index]
+    const dx=x-from.x,dz=z-from.z,d=Math.hypot(dx,dz)
     const speed=guide.lesson?2.37:goal?turn.metres<8?4.8:8.69:guide.index<6?5.4:guide.index>15?4.31:9.2
     const r=Math.min(speed*dt,d)/(d||1)
-    const nx=s.x+r*dx,nz=s.z+r*dz
+    const tx=from.x+r*dx,tz=from.z+r*dz
+    const room=guide.lesson?s.room:inMiddlePassage(tx,tz)?'east':null
+    const {x:nx,z:nz}=guide.lesson?{x:tx,z:tz}:localPose(room,{x:tx,z:tz})
     const delta=yaw-s.yaw
     s.yaw+=Math.atan2(Math.sin(delta),Math.cos(delta))*Math.min(1,dt*(goal||guide.indoors?5.22:1.89))
-    const level=nextLevel(s,nx,nz)
+    const level=guide.lesson?nextLevel(s,nx,nz):0
     const slope=guide.lesson&&d>.1?Math.atan2(floorAt(s.room,nx,nz,level)-floorAt(s.room,s.x,s.z,s.level),d*r):0
     s.pitch+=(pitch+slope*.82-s.pitch)*Math.min(1,dt*4.36)
-    if(!free(nx,nz,level)){
+    if(!canStand(room,nx,nz,level)){
       guide.stuck+=dt
       if(guide.stuck>.47){cancelWalk();toast('前方有障碍，请稍微挪开后再试。')}
       return
     }
-    s.x=nx;s.z=nz;s.level=level;guide.stuck=0
+    s.room=room;s.x=nx;s.z=nz;s.level=level;guide.stuck=0
     if(goal){
       if(!turn.final||d>.37)return
       if(rooms[guide.key]?.views)return walkThrough(guide.key)
@@ -460,9 +481,9 @@ async function main(){
     const walk=$('#promenade')
     const indoors=!!s.room
     const nearby=venue()
-    walk.hidden=!guide&&!indoors&&!nearby&&district()!==5
+    walk.hidden=!guide&&!indoors&&!nearby&&!atCrossing()&&district()!==5
     const primary=rooms[s.room]?.spots[s.room]
-    const label=guide?'停止导览':indoors?primary?'去'+primary.name:'步行出楼':nearby?'走进'+buildingName(nearby):'步行入校'
+    const label=guide?'停止导览':indoors?primary?'去'+primary.name:'步行出楼':atCrossing()?'走进中廊':nearby?'走进'+buildingName(nearby):'步行入校'
     if(walk.dataset.label!==label){
       walk.dataset.label=label
       walk.title=guide?'停止导览 (Esc)':indoors||nearby?label+' (G)':'从南门步行前往分班榜 (G)'
@@ -1581,7 +1602,7 @@ async function main(){
   $('#modes').onclick=playMenu
   $('#timeToggle').onclick=changeLight
   $('#vista').onclick=fly
-  $('#promenade').onclick=()=>guide?cancelWalk():s.room?indoorWalk():venue()?walkOutside(venue()):tour()
+  $('#promenade').onclick=promenade
   marker.onclick=mission
   $('#action').onclick=()=>{const key=nearest();if(key)visit(key)}
   $('#close').onclick=close

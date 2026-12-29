@@ -75,6 +75,9 @@ export function gymStairHeight(z){
 }
 export function groundHeight(x,z){
   if(x< -183||x>213||z< -277||z>233||z>201&&Math.abs(x)>64||z< -273&&Math.abs(x)>6)return null
+  const across=Math.abs(x-middlePassage.x),along=Math.abs(z-100)
+  if(across<middlePassage.width/2&&along<middlePassage.end+middlePassage.ramp)
+    return .13*Math.min(1,(middlePassage.end+middlePassage.ramp-along)/middlePassage.ramp,(middlePassage.width/2-across)/.3)
   if(Math.abs(z-88)<1.47&&Math.abs(x-106)<13)return bridgeDeck(x)
   if(x< -162&&x> -170&&z< -54&&z> -58){
     const [cx,h,cz]=rooms.gym.site,dist=cz+practiceDoor.z-z,dx=Math.abs(x-cx-practiceDoor.x)
@@ -151,6 +154,15 @@ export const spots={
   entrance:{x:0,z:201,y:3.7,name:'南校门',radius:5}
 }
 // Both original south entrances lead into one continuous floor, with +X east and -Z north.
+// The old outdoor walk at X=0 must also fit between the jambs of the through passage.
+export const middlePassage={x:-1.23,width:4.2,end:6.74,ramp:.72}
+const crossingDoors=[-1,1].map(side=>({
+  x:middlePassage.x,z:side*middlePassage.end,face:0,north:side<0,crossing:true,
+  half:middlePassage.width/2-.31,depth:.94
+}))
+export function inMiddlePassage(x,z){
+  return Math.abs(x-middlePassage.x)<crossingDoors[0].half&&Math.abs(z-100)<=middlePassage.end
+}
 export const teachingSteps=[
   {x:4.41,start:-.06,turn:-3.60,west:1.56,east:7.14,count:12,last:3},
   {x:62.80,start:1.62,turn:-2.22,west:61.15,east:64.45,count:12,last:1}
@@ -190,6 +202,8 @@ function teachingHeight(x,z,level){
 function teachingZone(x,z,level){
   const floor=(x<0?'西翼':'东翼')+'一二三四'[level]+'层 · '
   if(z>6.16&&Math.abs(Math.abs(x)-23)<3.8)return floor+'南门厅'
+  if(Math.abs(x-middlePassage.x)<2.77&&z>=3.73)
+    return '中楼'+'一二三四'[level]+'层 · '+(z>6.16?'中廊南口':'中廊与外廊交汇')
   if(z>=3.73)return floor+'外廊'
   const stair=atStair(x,z)
   if(stair)return stair===teachingSteps[0]?'中楼 · 主楼梯':'中楼 · 东楼梯'
@@ -261,7 +275,8 @@ for(const [key,level,west,j,what] of [
 }
 function middleWing(name,x,entry){
   return {name,site:[0,.13,100],bounds:[-64.05,-6.16,64.05,7.52],levels:4,teachingSteps,
-    views:{entry:[entry,x,6.974,0,-.027,0],...teachingViews},spots:teachingSpots}
+    entrances:x>0?crossingDoors:[],
+    views:{entry:[entry,x,6.974,x<0?-1.1:0,-.027,0],...teachingViews},spots:teachingSpots}
 }
 export const rooms={
   east:middleWing('中楼东翼',23,'中楼东翼南门厅'),
@@ -814,7 +829,7 @@ export function floorAt(key,x,z,level=0){
   if(key==='jinhe'&&!level&&threshold(room,x,z))return room.site[1]
   const passage=!level&&threshold(room,x,z)
   if(passage){
-    if(passage.north)return room.site[1]
+    if(passage.north||passage.crossing)return room.site[1]
     const {x:u,z:v,face}=passage
     return .13*Math.min(1,Math.max(0,(face?(u-x)*face:v-z)/.55))
   }
@@ -872,8 +887,13 @@ export function localPose(room,{x,z,yaw=0,pitch=0},level=0){
   return {room,x:x-(site?.[0]||0),z:z-(site?.[2]||0),yaw,pitch,level}
 }
 function threshold({door,teachingSteps,entrances},x,z,level=0){
-  for(let i=teachingSteps?-2:-1;i<(entrances?.length||0);i++){
-    const point=i===-2?(x<0?rooms.school:rooms.east).door:i<0?door:entrances[i]
+  // Either wing's saved room key can leave by any of the four first-floor openings.
+  if(teachingSteps){
+    door=(x<0?rooms.school:rooms.east).door
+    entrances=crossingDoors
+  }
+  for(let i=-1;i<(entrances?.length||0);i++){
+    const point=i<0?door:entrances[i]
     if((point.level||0)!==level)continue
     const face=point.face
     const depth=face?(point.x-x)*face:point.north?z-point.z:point.z-z
@@ -915,6 +935,9 @@ export function restorePose(s){
   const room=rooms[s.room]
   let {level,x,z}=s
   const legacy=![2,3,4,5].includes(s.layout)
+  // Before the passage joined the interior, an outdoor save could be in its footprint.
+  if(!s.room&&Math.abs(x)<4.24&&Math.abs(z-100)<middlePassage.end)
+    return {room:'east',x:inMiddlePassage(x,z)?x:middlePassage.x,z:z-100,level:0,layout:5}
   if(legacy&&s.room==='books'&&(level>0||x>=-15.1||z>=room.link.at))level=(level||0)+1
   if(legacy&&s.room==='office'&&(x>=room.link.at||x>=4.28&&Math.abs(z)>1.56))level=1
   if(legacy&&s.room==='school'&&(level>0||x>=3.6||z<5.17||z>10.83))level=(level||0)+1

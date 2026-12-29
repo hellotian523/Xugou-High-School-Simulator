@@ -468,8 +468,11 @@ async function check(){
           const south=new T.Raycaster(new T.Vector3(cx+.75,y+1.63,5.18),new T.Vector3(0,0,1),0,2)
           assert(!south.intersectObject(root).length,'class to courtyard sight '+[cx,level])
         }
-        for(let x=-64;x<64;x+=.1)
-          assert(free(x,5.19,level)&&roomName(key,x,5.19,level).endsWith('外廊'),'south gallery at '+[level,x])
+        for(let x=-64;x<64;x+=.1){
+          assert(free(x,5.19,level),'blocked south gallery at '+[level,x])
+          const span=x> -4&&x<1.54?'中廊与外廊交汇':'外廊'
+          assert.equal(roomName(key,x,5.19,level).split(' · ')[1],span,'south gallery label '+[level,x])
+        }
       }
       console.log('PASS 48 doors, 72 desk banks, 24 courtyard views and four unobstructed galleries')
     }

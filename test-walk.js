@@ -56,6 +56,14 @@ assert.equal(home.level,2)
 assert.deepEqual(campus.eastClasses,[[2424,2423,2422,2421,2420],[2415,2416,2417,2418,2419],
   [2412,2411,2410,2409,2408],[2403,2404,2405,2406,2407]])
 assert.deepEqual(campus.upperWest,[[],[],[2414,2413],[2401,2402]])
+for(const x of [-3.87,-1.23,0,3.24]){
+  const p=restorePose({room:null,x,z:102.18,level:0,layout:4})
+  assert.equal(p.room,'east')
+  assert(campus.inMiddlePassage(p.x,p.z+100)&&inRoom(p.room,p.x,p.z,0),'旧中廊存档不得进入新墙体')
+  assert.equal(worldPose(p).z,102.18)
+  assert.deepEqual({...p,...restorePose(p)},p)
+}
+assert.match(campus.roomName('east',-1.23,5.14,0),/中廊与外廊交汇/)
 for(const {x,z,level=0,name,stand:[u,v],radius=2.3,id} of Object.values(rooms.east.spots)){
   assert(Math.hypot(x-u,z-v)<radius,'引导终点在互动范围内 '+name)
   assert.equal(campus.roomName('east',x,z,level),campus.roomName('east',u,v,level),name)

@@ -2,12 +2,18 @@
 const assert=require('node:assert/strict')
 const fs=require('node:fs')
 const path=require('node:path')
+const {createHash}=require('node:crypto')
 const {pathToFileURL}=require('node:url')
 const {chromium}=require('playwright-core')
 
 const [target,out]=process.argv.slice(2)
 const round=n=>Math.round(n*1000)/1000
 const viewport={width:1280,height:800}
+async function digest(file){
+  const hash=createHash('sha256')
+  for await(const chunk of fs.createReadStream(file))hash.update(chunk)
+  return hash.digest('hex')
+}
 
 // Reference captures stay in the adjacent evidence folder. The game and the review page run offline.
 const checks={
@@ -38,6 +44,12 @@ const checks={
   'return-outside':['沿原入口出楼','visit-southlink','入口衔接','对照第一张实走图检查返回位置。右图只提供南向通道参考，没有同机位室外照片。']
 }
 function gallery(report){
+  const chapters={'00-outside':'入口','1f-gallery':'一层','1f-east-stair':'东梯','2f-gallery':'二层',
+    '3f-gallery':'三层','4f-gallery':'四层','4f-main-down':'主梯下行','1f-service':'中廊','return-outside':'返回'}
+  const links=report.shots.map(({file},i)=>{
+    const label=chapters[file.slice(0,-4)]
+    return label?`<a href="#s${i}">${label}</a>`:''
+  }).join('')
   const photo=(file,caption)=>`<figure><a href="${file}"><img loading="lazy" src="${file}" alt="${caption}"></a><figcaption>${caption}</figcaption></figure>`
   const rows=report.shots.map((shot,i)=>{
     const [title,ref,scope,note]=checks[shot.file.slice(0,-4)]
@@ -53,17 +65,18 @@ function gallery(report){
   section{border-top:1px solid #becfc9;padding:24px 0}p{margin:8px 0 16px}div{display:grid;grid-template-columns:1fr 1fr;gap:16px}
   img{display:block;width:100%;aspect-ratio:8/5;object-fit:contain;background:#192f2b}
   small,figcaption{font-size:14px;color:#485e59;font-weight:400}small{padding:4px 9px;background:#dfeae6}figcaption{margin-top:6px}
+  nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}nav a{padding:5px 12px;border:1px solid #9fbeb2;border-radius:6px;text-decoration:none}nav a:hover,nav a:focus-visible{color:white;background:#146951}
   @media(max-width:720px){div{grid-template-columns:1fr}h2{font-size:18px}}
   </style><h1>中楼四层实走 · 逐点核对</h1>
   <p>${report.passed?'往返通过':'路线未完成'}　${report.metres} 米　${report.steps} 次移动　${report.shots.length} 个视角　<a href="route.json">实走记录</a></p>
   <p>左侧为候选版的连续实走，右侧为校友网站的回忆重建。点击图片查看原图。不同层或不同房间的参考图只用于核对注明的项目。
-  <a href="../r41-reference/views.json">校友站机位</a> · <a href="../r41-reference/views-2421.json">2421 班机位</a></p>${rows}</html>`
+  <a href="../r41-reference/views.json">校友站机位</a> · <a href="../r41-reference/views-2421.json">2421 班机位</a></p><nav aria-label="按地点浏览">${links}</nav>${rows}</html>`
 }
 
 async function test(){
   assert(target&&out,'Usage: node test-teaching.cjs <html> <new output directory>')
   const {floorAt,worldPose,inRoom}=await import('./campus.js')
-  const report={html:path.basename(target),bytes:fs.statSync(target).size,viewport,
+  const report={html:path.basename(target),bytes:fs.statSync(target).size,sha256:await digest(target),viewport,
     steps:0,metres:0,maxStep:0,maxRise:0,changes:[],segments:[],shots:[],issues:[]}
   fs.mkdirSync(out)
   const browser=await chromium.launch({headless:true,
@@ -120,6 +133,8 @@ async function test(){
       if(pose.room!==next.room||pose.level!==next.level)report.changes.push({step:report.steps,...point(next)})
       pose=next
       intervals.push(frame.ms)
+      if(!report.longestFrame||frame.ms>report.longestFrame.ms)
+        report.longestFrame={step:report.steps,ms:round(frame.ms),...point(next)}
     }
     report.segments.push({key:run.key,axis,target,barrier,blocked:run.blocked,steps:run.frames.length,...point(pose)})
     if(barrier){
@@ -226,7 +241,8 @@ async function test(){
     await x(60.2)
     await shot('1f-east-end',0,'外廊',330,8)
     await x(61.98)
-    await shot('1f-east-stair',0,'外廊',0,-35)
+    await z(5.73)
+    await shot('1f-east-stair',0,'外廊',-41,-35)
     await z(-4.3)
     await x(62.62)
     await shot('1f-east-landing',0,'东楼梯',730,24)
@@ -250,6 +266,10 @@ async function test(){
     await z(11.12)
     await shot('return-outside',0,null,0,-52)
     assert.deepEqual(report.changes.map(p=>p.room?p.level:null),[0,1,2,3,2,1,0,null])
+    assert.deepEqual(report.shots.map(s=>s.file).sort(),Object.keys(checks).map(id=>id+'.png').sort())
+    report.returnDistance=round(Math.hypot(pose.x-23,pose.z-111.12))
+    assert(report.returnDistance<.21,'Did not return to the original entrance')
+    assert.equal(await digest(target),report.sha256,'Build changed during walk')
     assert.deepEqual(issues,[])
     report.passed=true
   }catch(error){
@@ -260,7 +280,7 @@ async function test(){
     for(const key of ['metres','maxStep','maxRise'])report[key]=round(report[key])
     if(intervals.length){
       intervals.sort((a,b)=>a-b)
-      report.movingFrameMs={samples:intervals.length,median:round(intervals[Math.floor(intervals.length*.5)]),
+      report.movingFrameMs={samples:intervals.length,over100:intervals.filter(ms=>ms>100).length,median:round(intervals[Math.floor(intervals.length*.5)]),
         p95:round(intervals[Math.floor(intervals.length*.95)]),max:round(intervals.at(-1))}
     }
     await browser.close()

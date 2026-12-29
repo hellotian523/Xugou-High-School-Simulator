@@ -27,9 +27,13 @@ export function livingInterior(b,block,key,seated,solids){
       box(0,h/2+top/2,0,width,h-top,.19,m.plaster)
       box(0,.074,.101,width,.148,.027,edge)
       box(0,bottom,.046,width,.058,.337,frost?m.granite:m.trim)
+      const middle=key==='east'||key==='school'
       for(let i=0;i<=n;i++){
         const xx=-width/2+i*interval
-        box(xx,y,0,interval-open,high,.19,m.plaster)
+        // Each middle-block bay owns just its half of the shared end pier.
+        const endSide=middle?(i===0?1:i===n?-1:0):0
+        const pier=(interval-open)/(endSide?2:1)
+        box(xx+endSide*pier/2,y,0,pier,high,.19,m.plaster)
         if(i===n)break
         const cx=xx+interval/2
         plane(cx,y+lower/2,-.029,open,high-lower,clear)
@@ -40,7 +44,7 @@ export function livingInterior(b,block,key,seated,solids){
         for(const u of [-.5,-1/6,1/6,.5])box(cx+u*open,y,0,.052,high,.077,mullions)
         for(const f of [0,.71,1])box(cx,bottom+f*high,.011,open,.06,.08,mullions)
         box(cx+(frost?open/6:0),y-.145,.059,.047,.103,.043,edge)
-        shade(cx,.13,interval*1.35,.7)
+        shade(cx,.13,interval*(middle&&(i===0||i===n-1)?1:1.35),.7)
       }
     })
   }
