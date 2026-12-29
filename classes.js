@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {eastClasses,eastBays,eastDoorInsets,seniorBays,rostrum,jinheHeight,teachingStage,upperWest,westBays} from './campus.js'
-import {teachingInterior} from './classroom.js'
+import {teachingInterior,northOpenings} from './classroom.js'
 import {drawn,seeded,workshop} from './model.js'
 import {flagMap} from './plaza.js'
 import {planter} from './details.js'
@@ -471,8 +471,9 @@ export function lessons(b,block,key,{windows,desk,book,lamp,glass},seated,solids
       const seniorRoom=!east&&j<2
       // Align the rear door with the clear aisle behind the last row of chairs.
       doors(cx,width,title,seniorRoom,east)
-      windows(cx,6.644,PI,width,3,.896,2.939,trim,review)
-      if(review)group(cx-width/6,0,6.49,PI,()=>{
+      const spans=east?northOpenings(center,width):null
+      windows(cx,6.644,PI,width,spans||3,.896,2.939,trim,review)
+      if(review)group(cx-(spans[1][0]+spans[1][1]/2+spans[2][0]-spans[2][1]/2)/2,0,6.49,PI,()=>{
         box(0,2.036,0,.46,1.472,.055,m.wood)
         box(0,2.036,.031,.416,1.427,.012,0xf0d9ad)
         for(const [i,line] of ['天下难事必作于易','天下大事必作于细'].entries())
@@ -490,10 +491,14 @@ export function lessons(b,block,key,{windows,desk,book,lamp,glass},seated,solids
           if(seniorRoom||east)part('LouvreLight',x,3.097,z)
           else light(x,z,PI/2)
         }
-        for(const d of [-1,1])part('WindowDrape',x+d*width*.125,.733,6.338)
-        rod([x-width*.158,3.116,6.338],[x+width*.158,3.116,6.338],.022,m.steel)
-        box(x,.435,6.338,width*.192,.581,.175,m.trim)
-        for(let i=-6;i<=6;i++)box(x+i*width*.014,.441,6.239,.026,.535,.035,0x9ea8a7)
+        const wx=east?cx-spans[dx+1][0]:x,w=east?spans[dx+1][1]/.28:width
+        for(const d of [-1,1]){
+          const drape=part('WindowDrape',wx+d*w*.125,.733,6.338)
+          if(east)drape.scale.x=w/width
+        }
+        rod([wx-w*.158,3.116,6.338],[wx+w*.158,3.116,6.338],.022,m.steel)
+        box(wx,.435,6.338,w*.192,.581,.175,m.trim)
+        for(let i=-6;i<=6;i++)box(wx+i*w*.014,.441,6.239,.026,.535,.035,0x9ea8a7)
       }
       if(!east&&j===3){staff(left);continue}
       if(!seniorRoom)for(const d of [-1,1])for(const s of [-1,1])part('Fan',cx+width*.174*d,2.983,1.42+s*1.48)

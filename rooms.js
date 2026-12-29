@@ -18,7 +18,8 @@ export function livingInterior(b,block,key,seated,solids){
   const glass=new T.MeshStandardMaterial({color:0xdaf3fb,roughness:.14,metalness:.28,transparent:true,opacity:.132,depthWrite:false,side:T.DoubleSide})
   function windows(x,z,yaw,width,n,bottom=.93,top=h-.41,mullions=frame,frost=false){
     group(x,0,z,yaw,()=>{
-      const interval=width/n,open=interval*.84,high=top-bottom,y=bottom+high/2
+      const spans=Array.isArray(n)?n:null
+      const count=spans?spans.length:n,interval=width/count,high=top-bottom,y=bottom+high/2
       const lower=frost ? .407 : 0
       const matte=frost&&new T.MeshStandardMaterial({color:0xafc6c6,roughness:.89,transparent:true,opacity:.855,side:T.DoubleSide,depthWrite:false})
       const clear=frost?glass.clone():glass
@@ -28,14 +29,14 @@ export function livingInterior(b,block,key,seated,solids){
       box(0,.074,.101,width,.148,.027,edge)
       box(0,bottom,.046,width,.058,.337,frost?m.granite:m.trim)
       const middle=key==='east'||key==='school'
-      for(let i=0;i<=n;i++){
-        const xx=-width/2+i*interval
-        // Each middle-block bay owns just its half of the shared end pier.
-        const endSide=middle?(i===0?1:i===n?-1:0):0
-        const pier=(interval-open)/(endSide?2:1)
-        box(xx+endSide*pier/2,y,0,pier,high,.19,m.plaster)
-        if(i===n)break
-        const cx=xx+interval/2
+      // Shared end piers terminate at the room boundary in the middle block.
+      const edgeX=width/2+(middle?0:interval*.08)
+      let previous=-edgeX
+      for(let i=0;i<count;i++){
+        const [cx,open]=spans?spans[i]:[(i+.5)*interval-width/2,interval*.84]
+        const left=cx-open/2
+        box((previous+left)/2,y,0,left-previous,high,.19,m.plaster)
+        previous=cx+open/2
         plane(cx,y+lower/2,-.029,open,high-lower,clear)
         if(frost){
           plane(cx,bottom+lower/2,-.029,open,lower,matte)
@@ -44,8 +45,9 @@ export function livingInterior(b,block,key,seated,solids){
         for(const u of [-.5,-1/6,1/6,.5])box(cx+u*open,y,0,.052,high,.077,mullions)
         for(const f of [0,.71,1])box(cx,bottom+f*high,.011,open,.06,.08,mullions)
         box(cx+(frost?open/6:0),y-.145,.059,.047,.103,.043,edge)
-        shade(cx,.13,interval*(middle&&(i===0||i===n-1)?1:1.35),.7)
+        shade(cx,.13,spans?open:interval*(middle&&(i===0||i===count-1)?1:1.35),.7)
       }
+      box((previous+edgeX)/2,y,0,edgeX-previous,high,.19,m.plaster)
     })
   }
   function room(w,d,nx,nz){

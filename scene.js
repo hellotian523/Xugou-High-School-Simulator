@@ -69,6 +69,10 @@ function passage({x,z,face,w,h,north=false,crossing=false},outdoors){
     center.clone().addScaledVector(axis,i<2?w:h/2))
   const planes=jambs.map(()=>new T.Plane())
   const outside=planes.map(()=>new T.Plane())
+  // The through passage has no dark door pane to hide a distance switch.
+  // Reveal it from the threshold back, using matching cuts on both models.
+  const back=crossing&&new T.Plane()
+  if(back){planes.push(back);outside.push(new T.Plane())}
   const facePlane=new T.Plane().setFromNormalAndCoplanarPoint(front,center.clone().addScaledVector(front,-.18))
   outside.push(facePlane)
   // A distant opening looks into a shaded lobby, never straight through the empty building.
@@ -79,7 +83,12 @@ function passage({x,z,face,w,h,north=false,crossing=false},outdoors){
   shade.renderOrder=1
   if(!crossing)outdoors.add(shade)
   const v=vec()
-  function through(eye,entered){
+  function through(eye,entered,reach){
+    if(back){
+      back.setFromNormalAndCoplanarPoint(front,center)
+      back.constant+=reach
+      outside[4].copy(back).negate()
+    }
     const d=v.subVectors(eye,center).dot(front)
     if(entered||d<=.00001){
       for(let i=0;i<4;i++){
@@ -427,7 +436,7 @@ export async function createCampus(canvas,progress,quality=true){
       if(flying)direction.setLength(570)
     }
     // Keep every exterior in place on approach, even between two nearby entrances.
-    let dist=Infinity,depth=Infinity,crossing=null
+    let dist=Infinity,depth=Infinity,crossing=null,crossingDepth=0
     proximity.clear()
     if(!aerial&&!playing)for(const o of portals){
       const d=Math.hypot(wx-o.x,wz-o.z)
@@ -438,7 +447,12 @@ export async function createCampus(canvas,progress,quality=true){
       if(o.crossing){
         const across=Math.max(0,Math.abs(wx-o.x)-o.half)
         dist=Math.min(dist,Math.hypot(across,wz-o.z))
-        if(!room&&d<11&&(o.north?wz<=o.z:wz>=o.z))crossing=middle.get(o)
+        // Keep the preview narrow laterally so it never takes over a wing entry.
+        const approach=Math.hypot(2*(wx-o.x),wz-o.z)
+        if(!room&&approach<range(o.key)&&(o.north?wz<=o.z:wz>=o.z)){
+          crossing=middle.get(o)
+          crossingDepth=15*(1-T.MathUtils.smoothstep(approach,11,range(o.key)))
+        }
         continue
       }
       if(d<dist)dist=d
@@ -449,7 +463,7 @@ export async function createCampus(canvas,progress,quality=true){
     const blend=photo?1:T.MathUtils.smoothstep(dist,1.22,6.66)
     const follow=!!pose.third&&!room&&!pose.race&&!aerial&&blend>0
     positionCamera(pose,wx,wz,heading,blend,follow)
-    if(crossing&&!crossing.through(camera.position,false))crossing=null
+    if(crossing&&!crossing.through(camera.position,false,crossingDepth))crossing=null
     reveal(env.middleCrossing,school?0:1,crossing?.outside,'facade')
     const adapt=room?T.MathUtils.smoothstep(depth,0,3.25):0
     if(room)proximity.set(room,0)

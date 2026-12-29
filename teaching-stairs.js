@@ -29,15 +29,17 @@ export function teachingStairs(b,stair,level,block,lamp,glass){
     if(!level)binBay(b,x,east-.16,start)
   }else{
     // View 62 has a tall opening over the landing and a second sill above it.
-    const panel=width-.32,opening=panel-.4,z=north+.08
+    const panel=width-.32,opening=panel-.64,z=north+.08,windowX=mid-.12
     const sill=half+.3,windowHeight=level?height-.27-sill:2.36,base=level?sill+2.36-height:0
     box(mid,(sill+base)/2,z,panel,sill-base,.16,m.plaster)
     const y=sill+windowHeight/2
-    for(const d of [-1,1])box(mid+d*(panel/2-.1),y,z,.2,windowHeight,.16,m.plaster)
-    plane(mid,y,z,opening,windowHeight,glass)
-    for(let i=-2;i<=2;i++)box(mid+i*opening/4,y,z,.049,windowHeight,.091,rail)
-    for(const h of [0,.68,1])box(mid,sill+h*windowHeight,z,opening,.055,.091,rail)
-    box(mid,sill,back,opening+.123,.068,.284,m.granite)
+    // The east jamb sits inside the end pier of the retained north elevation.
+    box(mid-panel/2+.1,y,z,.2,windowHeight,.16,m.plaster)
+    box(mid+panel/2-.22,y,z,.44,windowHeight,.16,m.plaster)
+    plane(windowX,y,z,opening,windowHeight,glass)
+    for(let i=-2;i<=2;i++)box(windowX+i*opening/4,y,z,.049,windowHeight,.091,rail)
+    for(const h of [0,.68,1])box(windowX,sill+h*windowHeight,z,opening,.055,.091,rail)
+    box(windowX,sill,back,opening+.123,.068,.284,m.granite)
     if(!level){
       box((x+east)/2,1.725,start-.08,east-x,3.45,.16,m.plaster)
       box((x+east)/2,.577,start+.012,east-x,1.154,.024,skirt)

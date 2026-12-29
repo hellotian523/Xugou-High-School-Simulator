@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {entry,bench,lamp,calligraphy,glazing,plinth} from './details.js'
 import {drawn,seeded} from './model.js'
-import {arcadeDoors,arcadeSteps,eastBays,eastClasses,jinheHeight,northSteps,rooms,spots,middlePassage} from './campus.js'
+import {arcadeDoors,arcadeSteps,eastBays,eastClasses,jinheHeight,northSteps,rooms,spots,middlePassage,middleShell} from './campus.js'
 import {bambooGallery,galleryFinish,schoolFitout} from './classes.js'
 
 const {PI,cos,sin}=Math
@@ -222,7 +222,7 @@ function block(b,env,x,z,width,labs,middle){
       box(edge*(width*.5-.021),15.542,0,.304,.071,13.266,m.trim)
     }
     plinth(b,0,bamboo?-1.53:1.53,width+.14,.65,10.35,m.granite)
-    const bays=15,bay=width/bays
+    const bays=middle?middleShell.bays:15,bay=width/bays
     for(const side of [-1,1]){
       group(0,0,side*6.683,side===1?0:PI,()=>{
         if(middle&&side===d){
@@ -538,7 +538,7 @@ function garden(b,env,x,z,name){
 }
 
 export function westClassrooms(b,env){
-  block(b,env,-34.774,100,59.59,false,true)
+  block(b,env,-middleShell.axis,100,middleShell.width,false,true)
   return b.root
 }
 
@@ -546,7 +546,7 @@ export function northLabs(b,env){
   block(b,env,34.774,60,59.59,true,false)
 }
 export function eastClassrooms(b,env){
-  block(b,env,34.774,100,59.59,false,true)
+  block(b,env,middleShell.axis,100,middleShell.width,false,true)
 }
 export function seniorClassrooms(b,env){
   block(b,env,-34.774,60,59.59,false,false)

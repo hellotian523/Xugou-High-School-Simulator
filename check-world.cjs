@@ -18,6 +18,93 @@ const T=require('three')
 const {navigatorFor,cameraReach,insidePath,nextLevel,jinheHeight,roomName}=exportsForTest.exports
 const {field,constructRoom,rooms,artsRise,libraryFloors,teachingStage,westBays}=exportsForTest.exports
 
+// Derive clear spans independently from the original 15-bay facades. The west
+// side has gallery posts, not the alternating wide piers on the east side.
+function checkTeachingWindows(root){
+  const faults=[],ray=new T.Raycaster(new T.Vector3(),new T.Vector3(0,0,-1),0,.58)
+  const bounds=new T.Box3().setFromObject(root)
+  assert(bounds.min.x>=-64.57&&bounds.max.x<=64.57,'middle wing beyond end walls '+[bounds.min.x,bounds.max.x])
+  const meshes=root.getObjectsByProperty('isMesh',true).filter(o=>!o.isInstancedMesh&&!o.userData.mobile)
+  const spans=[[-27.37,-16.11],[-16.11,-4.85],[7.34,16.11],[16.11,27.37],[27.37,38.63],[38.63,49.89],[49.89,61.15]]
+  function openings(a,b){
+    const side=a<0?-1:1,gaps=[]
+    const piers=Array.from({length:16},(_,i)=>{
+      const x=side*34.774+(i-7.5)*59.59/15
+      const half=side<0?.228:i%3?.492:.68
+      return [x-half,x+half]
+    })
+    for(let i=0;i<15;i++){
+      const left=Math.max(a+.15,piers[i][1]+.03),right=Math.min(b-.15,piers[i+1][0]-.03)
+      if(right>left)gaps.push([left,right])
+    }
+    return gaps.sort(([l,r],[u,v])=>(v-u)-(r-l)).slice(0,3).sort(([l],[r])=>l-r)
+  }
+  function probe(x,y,z,south=false){
+    ray.ray.origin.set(x,y,z)
+    ray.ray.direction.z=south?1:-1
+    return ray.intersectObjects(meshes,false)[0]
+  }
+  function glass(label,x,y,z,left,right,low,high,depth=-6.673){
+    const hit=probe(x,y,z,depth>0)
+    if(!hit?.object.material.transparent||Math.abs(hit.point.z-depth)>.002){
+      faults.push([label,'no glass',x,y,hit?.point.z])
+      return
+    }
+    // A merged material can contain many panes. Only use the triangle we hit.
+    const {object,face}=hit,pos=object.geometry.attributes.position
+    const box=new T.Box3()
+    for(const i of [face.a,face.b,face.c])
+      box.expandByPoint(new T.Vector3().fromBufferAttribute(pos,i).applyMatrix4(object.matrixWorld))
+    if(Math.abs(box.min.x-left)>.002||Math.abs(box.max.x-right)>.002||
+       Math.abs(box.min.y-low)>.002||Math.abs(box.max.y-high)>.002)
+      faults.push([label,'bounds',x,y,box.min.toArray(),box.max.toArray()])
+    return object.material.opacity
+  }
+  function wall(x,y,z=-6.405,south=false){
+    const hit=probe(x,y,z,south)
+    if(!hit||hit.object.material.transparent)faults.push(['wall gap',x,y,z])
+  }
+  let count=0
+  for(let l=0;l<4;l++){
+    const base=l*3.72
+    for(const [a,b] of spans){
+      if(a<0&&l<2)continue
+      const review=!l&&a===38.63,gaps=openings(a,b)
+      assert.equal(gaps.length,3)
+      for(const [left,right] of gaps){
+        count++
+        // Start behind the curtains and aim above the centre handle. Sample
+        // all three lights of 2421 above and below the frosting bar.
+        for(const t of review?[1/6,.5,5/6]:[.5]){
+          const x=left+(right-left)*t
+          const clear=glass('north',x,base+2.013,-6.53,left,right,base+(review?1.303:.896),base+2.939)
+          if(clear>.24)faults.push(['north opacity',x,l])
+          if(review&&glass('2421 frost',x,1.167,-6.53,left,right,.896,1.303)<.65)faults.push(['2421 frost',x])
+        }
+        for(const x of [left-.067,right+.067])wall(x,base+1.818,-6.53)
+      }
+    }
+    for(const x of [7.17,7.22])wall(x,base+1.81)
+    if(l>=2)for(const x of [61.62,62.8,64.12])wall(x,base+1.81)
+    if(l)for(const cx of [-23,23]){
+      const pitch=5.89/3
+      for(const i of [-1,0,1]){
+        const x=cx+i*pitch
+        glass('south lobby',x,base+1.73,7.47,x-pitch*.42,x+pitch*.42,base+1.017,base+3.083,7.816)
+      }
+      for(const d of [-1,1])wall(cx+d*3.26,base+1.73,7.47,true)
+    }
+  }
+  for(const [low,high] of [[2.16,4.52],[5.88,7.17]]){
+    const y=low+.32
+    for(const x of [61.81,63.51])glass('east stair',x,y,-6.405,61.51,63.85,low,high,-6.564)
+    for(const x of [61.42,63.98])wall(x,y)
+  }
+  assert.equal(count,72)
+  assert.equal(faults.length,0,'teaching windows '+JSON.stringify(faults.slice(0,5)))
+  console.log('PASS 72 north openings, 2421 nine frosted and nine clear panes, 18 lobby panes, two stair windows and closed returns')
+}
+
 async function check(){
   const group=new T.Group()
   const tex=new Proxy({},{get:()=>new T.Texture()})
@@ -236,17 +323,9 @@ async function check(){
           assert(hit?.point.x>back+.162&&hit.point.x<back+.30,'2421 award '+i)
         }
         console.log('PASS 2421 control panel, banner and five awards')
+        checkTeachingWindows(root)
         const panes=new T.Raycaster(new T.Vector3(),new T.Vector3(0,0,-1),0,1.45)
         const faults=[]
-        for(const x of [center-w/3,center,center+w/3])for(const dx of [-.818,.219,.86]){
-          for(const y of [1.167,1.818]){
-            panes.ray.origin.set(x+dx,y,-5.472)
-            const hit=panes.intersectObject(root)[0]
-            if(!hit?.object.material.transparent||Math.abs(hit.point.z+6.673)>.02||
-              (y<1.5?hit.object.material.opacity<.65:hit.object.material.opacity>.24))
-              faults.push(['glass',x,dx,y])
-          }
-        }
         panes.ray.direction.z=1
         for(const x of [center-.71,center+.477]){
           panes.ray.origin.set(x,1.873,2.787)
@@ -257,7 +336,7 @@ async function check(){
         panes.ray.origin.set(front-1.03+.472,2.162,4.68)
         if(!panes.intersectObject(root).length)faults.push(['door ornament'])
         assert.equal(faults.length,0,'2421 '+JSON.stringify(faults.slice(0,5)))
-        console.log('PASS 2421 nine frosted panes, nine clear panes, two gallery views and door ornament')
+        console.log('PASS 2421 two gallery views and door ornament')
         const wall=new T.Raycaster(new T.Vector3(),new T.Vector3(1,0,0),0,1.3)
         const finish=[]
         function checkFinish(x,y,z,material){

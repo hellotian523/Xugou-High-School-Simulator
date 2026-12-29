@@ -76,6 +76,16 @@ function approaches({rooms,portals,localPose,groundHeight},solids){
     if(key==='arts')distances.unshift(x-57)
     if(key==='jinhe'&&!face)distances.unshift(29)
     if(sweep)distances.unshift(wing?14:key==='arts'||key==='jinhe'?32:21)
+    if(sweep&&!baseline&&door.crossing){
+      // Straddle the old 11 m reveal radius both on the door centreline and on
+      // the south-gate tour axis. The latter is offset from the doorway.
+      for(const [axis,px] of [['centre',x],['tour',0]])for(const side of [1,-1]){
+        const dz=Math.sqrt((11+side*.0005)**2-(px-x)**2)
+        const p={x:px,z:z+(door.north?-dz:dz),yaw:door.north?Math.PI:0,pitch:.112}
+        assert(clear(p),'Obstructed crossing camera '+id+' '+axis)
+        views[id+'-11-'+axis+(side===1?'-far':'-near')]={phase:0,third:false,...p}
+      }
+    }
     // Follow the closest unobstructed approach. A straight line can put the lens inside a tree or a raised planter.
     for(const d of distances){
       const pos=(yaw,r)=>({x:x-Math.sin(yaw)*r,z:z+Math.cos(yaw)*r,yaw,pitch:d?.165:.013})
@@ -98,6 +108,7 @@ function approaches({rooms,portals,localPose,groundHeight},solids){
     }
   }
   if(sweep)assert.equal(Object.keys(counters).length,Object.keys(rooms).length)
+  if(sweep&&!baseline)assert.equal(portals.filter(p=>p.crossing).length,2,'Both ends of the middle passage')
 }
 
 async function test(){

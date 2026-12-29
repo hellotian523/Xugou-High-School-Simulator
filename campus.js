@@ -156,6 +156,8 @@ export const spots={
 // Both original south entrances lead into one continuous floor, with +X east and -Z north.
 // The old outdoor walk at X=0 must also fit between the jambs of the through passage.
 export const middlePassage={x:-1.23,width:4.2,end:6.74,ramp:.72}
+// Retain the original two wing envelopes while fitting the alumni room grid.
+export const middleShell={axis:34.774,width:59.59,bays:15}
 const crossingDoors=[-1,1].map(side=>({
   x:middlePassage.x,z:side*middlePassage.end,face:0,north:side<0,crossing:true,
   half:middlePassage.width/2-.31,depth:.94

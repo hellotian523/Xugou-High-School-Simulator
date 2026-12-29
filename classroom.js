@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {teachingSteps,eastBays,westBays,upperWest,jinheHeight,middlePassage} from './campus.js'
+import {teachingSteps,eastBays,westBays,upperWest,jinheHeight,middlePassage,middleShell} from './campus.js'
 import {teachingStairs} from './teaching-stairs.js'
 import {drawn} from './model.js'
 
@@ -63,7 +63,10 @@ export function teachingInterior(b,level,block,{windows,glass,lamp,schoolFitout,
     for(const d of [-1,1])partition(x+d*3.77,7.221,.14,1.257)
     if(level===3)box(x,3.585,7.29,7.62,.27,1.12,m.plaster)
     if(!level)entrance(x)
-    else windows(x,7.787,Math.PI,7.62,3,1.04)
+    else{
+      windows(x,7.787,Math.PI,5.89,3,1.017,3.083)
+      for(const d of [-1,1])partition(x+d*3.3775,7.787,.865,.19)
+    }
     group(side*34.774,0,0,0,()=>bambooGallery(b,level,lamp,side<0))
     for(let i=-14;i<=14;i+=2){
       const u=side*34.774+1.91*i
@@ -79,7 +82,10 @@ export function teachingInterior(b,level,block,{windows,glass,lamp,schoolFitout,
   }
   // Keep the stairwell outside 2420. Only floors one and two open onto it.
   partition(right,level>1?5.18:(end.start+6.74)/2,.15,level>1?3.12:6.74-end.start)
-  if(level>1)partition((end.west+right)/2,face,right-end.west,.174)
+  if(level>1){
+    partition((end.west+right)/2,face,right-end.west,.174)
+    partition((end.west+right)/2,-6.644,right-end.west,.19)
+  }
   if(!level)eastEndPanel(b,right-.12,5.178)
   partition(left,0,.18,13.47)
   // The western blanks in the registration diagram have no confirmed internal divisions.
@@ -87,6 +93,7 @@ export function teachingInterior(b,level,block,{windows,glass,lamp,schoolFitout,
   unknownWing(b,partition,windows,left,last)
   if(level>1)partition(-4.85,-1.42,.154,10.338)
   partition(7.34,-1.42,.16,10.338)
+  partition((main.east+7.34)/2,-6.644,7.34-main.east,.19)
   partition(61.15,-1.42,.154,10.338)
   group(-1.18,0,-1.42,Math.PI/2,()=>galleryFinish(b,10.2,5.48,lamp))
   group(1.31,0,5.178,Math.PI,()=>galleryFinish(b,12.96,2.689,lamp))
@@ -107,10 +114,25 @@ export function teachingInterior(b,level,block,{windows,glass,lamp,schoolFitout,
   else washroomDoor(b,partition,block)
 }
 
+// Intersect the original facade's clear spans with each room. Coordinates
+// are relative to its centre, leaving space for the frame and the partitions.
+export function northOpenings(center,width,limit=3){
+  const {axis,width:span,bays}=middleShell,west=center<0
+  const start=(west?-axis:axis)-span/2-center,step=span/bays
+  const pier=i=>west?.228:i%3?.492:.68
+  const openings=[]
+  for(let i=0;i<bays;i++){
+    const a=Math.max(-width/2+.15,start+i*step+pier(i)+.03)
+    const c=Math.min(width/2-.15,start+(i+1)*step-pier(i+1)-.03)
+    if(c-a>.6)openings.push([(a+c)/2,c-a])
+  }
+  return openings.sort((a,c)=>c[1]-a[1]).slice(0,limit).sort((a,c)=>a[0]-c[0])
+}
+
 function unknownWing(b,partition,windows,left,right){
   const {box,m}=b
   const width=right-left,mid=(left+right)/2
-  windows(mid,-6.644,0,width,Math.round(width/3.97),.896,2.939)
+  windows(mid,-6.644,0,width,northOpenings(mid,width,middleShell.bays),.896,2.939)
   partition(right,-1.42,.156,10.338)
   // shortcut: one undivided shell per blank region until interior photos establish partition lines.
   for(const d of [-1,1])partition(mid+d*(width+2.2)/4,3.73,(width-2.2)/2,.174)
