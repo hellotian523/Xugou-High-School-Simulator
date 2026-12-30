@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {teachingSteps,eastBays,westBays,upperWest,jinheHeight,middlePassage,middleShell} from './campus.js'
+import {rooms,teachingSteps,eastBays,westBays,upperWest,jinheHeight,middlePassage,middleShell} from './campus.js'
 import {teachingStairs} from './teaching-stairs.js'
 import {drawn} from './model.js'
 
@@ -34,7 +34,7 @@ export function windowBay(b,z,color){
 }
 
 // One slab per storey, with voids only where a flight actually arrives.
-export function teachingInterior(b,level,block,{windows,glass,lamp,schoolFitout,bambooGallery,galleryFinish}){
+export function teachingInterior(b,level,block,{windows,glass,lamp,schoolFitout,bambooGallery,galleryFinish,middleTiles}){
   const {box,group,sign,m}=b
   const {partition,entrance}=schoolFitout(b,block,glass,m.facade)
   const [main,end]=teachingSteps
@@ -58,8 +58,17 @@ export function teachingInterior(b,level,block,{windows,glass,lamp,schoolFitout,
   if(level===3)box(0,jinheHeight-.135,0,right-left,.27,13.48,m.plaster)
   for(const stair of teachingSteps)if(level<=stair.last)teachingStairs(b,stair,level,block,lamp,glass)
   for(const side of [-1,1]){
-    const x=23*side
-    slab(x-3.81,x+3.81,6.74,7.85)
+    const {x,z,half}=rooms[side<0?'school':'east'].door
+    if(level)slab(x-3.81,x+3.81,6.74,7.85)
+    else{
+      // The cut in openEntrance is one player radius wider than the walkable span.
+      const edge=half+.31,run=.55
+      slab(x-3.81,x-edge,6.74,7.85)
+      slab(x+edge,x+3.81,6.74,7.85)
+      slab(x-edge,x+edge,6.74,z-run)
+      box(x,-.165,z-run/2,2*edge,.2,run,m.tile)
+        .geometry.applyMatrix4(new T.Matrix4().makeShear(0,0,0,0,0,-.13/run))
+    }
     for(const d of [-1,1])partition(x+d*3.77,7.221,.14,1.257)
     if(level===3)box(x,3.585,7.29,7.62,.27,1.12,m.plaster)
     if(!level)entrance(x)
@@ -95,8 +104,9 @@ export function teachingInterior(b,level,block,{windows,glass,lamp,schoolFitout,
   partition(7.34,-1.42,.16,10.338)
   partition((main.east+7.34)/2,-6.644,7.34-main.east,.19)
   partition(61.15,-1.42,.154,10.338)
-  group(-1.18,0,-1.42,Math.PI/2,()=>galleryFinish(b,10.2,5.48,lamp))
-  group(1.31,0,5.178,Math.PI,()=>galleryFinish(b,12.96,2.689,lamp))
+  group(-1.18,0,-1.42,Math.PI/2,()=>galleryFinish(b,10.2,5.48,lamp,false))
+  group(1.31,0,5.178,Math.PI,()=>galleryFinish(b,12.96,2.689,lamp,false))
+  if(level)middleTiles(b)
   for(const side of [-1,1]){
     const z=6.64*side
     if(level){

@@ -6,10 +6,10 @@
 
 - **A**　[两校 2024 年 8 月 22 日报到须知](https://www.sohu.com/a/803279307_121123761)的[班级分布与报到路线图](https://q3.itc.cn/q_70/images03/20240824/230a473e9418437baf2bb41220a28fc1.png)。[项目核对记录](资料核对.md)第 14 行也注明西翼空格未标用途。车辆箭头不表示楼内通道。
 - **B**　[校友个人作品《重回徐中 2.0》](https://xuzhong.julian-tree.top/v2.html)，页内“校友手记”第 26、31 景。[该版的场景数据](https://xuzhong.julian-tree.top/media/campus-d622d6e27dec.js)可按下表标识符或数值定位。页面记录的是个人回忆模型。
-- **C**　[中廊交汇](https://xuzhong.julian-tree.top/v2.html?visit=midflight)、[主梯门厅](https://xuzhong.julian-tree.top/v2.html?sample=innerflight)、[梯下](https://xuzhong.julian-tree.top/v2.html?sample=underflight)、[中廊西墙](https://xuzhong.julian-tree.top/v2.html?visit=spinewc)。本机证据根目录为仓库同级 `xugou-evidence-20261226`，其中 `rear-site13/midflight.jpg` 原题注明隔间与楼梯位置是估计。
+- **C**　[中廊交汇](https://xuzhong.julian-tree.top/v2.html?visit=midflight)、[主梯门厅](https://xuzhong.julian-tree.top/v2.html?visit=innerflight)、[梯下](https://xuzhong.julian-tree.top/v2.html?visit=underflight)、[中廊西墙](https://xuzhong.julian-tree.top/v2.html?visit=spinewc)。本机证据根目录为仓库同级 `xugou-evidence-20261226`，其中 `rear-site13/midflight.jpg` 原题注明隔间与楼梯位置是估计。
 - **D**　[从教室上二楼](https://xuzhong.julian-tree.top/v2.html?route=stairs)、[2424 后门](https://xuzhong.julian-tree.top/v2.html?sample=rear2424)、[走出 2424](https://xuzhong.julian-tree.top/v2.html?sample=exit2424)。本机 `teaching-site13.jpg`、`class-site13.jpg` 是带图号的校友站画面合集，包含多个年代模式。2121 与 2421 对应同一位置。
 - **E**　[高中库校园图集](https://mschool.zhongkao.com/school/sxgl/85734/xxhj/)的[竹园实景](https://files.eduuu.com/img/2012/09/18/154507_50582683a75c7.jpg)与[梅园实景](https://files.eduuu.com/img/2012/09/18/154430_5058265e8f91b.jpg)可分别核对浅色栏板加细扶手和分隔窗。未标拍摄方位、日期及各班位置，不能据此给空白区域定用途。
-- **F**　本机 `r41-reference/views.json`、`views-2421.json` 记录校友站取景。下表的图号对应本机 `r41-reference/view-数字.jpg` 或 `2421-view-数字.jpg`，具名画面包括 `visit-midflight.jpg`、`visit-spinewc.jpg`、`visit-underflight.jpg`、`visit-southlink.jpg`。截图仅留在本机。旧外壳和通行对照依据为基线 `teaching.js`、`campus.js` 及 `r41-shell-review.md`。
+- **F**　本机 `r41-reference/views.json`、`r41-reference/views-2421.json` 记录 31 处校友站取景。普通图号查 `r41-reference/view-数字.jpg`，2421 年代查 `r41-reference/2421-view-数字.jpg`，具名画面查同目录下的 `visit-名称.jpg`、`sample-名称.jpg`。另有 26、42、50、52、56、64、65、120 号查 `teaching-site13/数字.jpg`，135、165、172 号查 `class-site13/数字.jpg`。本机 `r41-source-review.md` 逐项链接原图。校友截图只保存在本机。旧外壳和通行对照依据为基线 `teaching.js`、`campus.js` 及 `r41-shell-review.md`。
 
 ## 对照表
 
@@ -24,12 +24,13 @@
 | 东端楼梯 | B 的 Ro、Gu、cw 与 D 图 62、121，2420 东侧 x≈62.95，z=101.62 至 97.78，每跑 12 级，楼上封闭 | 旧东梯在南门厅沿东西向通四层 | 移至东端，只连一、二层，保留北窗与半层平台 | 已确认 |
 | 梯数与实测级数 | B 的 M1 和 Ro，C 图注与站内“东楼梯 · 折返与级数待核实” | 缺少实测边界说明 | 一、二层各见两处梯口，三、四层各见主梯一处。只复建这两座 | 合理推断 |
 | 外廊与中廊 | B 的 hp、Du、Am 及图 26、42、59、120、123、167、172，外廊中线 z≈104.07，南侧看竹苑 | 两翼无法在同一楼层横穿 | 教室南侧设一条有顶外廊，在中间与南北通道相交。东段保留柱、栏杆、管线和首层红筒 | 已确认 |
-| 门窗与讲台 | B 的 DB、R、Io、ao，图 30、31、33、44、61、130。首间净开间扣掉 2.49，其他间距 11.26；南墙前后门夹窗，北窗，首层东端讲台 | 门距按旧开间，西翼另用北廊 | 依校友站定位门列和开间，适配基线外墙、窗带与净高。2421 单独处理讲桌、后墙和前门 | 已确认 |
+| 门窗与讲台 | B 的 DB、R、Io、ao，2421 年代图 30、31、33、44、46、57、61、130。首间净开间扣掉 2.49，其他间距 11.26。图 57 可见南墙前后门夹窗，图 30、46 可见两处上亮窗，图 33、130 显示北窗和东端讲台 | 门距按旧开间，西翼另用北廊 | 依校友站定位门列和开间，适配基线外墙、窗带与净高。2421 单独处理讲桌、后墙和前门 | 已确认 |
 | 桌列及上层室内 | B 的 Do、Io.seating、north-neighbours 与图 61、130。首层 2424 五排，其余七排，每排三组三座。R 只明确上层门窗、班牌 | 2421 六排，其他班常为四组，尺寸不匹配 | 首层按各自桌列重排。上层按相同开间参照首层布局，具体座次与讲台方向待核 | 合理推断 |
 | 东端细部 | D 图 165、166 及 F 的 `view-166.jpg` 可辨矩形细孔板、低位出口牌 | 旧端墙旁缺对应的楼梯口 | 首层东端还原浅灰细孔板和出口牌，与东梯衔接 | 已确认 |
 | 女厕门、梯下空间 | C 和 B 的 tb、sb，F 的 `visit-spinewc.jpg`、`visit-underflight.jpg`。首层 x=-4.02、z=96.91 的女厕门，主梯下有三只桶 | 旧中廊只有实心壳，内部缺失 | 按首层西墙门位布置上亮窗、底部通风口、侧挂牌和梯下分类桶。门后无平面依据，保持封闭 | 已确认 |
 | 办公室、功能室及其他卫生间 | A 西翼 16 个空格，B 的 west 在前两层无班号，tb 只显示女厕门 | 旧 westAnnex 虚设编号、用途和特殊教具 | 西侧未标范围仅以可替换的空白区表达，无编号或用途。女厕内部、男厕、其他楼层卫生间均未定位 | 未知 |
-| 入口和动线 | B 的 Lu、N2、Vb、Gu 及图 50、64、65、135，东端沿外围连廊向南或向北出楼；主梯在中廊。室外定位另受基线外壳约束 | 两翼门厅独立，旧引导依赖虚构西梯 | 保留基线南侧两个入口，与一楼外廊接通。西去中廊主梯达四层，东至 2420 旁上二层。外围六级踏步不计作楼内梯 | 合理推断 |
+| 入口和动线 | B 的 Lu、N2、Vb、Gu。图 52、56 题名分别标示东廊南线、北线出口，图 50、64、135 可见外围台阶及门洞。主梯在中廊。室外定位另受基线外壳约束 | 两翼门厅独立，旧引导依赖虚构西梯 | 保留基线南侧两个入口，与一楼外廊接通。西去中廊主梯达四层，东至 2420 旁上二层。外围六级踏步不计作楼内梯 | 合理推断 |
+| 门槛与主梯门厅地面 | C 的主梯门厅、F 的 `visit-innerflight.jpg`、`visit-southlink.jpg` 及图 167、172 可见菱形铺地。基线 `campus.js` 给出室内外高差，校友图未标坡长 | 门厅首层可见平板与行走高度最多相差近 10 厘米，主梯前缺铺地，远近切换时中廊地面分缝 | 两翼南门以 0.55 米衔接原行走坡，中廊南北坡计入两侧横坡。首层中廊、外廊交会和主梯前共用同一组铺地。尺寸只用于适配模型 | 合理推断 |
 | 中廊南北口 | C 的中廊交汇、F 的 `visit-southlink.jpg` 与基线原中轴导览线。校友站不提供两端实测净宽 | 室外能穿过旧外壳，室内不能从中廊进入两翼再出楼 | 一层接通南北口和东西外廊。中心 x=-1.23，世界 z=93.26、106.74，宽 4.20 米。上层两端保留防护窗 | 合理推断 |
 | 内外开窗边界 | B 的 R 对 east、west 班位使用相同的南侧门和班牌定位。F 所列基线西翼为北廊南窗，方向有冲突 | 西翼旧北廊和东翼南廊无法按校友模型贯通。旧外墙柱距也不等于校友站的班级开间 | 内部依据 B 连成南廊，保留旧外观轮廓和入口。东翼对照原柱位，西翼无法按旧立面逐扇复原，暂以共享南廊为准 | 合理推断 |
 | 北窗净宽和窗间墙 | B、F 的 2421 图 33、130 与东梯图 62、121 可辨窗格和挂轴。基线 `teaching.js` 的两翼各 15 跨，门厅窗带宽 5.89 米 | 均分北窗会让玻璃与外柱重叠，挂轴与帘挤在一起。上层门厅窗宽超出原窗带 | 依室内开间和柱边交集选三组净洞，保持 2421 班下格半透，挂轴置于实墙上。门厅窗和东梯北窗按旧柱位收窄。详见本机 `r41-window-check.md` | 合理推断 |

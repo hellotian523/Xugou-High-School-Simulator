@@ -6,7 +6,7 @@ import {office,officeSide,monument} from './front.js'
 import {facadeKit} from './details.js'
 import {plaza,rooms,portals} from './campus.js'
 import {square} from './plaza.js'
-import {teaching,middleCrossing,westClassrooms,eastClassrooms,seniorClassrooms,northLabs} from './teaching.js'
+import {teaching,middleCrossing,middleFloor,westClassrooms,eastClassrooms,seniorClassrooms,northLabs} from './teaching.js'
 import {housing,canteen,canteenPorch,clinic} from './living.js'
 import {residence} from './residences.js'
 import {stadium,courts,west} from './sports.js'
@@ -78,6 +78,7 @@ export async function makeWorld(root,m,progress,compact){
   await progress('铺设西大街与南校门',.49)
   district(enclosure)
   env.middleCrossing=district(middleCrossing)
+  env.middleFloor=district(middleFloor)
   district(teaching)
   env.shells.school=district(westClassrooms,'school')
   env.shells.labs=district(northLabs,'labs')

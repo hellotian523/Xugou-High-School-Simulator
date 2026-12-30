@@ -2,7 +2,7 @@ import * as T from 'three'
 import {entry,bench,lamp,calligraphy,glazing,plinth} from './details.js'
 import {drawn,seeded} from './model.js'
 import {arcadeDoors,arcadeSteps,eastBays,eastClasses,jinheHeight,northSteps,rooms,spots,middlePassage,middleShell} from './campus.js'
-import {bambooGallery,galleryFinish,schoolFitout} from './classes.js'
+import {bambooGallery,galleryFinish,middleTiles,schoolFitout} from './classes.js'
 
 const {PI,cos,sin}=Math
 const motto=['为学生一生奠基','为民族未来负责']
@@ -556,7 +556,7 @@ export function middleCrossing(b,env){
   cloister(b,env,100)
   // Keep the original overhead connection. Match the ground-floor returns to
   // the interior openings, leaving the existing campus walk through the centre.
-  const {x,width,end,ramp}=middlePassage
+  const {x,width,end}=middlePassage
   for(const side of [-1,1]){
     const z=100+side*(end-.1)
     for(const [a,c] of [[-4.55,x-width/2],[x+width/2,4.55]]){
@@ -564,8 +564,24 @@ export function middleCrossing(b,env){
       env.block((a+c)/2,z,c-a,.171)
     }
     b.box(x,3.144,z,width,.872,.171,b.m.plaster)
-    b.box(x,.025,100+side*(end+ramp/2),width,.08,Math.hypot(ramp,.13),b.m.tile)
-      .rotation.x=side*Math.atan2(.13,ramp)
+  }
+}
+
+// Keep the through-floor visible on both sides of the moving portal clip.
+export function middleFloor(b){
+  const {x,width,end,ramp}=middlePassage,w=width/2,top=w-.3
+  b.group(0,.13,100,0,()=>middleTiles(b))
+  for(const side of [-1,1]){
+    // The two lateral triangles follow the edge slopes in groundHeight.
+    const z=side*ramp,g=new T.BufferGeometry()
+    const points=[[-w,0,0],[-top,.13,0],[top,.13,0],[w,0,0],[-w,0,z],[w,0,z]]
+    const indices=[0,4,1,1,4,2,2,4,5,2,5,3]
+    const vertices=(side<0?indices.reverse():indices).map(i=>points[i])
+    const tile=b.m.tile.userData.tile||1
+    g.setAttribute('position',new T.Float32BufferAttribute(vertices.flat(),3))
+    g.setAttribute('uv',new T.Float32BufferAttribute(vertices.flatMap(([u,,v])=>[u/tile,-v/tile]),2))
+    g.computeVertexNormals()
+    b.put(g,b.m.tile,x,0,100+side*end)
   }
 }
 

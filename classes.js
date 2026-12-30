@@ -25,11 +25,18 @@ function galleryFloor(b,length,width,n){
   for(let i=0;i<4;i++)floor.geometry.attributes.uv.setX(i,i%2*n*2)
 }
 
+// Match the ends of bambooGallery and stop at the first tread of the main stair.
+export function middleTiles(b){
+  b.group(-1.18,0,-1.505,PI/2,()=>galleryFloor(b,10.47,5.48,3))
+  b.group(0,0,5.235,PI,()=>galleryFloor(b,10.388,3.01,3))
+  b.group(4.35,0,1.835,PI,()=>galleryFloor(b,5.58,3.79,1))
+}
+
 // Local +X follows the gallery. The classroom doors are on the +Z side.
-export function galleryFinish(b,length,width,lamp){
+export function galleryFinish(b,length,width,lamp,floor=true){
   const {m,box,rod,cylinder}=b
   const n=Math.round(length/3.88),step=length/n
-  galleryFloor(b,length,width,n)
+  if(floor)galleryFloor(b,length,width,n)
   const rack=width/2-.453
   for(let i=-1;i<=1;i++)rod([-length/2,3.117,rack+i*.134],[length/2,3.117,rack+i*.134],.054,0xdedbd0,.054,10)
   for(let i=0;i<n;i++){
@@ -409,7 +416,7 @@ export function lessons(b,block,key,{windows,desk,book,lamp,glass},seated,solids
   for(let level=0;level<(east?4:1);level++)group(0,level*jinheHeight,0,0,()=>{
     if(east){
       const cursor=solids.length
-      teachingInterior(b,level,block,{windows,glass,lamp,schoolFitout,bambooGallery,galleryFinish})
+      teachingInterior(b,level,block,{windows,glass,lamp,schoolFitout,bambooGallery,galleryFinish,middleTiles})
       group(0,0,0,PI,()=>{
         fitClasses(level,eastBays,eastClasses[level])
         if(level>1)fitClasses(level,westBays,upperWest[level])

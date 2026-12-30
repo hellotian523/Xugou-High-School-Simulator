@@ -20,6 +20,18 @@ function checkPassage(key,inside,env,free){
     groundHeight(u,v)!==null&&!blocked(u,v,env.solids)
   const height=p=>floorAt(p.room,p.x,p.z,p.level)
   const start=failures.length
+  // A smooth walkStep can conceal a flat slab or an unsupported threshold.
+  // Sample both ends closely enough to catch a shifted ramp's vertical face.
+  const down=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0),0,.7)
+  function rampSupport(room,group,u,v,paths,length,dir){
+    const offset=room?rooms[room].site[1]:0
+    for(const dx of paths)for(const d of [.001,length/4,length/2,length*.75,length-.001]){
+      const px=u+dx,pz=v+dir*d,y=floorAt(room,px,pz,0)
+      down.ray.origin.set(px,.45-offset,pz)
+      const hit=down.intersectObject(group)[0],surface=hit&&hit.point.y+offset
+      check(Math.abs(surface-y)<.005,key,'threshold mesh height',px,pz,y,surface)
+    }
+  }
   function walk(label,wing,points){
     let p=localPose(null,{x:points[0][0],z:cz+points[0][1]})
     for(const [u,v] of points.slice(1)){
@@ -37,6 +49,18 @@ function checkPassage(key,inside,env,free){
     }
   }
   const wing=spots[key],door=[wing.x,wing.z-cz+.82]
+  const entry=rooms[key].door,span=entry.half-.03
+  rampSupport(key,inside.root,entry.x,entry.z,[-span,0,span],.55,-1)
+  if(key==='east'){
+    env.middleFloor.updateMatrixWorld(true)
+    env.middleCrossing.updateMatrixWorld(true)
+    // The exterior view needs continuous tiles even when the indoor slab is clipped.
+    for(const z of [-end+.001,3.73-.001,3.73+.001,end-.001]){
+      down.ray.origin.set(x,.45,cz+z)
+      const hit=down.intersectObject(env.middleFloor)[0]
+      check(Math.abs(hit?.point.y-rooms[key].site[1]-.008)<.001,key,'middle tile seam',x,z,hit?.point.y)
+    }
+  }
   for(const side of [-1,1]){
     const middle=[x,side*outsideZ],path=[door,[wing.x,5.14],[x,5.14],middle]
     walk('wing to middle',key,path)
@@ -51,6 +75,9 @@ function checkPassage(key,inside,env,free){
       }
     }
     if(key!=='east')continue
+    // The outer paths cross the 30 cm side slopes as well as the main incline.
+    const core=width/2-.34,edge=width/2-.09
+    rampSupport(null,env.middleFloor,x,cz+side*end,[-edge,-core,0,core,edge],ramp,side)
     for(const d of [-1,1]){
       const u=x+d*(width/2+.19)
       let p=localPose(null,{x:u,z:cz+side*outsideZ})
@@ -62,7 +89,6 @@ function checkPassage(key,inside,env,free){
       const ray=new T.Raycaster(new T.Vector3(u,1.68,side*outsideZ),new T.Vector3(0,0,-side),0,outsideZ*2)
       check(!ray.intersectObject(inside.root).length,key,'blocked indoor passage',u,side)
       ray.ray.origin.z+=cz
-      env.middleCrossing.updateMatrixWorld(true)
       check(!ray.intersectObject(env.middleCrossing).length,key,'blocked outdoor passage',u,side)
     }
   }
@@ -83,7 +109,7 @@ function checkPassage(key,inside,env,free){
     }
     check(transitions===2&&!room,key,'tour must enter and exit once',transitions)
   }
-  if(failures.length===start)console.log('PASS',key,'middle passage, both wing connections and upper barriers'+
+  if(failures.length===start)console.log('PASS',key,'threshold surfaces, middle passage, both wing connections and upper barriers'+
     (key==='east'?', jambs, sightlines and x=0 tour':''))
 }
 function checkTeaching(key,inside,canStand){
