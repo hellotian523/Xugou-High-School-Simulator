@@ -115,41 +115,6 @@ export function classPlate(b,number){
   }
 }
 
-function doorPendant(b){
-  const {box,rod,m}=b
-  for(const x of [-.472,0,.472]){
-    rod([x,2.481,-.051],[x,2.481,0],.009,m.black)
-    rod([x,2.482,0],[x,2.435,0],.008,m.black)
-  }
-  // Keep the tassel to the side of the open walk-through.
-  const x=.472
-  rod([x,2.439,0],[x,1.886,0],.004,m.gold,.004,6)
-  if(!m.luckyShade){
-    const map=drawn(768,256,c=>{
-      c.fillStyle='#ab1022';c.fillRect(0,0,768,256)
-      for(const u of [0,192,384,576,768]){
-        c.fillStyle=u%384?'#16553c':'#e65a63'
-        c.fillRect(u-76,16,152,222)
-        c.strokeStyle='#edb24e';c.lineWidth=6;c.strokeRect(u-76,16,152,222)
-        if(u%384)continue
-        c.fillStyle='#ab1022';c.fillRect(u-80,0,160,114)
-        c.fillStyle='#ffe060';c.beginPath();c.moveTo(u,21);c.lineTo(u+69,68)
-        c.lineTo(u,111);c.lineTo(u-69,68);c.closePath();c.fill()
-        c.fillStyle='#661121';c.font='bold 49px KaiTi,serif';c.textAlign='center'
-        c.fillText('福',u,84)
-        c.font='bold 40px KaiTi,serif';c.fillText('平 安',u,162);c.fillText('喜 乐',u,211)
-      }
-    })
-    m.luckyShade=new T.MeshStandardMaterial({map,side:T.DoubleSide,roughness:.85})
-  }
-  const arc=[[.141,1.972],[.136,2.032],[.119,2.092],[.089,2.152],[.004,2.213]]
-  b.put(new T.LatheGeometry(arc.map(([r,y])=>new T.Vector2(r,y)),24,-PI),m.luckyShade,x,0,0)
-  for(const d of [-1,1])b.put(new T.TorusGeometry(.024,.006,6,12),m.red,x+d*.021,1.91,0)
-  b.ball(x,1.91,0,.026,m.red,10)
-  b.cylinder(x,1.775,0,.033,.219,m.red,.013,12)
-  box(x,1.662,0,.009,.012,.009,m.gold)
-}
-
 // The north and middle blocks share the door and window module.
 export function schoolFitout(b,block,glass,skirt=paint){
   const {box,sign,m}=b
@@ -227,14 +192,20 @@ export function schoolFitout(b,block,glass,skirt=paint){
       }else partition(cx+d*(width-end)/2,-3.73,end,.154)
       const x=cx+d*(width/2-end-.838)
       panel(x,3.181,1.676,.538,.158)
-      const transom=review&&d<0&&glass
+      const transom=review&&glass
       box(x,2.715,-3.73,1.674,.417,.053,transom?glass:bamboo?m.wallGlass:m.window)
       for(const a of [-1,1])box(x+a*.791,1.246,-3.73,.084,2.506,.207,trim)
       box(x,2.474,-3.73,1.676,.092,.218,trim)
       box(x,2.92,-3.73,1.676,.054,.213,trim)
-      if(review&&d<0)b.group(x,0,-3.859,PI,()=>doorPendant(b))
+      if(review&&d<0)for(const u of [x-.472,x,x+.472]){
+        b.rod([u,2.481,-3.808],[u,2.481,-3.859],.009,m.black)
+        b.rod([u,2.482,-3.859],[u,2.435,-3.859],.008,m.black)
+      }
       if(/^24\d\d/.test(title)){
-        if(d===-1)b.group(x-.687,0,-4.043,0,()=>classPlate(b,title.slice(0,4)))
+        if(d===-1){
+          b.group(x-.687,0,-4.043,0,()=>classPlate(b,title.slice(0,4)))
+          block(x-.687,-4.043,.075,.285)
+        }
       }else{
         box(x,2.791,-3.852,1.401,.311,.11,trim)
         sign(title,x,2.791,-3.915,1.293,.226,'#fffbe9').rotation.y=PI

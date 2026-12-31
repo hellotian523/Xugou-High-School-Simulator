@@ -1,6 +1,7 @@
 const assert=require('node:assert/strict')
 const T=require('three')
 const {makeWorld,rooms,spots,surfaces,outside,inRoom,groundHeight,constructRoom,worldPose,localPose,
+       eastBays,eastClasses,eastDoorInsets,westBays,upperWest,
        floorAt,walkStep,nextLevel,roomName,insidePath,middlePassage,inMiddlePassage,approach}=require('./check-world.cjs')
 const requested=process.argv.slice(2)
 const failures=[]
@@ -112,6 +113,26 @@ function checkPassage(key,inside,env,free){
   if(failures.length===start)console.log('PASS',key,'threshold surfaces, middle passage, both wing connections and upper barriers'+
     (key==='east'?', jambs, sightlines and x=0 tour':''))
 }
+function checkTeachingDoors(key,canStand){
+  const [front,rear]=eastDoorInsets
+  for(const [level,row] of eastClasses.entries()){
+    for(const [ids,bays] of [[row,eastBays],[upperWest[level],westBays]])for(const [i,id] of ids.entries()){
+      const [cx,width]=bays[i],east=cx+width/2-front
+      const wing=(cx<0?'西翼':'东翼')+'一二三四'[level]+'层 · '
+      // The projecting sign can intersect the eye before the wall blocks the player.
+      check(!canStand(key,east+.687,4.16,level),key,'walked into class plate',id)
+      for(const x of [cx-width/2+rear,east]){
+        let p={room:key,x,z:5.14,level}
+        for(const dir of [-1,1]){
+          for(let step=0;step<58;step++)p=walkStep(p,0,dir*.05,canStand)
+          const target=dir<0?2.24:5.14,label=roomName(key,p.x,p.z,p.level)
+          check(p.room===key&&p.level===level&&Math.abs(p.z-target)<1e-6&&
+            label===wing+(dir<0?id+' 班':'外廊'),key,'class doorway or label',id,x,dir,p.z,label)
+        }
+      }
+    }
+  }
+}
 function checkTeaching(key,inside,canStand){
   const {teachingSteps,site}=rooms[key],entry=spots[key],exit=spots[key==='east'?'school':'east']
   const gallery=5.14,route=[[entry.x,gallery,0]]
@@ -137,6 +158,7 @@ function checkTeaching(key,inside,canStand){
   }
   // Both entry keys build the same geometry. Probe every tread once.
   if(key!=='school')return
+  checkTeachingDoors(key,canStand)
   const down=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0),0,.32)
   const up=new T.Raycaster(new T.Vector3(),new T.Vector3(0,1,0),0,2.24)
   function support(x,z,y,level){

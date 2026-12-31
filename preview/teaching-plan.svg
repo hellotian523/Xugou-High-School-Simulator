@@ -1,0 +1,581 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1776" height="1454" viewBox="0 0 1776 1454" role="img" aria-labelledby="title desc" xml:lang="zh-CN" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif"><title id="title">徐沟中学中楼四层平面与实走示意</title><desc id="desc">上北下南。四层教室按西向东排列。由东翼南门进入，经过一层 2421 班，东梯至二层 2417 班，经主梯到三层 2413 班、四层 2403 班，随后沿主梯下楼并由原门离开。西翼斜纹区域内部分间未知。</desc>
+<defs><pattern id="blank" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(36)"><rect width="12" height="12" fill="#f3f4ee"/><path d="M0 0V12" stroke="#d8dfd9" stroke-width="3"/></pattern></defs>
+<rect x="0" y="0" width="1776" height="1454" fill="#fbfcf8"/>
+<rect x="0" y="0" width="1776" height="10" fill="#00695f"/>
+<text x="55" y="53" fill="#00695f" font-size="19" font-weight="700" text-anchor="start">徐沟中学  /  2024 级  /  R41 候选</text>
+<text x="53" y="117" fill="#152e36" font-size="47" font-weight="700" text-anchor="start">中楼四层平面与实走示意</text>
+<text x="55" y="160" fill="#415e65" font-size="21" font-weight="500" text-anchor="start">上北下南，左西右东。四层同尺度，班号依报到图排列。</text>
+<rect x="817" y="42" width="31" height="21" fill="#d8eee7" stroke="#29494f" stroke-width="1" rx="2"/>
+<text x="860" y="60" fill="#152e36" font-size="19" font-weight="600" text-anchor="start">已标班位</text>
+<rect x="997" y="42" width="31" height="21" fill="#faeaca" stroke="#29494f" stroke-width="1" rx="2"/>
+<text x="1040" y="60" fill="#152e36" font-size="19" font-weight="600" text-anchor="start">走廊与门厅</text>
+<rect x="1207" y="42" width="31" height="21" fill="#dbedf6" stroke="#29494f" stroke-width="1" rx="2"/>
+<text x="1250" y="60" fill="#152e36" font-size="19" font-weight="600" text-anchor="start">楼梯</text>
+<rect x="1340" y="42" width="31" height="21" fill="url(#blank)" stroke="#29494f" stroke-width="1" rx="2"/>
+<text x="1383" y="60" fill="#152e36" font-size="19" font-weight="600" text-anchor="start">分间未知</text>
+<path d="M817 102L874 102" fill="none" stroke="#016c60" stroke-width="4"/>
+<path d="M8 0L-6 -6L-3 0L-6 6Z" fill="#016c60" transform="translate(874 102) rotate(0) scale(1)"/>
+<text x="891" y="109" fill="#152e36" font-size="19" font-weight="600" text-anchor="start">上楼与进班</text>
+<path d="M1037 102L1094 102" fill="none" stroke="#b04c20" stroke-width="4" stroke-dasharray="9 4"/>
+<path d="M8 0L-6 -6L-3 0L-6 6Z" fill="#b04c20" transform="translate(1094 102) rotate(0) scale(1)"/>
+<text x="1111" y="109" fill="#152e36" font-size="19" font-weight="600" text-anchor="start">主梯返回</text>
+<path d="M1236 102L1274 102" fill="none" stroke="#3086a3" stroke-width="5"/>
+<text x="1285" y="109" fill="#152e36" font-size="19" font-weight="600" text-anchor="start">窗带</text>
+<path d="M1379 102L1390 102" fill="none" stroke="#29494f" stroke-width="3"/>
+<path d="M1409 102L1420 102" fill="none" stroke="#29494f" stroke-width="3"/>
+<text x="1430" y="109" fill="#152e36" font-size="19" font-weight="600" text-anchor="start">门洞</text>
+<rect x="1511" y="89" width="14" height="24" fill="#82b9ab" stroke="#29494f" stroke-width="1"/>
+<text x="1537" y="109" fill="#152e36" font-size="19" font-weight="600" text-anchor="start">讲台</text>
+<text x="817" y="156" fill="#415e65" font-size="19" font-weight="500" text-anchor="start">绿色圆点标出实走到访的教室。</text>
+<path d="M1339 150L1459 150" fill="none" stroke="#29494f" stroke-width="2.5"/>
+<path d="M1339 143L1339 156" fill="none" stroke="#29494f" stroke-width="2.5"/>
+<path d="M1399 143L1399 156" fill="none" stroke="#29494f" stroke-width="2.5"/>
+<path d="M1459 143L1459 156" fill="none" stroke="#29494f" stroke-width="2.5"/>
+<text x="1473" y="156" fill="#415e65" font-size="18" font-weight="600" text-anchor="start">10 米</text>
+<path fill="#194653" d="M1650 36L1670 112L1650 99L1630 112Z"/><path fill="#88b9af" d="M1650 45V96L1665 105Z"/>
+<text x="1650" y="146" fill="#00695f" font-size="22" font-weight="700" text-anchor="middle">北</text>
+<path d="M55 187L1720 187" fill="none" stroke="#b6c7c2" stroke-width="2"/>
+<g id="floor-1"><title>一层，共 5 个班位</title>
+<text x="55" y="315" fill="#152e36" font-size="36" font-weight="700" text-anchor="start">一层</text>
+<text x="55" y="356" fill="#415e65" font-size="20" font-weight="600" text-anchor="start">5 个班位</text>
+<text x="55" y="392" fill="#016c60" font-size="23" font-weight="700" text-anchor="start">2421</text>
+<circle cx="125" cy="384" r="5" fill="#016c60" stroke="#016c60" stroke-width="0"/>
+<rect x="170.6" y="253" width="1546.8" height="161.76" fill="#faeaca" stroke="#29494f" stroke-width="2.6"/>
+<rect x="170.6" y="253" width="715.2" height="125.64" fill="url(#blank)" stroke="#29494f" stroke-width="2"/>
+<path d="M172.4 253L213.75 253" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M219.94 253L261.42 253" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M267.61 253L309.09 253" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M315.28 253L356.76 253" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M362.96 253L404.44 253" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M410.63 253L452.11 253" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M458.3 253L499.78 253" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M505.97 253L547.45 253" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M553.64 253L595.12 253" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M601.32 253L642.8 253" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M648.99 253L690.47 253" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M696.66 253L738.14 253" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M744.33 253L785.81 253" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M792 253L833.48 253" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M839.68 253L881.16 253" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M515 378.64L541.4 378.64" fill="none" stroke="#faeaca" stroke-width="4"/>
+<rect x="318.2" y="292.84" width="330" height="48" fill="#f3f4ee" rx="2"/>
+<text x="483.2" y="324.84" fill="#415e65" font-size="23" font-weight="600" text-anchor="middle">西翼分间及用途未知</text>
+<text x="483.2" y="403.64" fill="#6e531f" font-size="19" font-weight="700" text-anchor="middle">南 侧 外 廊</text>
+<rect x="886.64" y="254.32" width="8.28" height="124.32" fill="url(#blank)"/>
+<path d="M895.76 253L895.76 378.64" fill="none" stroke="#29494f" stroke-width="2"/>
+<rect x="1032.08" y="253" width="105.24" height="125.64" fill="#d8eee7" stroke="#29494f" stroke-width="2" id="room-2424"/>
+<path d="M1033.88 253L1045.16 253" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1057.68 253L1092.83 253" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1105.36 253L1135.52 253" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1035.45 378.64L1053.43 378.64" fill="none" stroke="#faeaca" stroke-width="4" class="room-door"/>
+<path d="M1115.97 378.64L1133.95 378.64" fill="none" stroke="#faeaca" stroke-width="4" class="room-door"/>
+<path d="M1069.82 378.64L1099.58 378.64" fill="none" stroke="#3086a3" stroke-width="4" class="gallery-pane"/>
+<rect x="1119.44" y="280.96" width="16.8" height="71.76" fill="#82b9ab" stroke="#29494f" stroke-width="1" class="stage"/>
+<text x="1084.7" y="325.84" fill="#152e36" font-size="24" font-weight="700" text-anchor="middle" data-class="2424">2424</text>
+<rect x="1137.32" y="253" width="135.12" height="125.64" fill="#d8eee7" stroke="#29494f" stroke-width="2" id="room-2423"/>
+<path d="M1155.28 253L1188.17 253" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1200.7 253L1235.84 253" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1248.37 253L1270.64 253" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1140.69 378.64L1158.67 378.64" fill="none" stroke="#faeaca" stroke-width="4" class="room-door"/>
+<path d="M1251.09 378.64L1269.07 378.64" fill="none" stroke="#faeaca" stroke-width="4" class="room-door"/>
+<path d="M1190 378.64L1219.76 378.64" fill="none" stroke="#3086a3" stroke-width="4" class="gallery-pane"/>
+<rect x="1254.56" y="280.96" width="16.8" height="71.76" fill="#82b9ab" stroke="#29494f" stroke-width="1" class="stage"/>
+<text x="1204.88" y="325.84" fill="#152e36" font-size="27" font-weight="700" text-anchor="middle" data-class="2423">2423</text>
+<rect x="1272.44" y="253" width="135.12" height="125.64" fill="#d8eee7" stroke="#29494f" stroke-width="2" id="room-2422"/>
+<path d="M1298.3 253L1331.19 253" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1343.72 253L1378.86 253" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1391.39 253L1405.76 253" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1275.81 378.64L1293.79 378.64" fill="none" stroke="#faeaca" stroke-width="4" class="room-door"/>
+<path d="M1386.21 378.64L1404.19 378.64" fill="none" stroke="#faeaca" stroke-width="4" class="room-door"/>
+<path d="M1325.12 378.64L1354.88 378.64" fill="none" stroke="#3086a3" stroke-width="4" class="gallery-pane"/>
+<rect x="1389.68" y="280.96" width="16.8" height="71.76" fill="#82b9ab" stroke="#29494f" stroke-width="1" class="stage"/>
+<text x="1340" y="325.84" fill="#152e36" font-size="27" font-weight="700" text-anchor="middle" data-class="2422">2422</text>
+<rect x="1407.56" y="253" width="135.12" height="125.64" fill="#b9e1d4" stroke="#29494f" stroke-width="2" id="room-2421"/>
+<path d="M1409.36 253L1424.28 253" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1441.32 253L1474.2 253" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1486.73 253L1521.88 253" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1410.93 378.64L1428.91 378.64" fill="none" stroke="#faeaca" stroke-width="4" class="room-door"/>
+<path d="M1521.33 378.64L1539.31 378.64" fill="none" stroke="#faeaca" stroke-width="4" class="room-door"/>
+<path d="M1460.24 378.64L1490 378.64" fill="none" stroke="#3086a3" stroke-width="4" class="gallery-pane"/>
+<rect x="1524.8" y="280.96" width="16.8" height="71.76" fill="#82b9ab" stroke="#29494f" stroke-width="1" class="stage"/>
+<text x="1475.12" y="325.84" fill="#016c60" font-size="27" font-weight="700" text-anchor="middle" data-class="2421">2421</text>
+<rect x="1542.68" y="253" width="135.12" height="125.64" fill="#d8eee7" stroke="#29494f" stroke-width="2" id="room-2420"/>
+<path d="M1544.48 253L1567.29 253" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1584.33 253L1617.22 253" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1629.75 253L1664.89 253" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1546.05 378.64L1564.03 378.64" fill="none" stroke="#faeaca" stroke-width="4" class="room-door"/>
+<path d="M1656.45 378.64L1674.43 378.64" fill="none" stroke="#faeaca" stroke-width="4" class="room-door"/>
+<path d="M1595.36 378.64L1625.12 378.64" fill="none" stroke="#3086a3" stroke-width="4" class="gallery-pane"/>
+<rect x="1659.92" y="280.96" width="16.8" height="71.76" fill="#82b9ab" stroke="#29494f" stroke-width="1" class="stage"/>
+<text x="1610.24" y="325.84" fill="#152e36" font-size="27" font-weight="700" text-anchor="middle" data-class="2420">2420</text>
+<rect x="962.72" y="253" width="66.96" height="80.16" fill="#dbedf6" stroke="#29494f" stroke-width="2" class="stair"/>
+<path d="M962.72 333.16L996.92 333.16" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M962.72 329.62L996.92 329.62" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M962.72 326.08L996.92 326.08" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M962.72 322.54L996.92 322.54" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M962.72 319L996.92 319" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M962.72 315.46L996.92 315.46" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M962.72 311.92L996.92 311.92" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M962.72 308.38L996.92 308.38" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M962.72 304.84L996.92 304.84" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M962.72 301.3L996.92 301.3" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M962.72 297.76L996.92 297.76" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M962.72 294.22L996.92 294.22" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M996.92 333.16L996.92 290.68" fill="none" stroke="#2a658c" stroke-width="1.7"/>
+<path d="M996.92 251L996.92 235" fill="none" stroke="#2a658c" stroke-width="1.6"/>
+<text x="1006.92" y="238" fill="#2a658c" font-size="18" font-weight="700" text-anchor="start">主梯  1–4 层</text>
+<rect x="1677.8" y="253" width="39.6" height="100.32" fill="#dbedf6" stroke="#29494f" stroke-width="2" class="stair"/>
+<path d="M1677.8 353.32L1697.6 353.32" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M1677.8 349.48L1697.6 349.48" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M1677.8 345.64L1697.6 345.64" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M1677.8 341.8L1697.6 341.8" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M1677.8 337.96L1697.6 337.96" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M1677.8 334.12L1697.6 334.12" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M1677.8 330.28L1697.6 330.28" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M1677.8 326.44L1697.6 326.44" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M1677.8 322.6L1697.6 322.6" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M1677.8 318.76L1697.6 318.76" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M1677.8 314.92L1697.6 314.92" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M1677.8 311.08L1697.6 311.08" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M1697.6 353.32L1697.6 307.24" fill="none" stroke="#2a658c" stroke-width="1.7"/>
+<path d="M1682.12 253L1710.2 253" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M1697.6 251L1697.6 235" fill="none" stroke="#2a658c" stroke-width="1.6"/>
+<text x="1688.6" y="238" fill="#2a658c" font-size="18" font-weight="700" text-anchor="end">东梯  1–2 层</text>
+<rect x="1174.28" y="414.76" width="91.44" height="13.32" fill="#faeaca" stroke="#29494f" stroke-width="2"/>
+<path d="M1175.36 414.76L1264.64 414.76" fill="none" stroke="#faeaca" stroke-width="4"/>
+<path d="M1175.48 428.08L1207.16 428.08" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M1264.52 428.08L1232.84 428.08" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M1207.18 428.08L1232.82 428.08" fill="none" stroke="#faeaca" stroke-width="4" class="entrance"/>
+<text x="1242" y="449.08" fill="#00695f" font-size="20" font-weight="700" text-anchor="start">东翼南门 · 起终点</text>
+<rect x="622.28" y="414.76" width="91.44" height="13.32" fill="#faeaca" stroke="#29494f" stroke-width="2"/>
+<path d="M623.36 414.76L712.64 414.76" fill="none" stroke="#faeaca" stroke-width="4"/>
+<path d="M623.48 428.08L655.16 428.08" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M712.52 428.08L680.84 428.08" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M655.18 428.08L680.82 428.08" fill="none" stroke="#faeaca" stroke-width="4" class="entrance"/>
+<path d="M8 0L-6 -6L-3 0L-6 6Z" fill="#00695f" transform="translate(668 442.84) rotate(-90) scale(1.15)"/>
+<text x="686" y="449.08" fill="#00695f" font-size="19" font-weight="700" text-anchor="start">西翼南门</text>
+<path d="M904.04 253L954.44 253" fill="none" stroke="#faeaca" stroke-width="5" class="entrance"/>
+<path d="M8 0L-6 -6L-3 0L-6 6Z" fill="#00695f" transform="translate(929.24 241) rotate(90) scale(1.1)"/>
+<text x="916.24" y="238" fill="#00695f" font-size="18" font-weight="700" text-anchor="end">中廊北口</text>
+<path d="M904.04 414.76L954.44 414.76" fill="none" stroke="#faeaca" stroke-width="5" class="entrance"/>
+<path d="M8 0L-6 -6L-3 0L-6 6Z" fill="#00695f" transform="translate(929.24 426.76) rotate(-90) scale(1.1)"/>
+<text x="946.24" y="449.08" fill="#00695f" font-size="19" font-weight="700" text-anchor="start">中廊南口</text>
+<circle cx="895.76" cy="296.8" r="6" fill="#9c3654" stroke="#fbfcf8" stroke-width="1.5"/>
+<path d="M895.76 296.8L824 296.8" fill="none" stroke="#9c3654" stroke-width="1.6"/>
+<rect x="639" y="276.8" width="185" height="40" fill="#f3f4ee"/>
+<text x="816" y="303.8" fill="#9c3654" font-size="18" font-weight="700" text-anchor="end">女厕门 · 内部未知</text>
+<text x="929.24" y="297.4" fill="#6e531f" font-size="18" font-weight="700" text-anchor="middle">中</text>
+<text x="929.24" y="322.6" fill="#6e531f" font-size="18" font-weight="700" text-anchor="middle">廊</text>
+<path d="M1223.84 454.48L1223.84 395.56L1686.66 395.56L1686.66 283.25L1694.48 283.25" fill="none" stroke="#fbfcf8" stroke-width="6.2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1223.84 454.48L1223.84 395.56L1686.66 395.56L1686.66 283.25L1694.48 283.25" fill="none" stroke="#016c60" stroke-width="3.7" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M8 0L-6 -6L-3 0L-6 6Z" fill="#016c60" transform="translate(1223.84 434.92) rotate(-90) scale(1.05)"/>
+<path d="M8 0L-6 -6L-3 0L-6 6Z" fill="#016c60" transform="translate(1340 395.56) rotate(0) scale(1.05)"/>
+<path d="M8 0L-6 -6L-3 0L-6 6Z" fill="#016c60" transform="translate(1592 395.56) rotate(0) scale(1.05)"/>
+<path d="M8 0L-6 -6L-3 0L-6 6Z" fill="#016c60" transform="translate(1686.66 337.48) rotate(-90) scale(1.05)"/>
+<path d="M1418.76 395.56L1418.76 298.46" fill="none" stroke="#fbfcf8" stroke-width="6.2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1418.76 395.56L1418.76 298.46" fill="none" stroke="#016c60" stroke-width="3.7" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1418.76" cy="298.46" r="6.2" fill="#016c60" stroke="#ffffff" stroke-width="2.4"/>
+<path d="M981.45 278.74L981.45 391.6L931.46 391.6L931.46 400.24L1215.97 400.24L1215.97 453.88" fill="none" stroke="#fbfcf8" stroke-width="6.2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M981.45 278.74L981.45 391.6L931.46 391.6L931.46 400.24L1215.97 400.24L1215.97 453.88" fill="none" stroke="#b04c20" stroke-width="3.7" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 6"/>
+<path d="M931.46 391.6L931.46 330.24" fill="none" stroke="#fbfcf8" stroke-width="6.2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M931.46 391.6L931.46 330.24" fill="none" stroke="#b04c20" stroke-width="3.7" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 6"/>
+<path d="M8 0L-6 -6L-3 0L-6 6Z" fill="#b04c20" transform="translate(981.45 341.44) rotate(90) scale(1.05)"/>
+<path d="M8 0L-6 -6L-3 0L-6 6Z" fill="#b04c20" transform="translate(1112 400.24) rotate(0) scale(1.05)"/>
+<path d="M8 0L-6 -6L-3 0L-6 6Z" fill="#b04c20" transform="translate(1215.97 452.44) rotate(90) scale(1.05)"/>
+</g>
+<g id="floor-2"><title>二层，共 5 个班位</title>
+<path d="M55 471L1720 471" fill="none" stroke="#d7e0db" stroke-width="1.6"/>
+<text x="55" y="585" fill="#152e36" font-size="36" font-weight="700" text-anchor="start">二层</text>
+<text x="55" y="626" fill="#415e65" font-size="20" font-weight="600" text-anchor="start">5 个班位</text>
+<text x="55" y="662" fill="#016c60" font-size="23" font-weight="700" text-anchor="start">2417</text>
+<circle cx="125" cy="654" r="5" fill="#016c60" stroke="#016c60" stroke-width="0"/>
+<rect x="170.6" y="523" width="1546.8" height="161.76" fill="#faeaca" stroke="#29494f" stroke-width="2.6"/>
+<rect x="170.6" y="523" width="715.2" height="125.64" fill="url(#blank)" stroke="#29494f" stroke-width="2"/>
+<path d="M172.4 523L213.75 523" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M219.94 523L261.42 523" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M267.61 523L309.09 523" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M315.28 523L356.76 523" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M362.96 523L404.44 523" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M410.63 523L452.11 523" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M458.3 523L499.78 523" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M505.97 523L547.45 523" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M553.64 523L595.12 523" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M601.32 523L642.8 523" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M648.99 523L690.47 523" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M696.66 523L738.14 523" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M744.33 523L785.81 523" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M792 523L833.48 523" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M839.68 523L881.16 523" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M515 648.64L541.4 648.64" fill="none" stroke="#faeaca" stroke-width="4"/>
+<rect x="318.2" y="562.84" width="330" height="48" fill="#f3f4ee" rx="2"/>
+<text x="483.2" y="594.84" fill="#415e65" font-size="23" font-weight="600" text-anchor="middle">西翼分间及用途未知</text>
+<text x="483.2" y="673.64" fill="#6e531f" font-size="19" font-weight="700" text-anchor="middle">南 侧 外 廊</text>
+<rect x="886.64" y="524.32" width="8.28" height="124.32" fill="url(#blank)"/>
+<path d="M895.76 523L895.76 648.64" fill="none" stroke="#29494f" stroke-width="2"/>
+<rect x="1032.08" y="523" width="105.24" height="125.64" fill="#d8eee7" stroke="#29494f" stroke-width="2" id="room-2415"/>
+<path d="M1033.88 523L1045.16 523" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1057.68 523L1092.83 523" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1105.36 523L1135.52 523" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1035.45 648.64L1053.43 648.64" fill="none" stroke="#faeaca" stroke-width="4" class="room-door"/>
+<path d="M1115.97 648.64L1133.95 648.64" fill="none" stroke="#faeaca" stroke-width="4" class="room-door"/>
+<path d="M1069.82 648.64L1099.58 648.64" fill="none" stroke="#3086a3" stroke-width="4" class="gallery-pane"/>
+<rect x="1119.44" y="550.96" width="16.8" height="71.76" fill="#82b9ab" stroke="#29494f" stroke-width="1" class="stage"/>
+<text x="1084.7" y="595.84" fill="#152e36" font-size="24" font-weight="700" text-anchor="middle" data-class="2415">2415</text>
+<rect x="1137.32" y="523" width="135.12" height="125.64" fill="#d8eee7" stroke="#29494f" stroke-width="2" id="room-2416"/>
+<path d="M1155.28 523L1188.17 523" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1200.7 523L1235.84 523" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1248.37 523L1270.64 523" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1140.69 648.64L1158.67 648.64" fill="none" stroke="#faeaca" stroke-width="4" class="room-door"/>
+<path d="M1251.09 648.64L1269.07 648.64" fill="none" stroke="#faeaca" stroke-width="4" class="room-door"/>
+<path d="M1190 648.64L1219.76 648.64" fill="none" stroke="#3086a3" stroke-width="4" class="gallery-pane"/>
+<rect x="1254.56" y="550.96" width="16.8" height="71.76" fill="#82b9ab" stroke="#29494f" stroke-width="1" class="stage"/>
+<text x="1204.88" y="595.84" fill="#152e36" font-size="27" font-weight="700" text-anchor="middle" data-class="2416">2416</text>
+<rect x="1272.44" y="523" width="135.12" height="125.64" fill="#b9e1d4" stroke="#29494f" stroke-width="2" id="room-2417"/>
+<path d="M1298.3 523L1331.19 523" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1343.72 523L1378.86 523" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1391.39 523L1405.76 523" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1275.81 648.64L1293.79 648.64" fill="none" stroke="#faeaca" stroke-width="4" class="room-door"/>
+<path d="M1386.21 648.64L1404.19 648.64" fill="none" stroke="#faeaca" stroke-width="4" class="room-door"/>
+<path d="M1325.12 648.64L1354.88 648.64" fill="none" stroke="#3086a3" stroke-width="4" class="gallery-pane"/>
+<rect x="1389.68" y="550.96" width="16.8" height="71.76" fill="#82b9ab" stroke="#29494f" stroke-width="1" class="stage"/>
+<text x="1340" y="595.84" fill="#016c60" font-size="27" font-weight="700" text-anchor="middle" data-class="2417">2417</text>
+<rect x="1407.56" y="523" width="135.12" height="125.64" fill="#d8eee7" stroke="#29494f" stroke-width="2" id="room-2418"/>
+<path d="M1409.36 523L1424.28 523" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1441.32 523L1474.2 523" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1486.73 523L1521.88 523" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1410.93 648.64L1428.91 648.64" fill="none" stroke="#faeaca" stroke-width="4" class="room-door"/>
+<path d="M1521.33 648.64L1539.31 648.64" fill="none" stroke="#faeaca" stroke-width="4" class="room-door"/>
+<path d="M1460.24 648.64L1490 648.64" fill="none" stroke="#3086a3" stroke-width="4" class="gallery-pane"/>
+<rect x="1524.8" y="550.96" width="16.8" height="71.76" fill="#82b9ab" stroke="#29494f" stroke-width="1" class="stage"/>
+<text x="1475.12" y="595.84" fill="#152e36" font-size="27" font-weight="700" text-anchor="middle" data-class="2418">2418</text>
+<rect x="1542.68" y="523" width="135.12" height="125.64" fill="#d8eee7" stroke="#29494f" stroke-width="2" id="room-2419"/>
+<path d="M1544.48 523L1567.29 523" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1584.33 523L1617.22 523" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1629.75 523L1664.89 523" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1546.05 648.64L1564.03 648.64" fill="none" stroke="#faeaca" stroke-width="4" class="room-door"/>
+<path d="M1656.45 648.64L1674.43 648.64" fill="none" stroke="#faeaca" stroke-width="4" class="room-door"/>
+<path d="M1595.36 648.64L1625.12 648.64" fill="none" stroke="#3086a3" stroke-width="4" class="gallery-pane"/>
+<rect x="1659.92" y="550.96" width="16.8" height="71.76" fill="#82b9ab" stroke="#29494f" stroke-width="1" class="stage"/>
+<text x="1610.24" y="595.84" fill="#152e36" font-size="27" font-weight="700" text-anchor="middle" data-class="2419">2419</text>
+<rect x="962.72" y="523" width="66.96" height="80.16" fill="#dbedf6" stroke="#29494f" stroke-width="2" class="stair"/>
+<path d="M962.72 603.16L1029.68 603.16" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M962.72 599.62L1029.68 599.62" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M962.72 596.08L1029.68 596.08" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M962.72 592.54L1029.68 592.54" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M962.72 589L1029.68 589" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M962.72 585.46L1029.68 585.46" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M962.72 581.92L1029.68 581.92" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M962.72 578.38L1029.68 578.38" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M962.72 574.84L1029.68 574.84" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M962.72 571.3L1029.68 571.3" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M962.72 567.76L1029.68 567.76" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M962.72 564.22L1029.68 564.22" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M996.92 603.16L996.92 560.68" fill="none" stroke="#2a658c" stroke-width="1.7"/>
+<path d="M996.92 521L996.92 505" fill="none" stroke="#2a658c" stroke-width="1.6"/>
+<text x="1006.92" y="508" fill="#2a658c" font-size="18" font-weight="700" text-anchor="start">主梯  1–4 层</text>
+<rect x="1677.8" y="523" width="39.6" height="100.32" fill="#dbedf6" stroke="#29494f" stroke-width="2" class="stair"/>
+<path d="M1697.6 623.32L1717.4 623.32" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M1697.6 619.48L1717.4 619.48" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M1697.6 615.64L1717.4 615.64" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M1697.6 611.8L1717.4 611.8" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M1697.6 607.96L1717.4 607.96" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M1697.6 604.12L1717.4 604.12" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M1697.6 600.28L1717.4 600.28" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M1697.6 596.44L1717.4 596.44" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M1697.6 592.6L1717.4 592.6" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M1697.6 588.76L1717.4 588.76" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M1697.6 584.92L1717.4 584.92" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M1697.6 581.08L1717.4 581.08" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M1697.6 623.32L1697.6 577.24" fill="none" stroke="#2a658c" stroke-width="1.7"/>
+<path d="M1682.12 523L1710.2 523" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M1697.6 521L1697.6 505" fill="none" stroke="#2a658c" stroke-width="1.6"/>
+<text x="1688.6" y="508" fill="#2a658c" font-size="18" font-weight="700" text-anchor="end">东梯  1–2 层</text>
+<rect x="1174.28" y="684.76" width="91.44" height="13.32" fill="#faeaca" stroke="#29494f" stroke-width="2"/>
+<path d="M1175.36 684.76L1264.64 684.76" fill="none" stroke="#faeaca" stroke-width="4"/>
+<path d="M1184.66 698.08L1255.34 698.08" fill="none" stroke="#3086a3" stroke-width="4"/>
+<rect x="622.28" y="684.76" width="91.44" height="13.32" fill="#faeaca" stroke="#29494f" stroke-width="2"/>
+<path d="M623.36 684.76L712.64 684.76" fill="none" stroke="#faeaca" stroke-width="4"/>
+<path d="M632.66 698.08L703.34 698.08" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M896 523L962.48 523" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M896 684.76L962.48 684.76" fill="none" stroke="#3086a3" stroke-width="4"/>
+<text x="929.24" y="567.4" fill="#6e531f" font-size="18" font-weight="700" text-anchor="middle">中</text>
+<text x="929.24" y="592.6" fill="#6e531f" font-size="18" font-weight="700" text-anchor="middle">廊</text>
+<path d="M1706.44 553.25L1706.44 665.56L977.46 665.56L977.46 549.45" fill="none" stroke="#fbfcf8" stroke-width="6.2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1706.44 553.25L1706.44 665.56L977.46 665.56L977.46 549.45" fill="none" stroke="#016c60" stroke-width="3.7" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M8 0L-6 -6L-3 0L-6 6Z" fill="#016c60" transform="translate(1556 665.56) rotate(180) scale(1.05)"/>
+<path d="M8 0L-6 -6L-3 0L-6 6Z" fill="#016c60" transform="translate(1136 665.56) rotate(180) scale(1.05)"/>
+<path d="M8 0L-6 -6L-3 0L-6 6Z" fill="#016c60" transform="translate(1706.44 596.68) rotate(90) scale(1.05)"/>
+<path d="M8 0L-6 -6L-3 0L-6 6Z" fill="#016c60" transform="translate(977.46 611.08) rotate(-90) scale(1.05)"/>
+<path d="M1285.65 665.56L1285.65 587.99" fill="none" stroke="#fbfcf8" stroke-width="6.2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1285.65 665.56L1285.65 587.99" fill="none" stroke="#016c60" stroke-width="3.7" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1285.65" cy="587.99" r="6.2" fill="#016c60" stroke="#ffffff" stroke-width="2.4"/>
+<path d="M984.87 549.74L984.87 672.64L1016.3 672.64L1016.3 548.74" fill="none" stroke="#fbfcf8" stroke-width="6.2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M984.87 549.74L984.87 672.64L1016.3 672.64L1016.3 548.74" fill="none" stroke="#b04c20" stroke-width="3.7" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 6"/>
+<path d="M8 0L-6 -6L-3 0L-6 6Z" fill="#b04c20" transform="translate(984.87 638.92) rotate(90) scale(1.05)"/>
+<path d="M8 0L-6 -6L-3 0L-6 6Z" fill="#b04c20" transform="translate(1016.3 638.92) rotate(-90) scale(1.05)"/>
+</g>
+<g id="floor-3"><title>三层，共 7 个班位</title>
+<path d="M55 741L1720 741" fill="none" stroke="#d7e0db" stroke-width="1.6"/>
+<text x="55" y="855" fill="#152e36" font-size="36" font-weight="700" text-anchor="start">三层</text>
+<text x="55" y="896" fill="#415e65" font-size="20" font-weight="600" text-anchor="start">7 个班位</text>
+<text x="55" y="932" fill="#016c60" font-size="23" font-weight="700" text-anchor="start">2413</text>
+<circle cx="125" cy="924" r="5" fill="#016c60" stroke="#016c60" stroke-width="0"/>
+<rect x="170.6" y="793" width="1546.8" height="161.76" fill="#faeaca" stroke="#29494f" stroke-width="2.6"/>
+<rect x="170.6" y="793" width="444.96" height="125.64" fill="url(#blank)" stroke="#29494f" stroke-width="2"/>
+<path d="M172.4 793L213.75 793" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M219.94 793L261.42 793" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M267.61 793L309.09 793" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M315.28 793L356.76 793" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M362.96 793L404.44 793" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M410.63 793L452.11 793" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M458.3 793L499.78 793" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M505.97 793L547.45 793" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M553.64 793L595.12 793" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M601.32 793L613.76 793" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M379.88 918.64L406.28 918.64" fill="none" stroke="#faeaca" stroke-width="4"/>
+<rect x="228.08" y="832.84" width="330" height="48" fill="#f3f4ee" rx="2"/>
+<text x="393.08" y="864.84" fill="#415e65" font-size="23" font-weight="600" text-anchor="middle">西翼分间及用途未知</text>
+<text x="393.08" y="943.64" fill="#6e531f" font-size="19" font-weight="700" text-anchor="middle">南 侧 外 廊</text>
+<rect x="886.64" y="794.32" width="8.28" height="124.32" fill="url(#blank)"/>
+<path d="M895.76 793L895.76 918.64" fill="none" stroke="#29494f" stroke-width="2"/>
+<rect x="615.56" y="793" width="135.12" height="125.64" fill="#d8eee7" stroke="#29494f" stroke-width="2" id="room-2414"/>
+<path d="M617.36 793L642.8 793" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M648.99 793L690.47 793" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M696.66 793L738.14 793" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M618.93 918.64L636.91 918.64" fill="none" stroke="#faeaca" stroke-width="4" class="room-door"/>
+<path d="M729.33 918.64L747.31 918.64" fill="none" stroke="#faeaca" stroke-width="4" class="room-door"/>
+<path d="M668.24 918.64L698 918.64" fill="none" stroke="#3086a3" stroke-width="4" class="gallery-pane"/>
+<rect x="732.8" y="820.96" width="16.8" height="71.76" fill="#82b9ab" stroke="#29494f" stroke-width="1" class="stage"/>
+<text x="683.12" y="865.84" fill="#152e36" font-size="27" font-weight="700" text-anchor="middle" data-class="2414">2414</text>
+<rect x="750.68" y="793" width="135.12" height="125.64" fill="#b9e1d4" stroke="#29494f" stroke-width="2" id="room-2413"/>
+<path d="M752.48 793L785.81 793" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M792 793L833.48 793" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M839.68 793L881.16 793" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M754.05 918.64L772.03 918.64" fill="none" stroke="#faeaca" stroke-width="4" class="room-door"/>
+<path d="M864.45 918.64L882.43 918.64" fill="none" stroke="#faeaca" stroke-width="4" class="room-door"/>
+<path d="M803.36 918.64L833.12 918.64" fill="none" stroke="#3086a3" stroke-width="4" class="gallery-pane"/>
+<rect x="867.92" y="820.96" width="16.8" height="71.76" fill="#82b9ab" stroke="#29494f" stroke-width="1" class="stage"/>
+<text x="818.24" y="865.84" fill="#016c60" font-size="27" font-weight="700" text-anchor="middle" data-class="2413">2413</text>
+<rect x="1032.08" y="793" width="105.24" height="125.64" fill="#d8eee7" stroke="#29494f" stroke-width="2" id="room-2412"/>
+<path d="M1033.88 793L1045.16 793" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1057.68 793L1092.83 793" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1105.36 793L1135.52 793" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1035.45 918.64L1053.43 918.64" fill="none" stroke="#faeaca" stroke-width="4" class="room-door"/>
+<path d="M1115.97 918.64L1133.95 918.64" fill="none" stroke="#faeaca" stroke-width="4" class="room-door"/>
+<path d="M1069.82 918.64L1099.58 918.64" fill="none" stroke="#3086a3" stroke-width="4" class="gallery-pane"/>
+<rect x="1119.44" y="820.96" width="16.8" height="71.76" fill="#82b9ab" stroke="#29494f" stroke-width="1" class="stage"/>
+<text x="1084.7" y="865.84" fill="#152e36" font-size="24" font-weight="700" text-anchor="middle" data-class="2412">2412</text>
+<rect x="1137.32" y="793" width="135.12" height="125.64" fill="#d8eee7" stroke="#29494f" stroke-width="2" id="room-2411"/>
+<path d="M1155.28 793L1188.17 793" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1200.7 793L1235.84 793" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1248.37 793L1270.64 793" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1140.69 918.64L1158.67 918.64" fill="none" stroke="#faeaca" stroke-width="4" class="room-door"/>
+<path d="M1251.09 918.64L1269.07 918.64" fill="none" stroke="#faeaca" stroke-width="4" class="room-door"/>
+<path d="M1190 918.64L1219.76 918.64" fill="none" stroke="#3086a3" stroke-width="4" class="gallery-pane"/>
+<rect x="1254.56" y="820.96" width="16.8" height="71.76" fill="#82b9ab" stroke="#29494f" stroke-width="1" class="stage"/>
+<text x="1204.88" y="865.84" fill="#152e36" font-size="27" font-weight="700" text-anchor="middle" data-class="2411">2411</text>
+<rect x="1272.44" y="793" width="135.12" height="125.64" fill="#d8eee7" stroke="#29494f" stroke-width="2" id="room-2410"/>
+<path d="M1298.3 793L1331.19 793" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1343.72 793L1378.86 793" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1391.39 793L1405.76 793" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1275.81 918.64L1293.79 918.64" fill="none" stroke="#faeaca" stroke-width="4" class="room-door"/>
+<path d="M1386.21 918.64L1404.19 918.64" fill="none" stroke="#faeaca" stroke-width="4" class="room-door"/>
+<path d="M1325.12 918.64L1354.88 918.64" fill="none" stroke="#3086a3" stroke-width="4" class="gallery-pane"/>
+<rect x="1389.68" y="820.96" width="16.8" height="71.76" fill="#82b9ab" stroke="#29494f" stroke-width="1" class="stage"/>
+<text x="1340" y="865.84" fill="#152e36" font-size="27" font-weight="700" text-anchor="middle" data-class="2410">2410</text>
+<rect x="1407.56" y="793" width="135.12" height="125.64" fill="#d8eee7" stroke="#29494f" stroke-width="2" id="room-2409"/>
+<path d="M1409.36 793L1424.28 793" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1441.32 793L1474.2 793" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1486.73 793L1521.88 793" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1410.93 918.64L1428.91 918.64" fill="none" stroke="#faeaca" stroke-width="4" class="room-door"/>
+<path d="M1521.33 918.64L1539.31 918.64" fill="none" stroke="#faeaca" stroke-width="4" class="room-door"/>
+<path d="M1460.24 918.64L1490 918.64" fill="none" stroke="#3086a3" stroke-width="4" class="gallery-pane"/>
+<rect x="1524.8" y="820.96" width="16.8" height="71.76" fill="#82b9ab" stroke="#29494f" stroke-width="1" class="stage"/>
+<text x="1475.12" y="865.84" fill="#152e36" font-size="27" font-weight="700" text-anchor="middle" data-class="2409">2409</text>
+<rect x="1542.68" y="793" width="135.12" height="125.64" fill="#d8eee7" stroke="#29494f" stroke-width="2" id="room-2408"/>
+<path d="M1544.48 793L1567.29 793" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1584.33 793L1617.22 793" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1629.75 793L1664.89 793" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1546.05 918.64L1564.03 918.64" fill="none" stroke="#faeaca" stroke-width="4" class="room-door"/>
+<path d="M1656.45 918.64L1674.43 918.64" fill="none" stroke="#faeaca" stroke-width="4" class="room-door"/>
+<path d="M1595.36 918.64L1625.12 918.64" fill="none" stroke="#3086a3" stroke-width="4" class="gallery-pane"/>
+<rect x="1659.92" y="820.96" width="16.8" height="71.76" fill="#82b9ab" stroke="#29494f" stroke-width="1" class="stage"/>
+<text x="1610.24" y="865.84" fill="#152e36" font-size="27" font-weight="700" text-anchor="middle" data-class="2408">2408</text>
+<rect x="962.72" y="793" width="66.96" height="80.16" fill="#dbedf6" stroke="#29494f" stroke-width="2" class="stair"/>
+<path d="M962.72 873.16L1029.68 873.16" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M962.72 869.62L1029.68 869.62" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M962.72 866.08L1029.68 866.08" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M962.72 862.54L1029.68 862.54" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M962.72 859L1029.68 859" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M962.72 855.46L1029.68 855.46" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M962.72 851.92L1029.68 851.92" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M962.72 848.38L1029.68 848.38" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M962.72 844.84L1029.68 844.84" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M962.72 841.3L1029.68 841.3" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M962.72 837.76L1029.68 837.76" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M962.72 834.22L1029.68 834.22" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M996.92 873.16L996.92 830.68" fill="none" stroke="#2a658c" stroke-width="1.7"/>
+<path d="M996.92 791L996.92 775" fill="none" stroke="#2a658c" stroke-width="1.6"/>
+<text x="1006.92" y="778" fill="#2a658c" font-size="18" font-weight="700" text-anchor="start">主梯  1–4 层</text>
+<rect x="1677.8" y="793" width="39.6" height="125.64" fill="#dde4e1" stroke="#29494f" stroke-width="2"/>
+<text x="1697.6" y="845.8" fill="#415e65" font-size="17" font-weight="600" text-anchor="middle">封</text>
+<text x="1697.6" y="868.12" fill="#415e65" font-size="17" font-weight="600" text-anchor="middle">闭</text>
+<rect x="1174.28" y="954.76" width="91.44" height="13.32" fill="#faeaca" stroke="#29494f" stroke-width="2"/>
+<path d="M1175.36 954.76L1264.64 954.76" fill="none" stroke="#faeaca" stroke-width="4"/>
+<path d="M1184.66 968.08L1255.34 968.08" fill="none" stroke="#3086a3" stroke-width="4"/>
+<rect x="622.28" y="954.76" width="91.44" height="13.32" fill="#faeaca" stroke="#29494f" stroke-width="2"/>
+<path d="M623.36 954.76L712.64 954.76" fill="none" stroke="#faeaca" stroke-width="4"/>
+<path d="M632.66 968.08L703.34 968.08" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M896 793L962.48 793" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M896 954.76L962.48 954.76" fill="none" stroke="#3086a3" stroke-width="4"/>
+<text x="929.24" y="837.4" fill="#6e531f" font-size="18" font-weight="700" text-anchor="middle">中</text>
+<text x="929.24" y="862.6" fill="#6e531f" font-size="18" font-weight="700" text-anchor="middle">廊</text>
+<text x="1400" y="943.52" fill="#6e531f" font-size="19" font-weight="700" text-anchor="middle">南 侧 外 廊</text>
+<path d="M1008.76 819.45L1008.76 931.6L763.99 931.6L763.99 940.24L976.77 940.24L976.77 819.38" fill="none" stroke="#fbfcf8" stroke-width="6.2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1008.76 819.45L1008.76 931.6L763.99 931.6L763.99 940.24L976.77 940.24L976.77 819.38" fill="none" stroke="#016c60" stroke-width="3.7" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M8 0L-6 -6L-3 0L-6 6Z" fill="#016c60" transform="translate(1008.76 881.08) rotate(90) scale(1.05)"/>
+<path d="M8 0L-6 -6L-3 0L-6 6Z" fill="#016c60" transform="translate(836 931.6) rotate(180) scale(1.05)"/>
+<path d="M8 0L-6 -6L-3 0L-6 6Z" fill="#016c60" transform="translate(872 940.24) rotate(0) scale(1.05)"/>
+<path d="M8 0L-6 -6L-3 0L-6 6Z" fill="#016c60" transform="translate(976.77 881.08) rotate(-90) scale(1.05)"/>
+<path d="M763.99 931.6L763.99 857.7" fill="none" stroke="#fbfcf8" stroke-width="6.2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M763.99 931.6L763.99 857.7" fill="none" stroke="#016c60" stroke-width="3.7" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="763.99" cy="857.7" r="6.2" fill="#016c60" stroke="#ffffff" stroke-width="2.4"/>
+<path d="M985.05 819.72L985.05 942.64L1016.41 942.64L1016.41 819.74" fill="none" stroke="#fbfcf8" stroke-width="6.2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M985.05 819.72L985.05 942.64L1016.41 942.64L1016.41 819.74" fill="none" stroke="#b04c20" stroke-width="3.7" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 6"/>
+<path d="M8 0L-6 -6L-3 0L-6 6Z" fill="#b04c20" transform="translate(985.05 908.92) rotate(90) scale(1.05)"/>
+<path d="M8 0L-6 -6L-3 0L-6 6Z" fill="#b04c20" transform="translate(1016.41 908.92) rotate(-90) scale(1.05)"/>
+</g>
+<g id="floor-4"><title>四层，共 7 个班位</title>
+<path d="M55 1011L1720 1011" fill="none" stroke="#d7e0db" stroke-width="1.6"/>
+<text x="55" y="1125" fill="#152e36" font-size="36" font-weight="700" text-anchor="start">四层</text>
+<text x="55" y="1166" fill="#415e65" font-size="20" font-weight="600" text-anchor="start">7 个班位</text>
+<text x="55" y="1202" fill="#016c60" font-size="23" font-weight="700" text-anchor="start">2403</text>
+<circle cx="125" cy="1194" r="5" fill="#016c60" stroke="#016c60" stroke-width="0"/>
+<rect x="170.6" y="1063" width="1546.8" height="161.76" fill="#faeaca" stroke="#29494f" stroke-width="2.6"/>
+<rect x="170.6" y="1063" width="444.96" height="125.64" fill="url(#blank)" stroke="#29494f" stroke-width="2"/>
+<path d="M172.4 1063L213.75 1063" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M219.94 1063L261.42 1063" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M267.61 1063L309.09 1063" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M315.28 1063L356.76 1063" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M362.96 1063L404.44 1063" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M410.63 1063L452.11 1063" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M458.3 1063L499.78 1063" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M505.97 1063L547.45 1063" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M553.64 1063L595.12 1063" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M601.32 1063L613.76 1063" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M379.88 1188.64L406.28 1188.64" fill="none" stroke="#faeaca" stroke-width="4"/>
+<rect x="228.08" y="1102.84" width="330" height="48" fill="#f3f4ee" rx="2"/>
+<text x="393.08" y="1134.84" fill="#415e65" font-size="23" font-weight="600" text-anchor="middle">西翼分间及用途未知</text>
+<text x="393.08" y="1213.64" fill="#6e531f" font-size="19" font-weight="700" text-anchor="middle">南 侧 外 廊</text>
+<rect x="886.64" y="1064.32" width="8.28" height="124.32" fill="url(#blank)"/>
+<path d="M895.76 1063L895.76 1188.64" fill="none" stroke="#29494f" stroke-width="2"/>
+<rect x="615.56" y="1063" width="135.12" height="125.64" fill="#d8eee7" stroke="#29494f" stroke-width="2" id="room-2401"/>
+<path d="M617.36 1063L642.8 1063" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M648.99 1063L690.47 1063" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M696.66 1063L738.14 1063" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M618.93 1188.64L636.91 1188.64" fill="none" stroke="#faeaca" stroke-width="4" class="room-door"/>
+<path d="M729.33 1188.64L747.31 1188.64" fill="none" stroke="#faeaca" stroke-width="4" class="room-door"/>
+<path d="M668.24 1188.64L698 1188.64" fill="none" stroke="#3086a3" stroke-width="4" class="gallery-pane"/>
+<rect x="732.8" y="1090.96" width="16.8" height="71.76" fill="#82b9ab" stroke="#29494f" stroke-width="1" class="stage"/>
+<text x="683.12" y="1135.84" fill="#152e36" font-size="27" font-weight="700" text-anchor="middle" data-class="2401">2401</text>
+<rect x="750.68" y="1063" width="135.12" height="125.64" fill="#d8eee7" stroke="#29494f" stroke-width="2" id="room-2402"/>
+<path d="M752.48 1063L785.81 1063" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M792 1063L833.48 1063" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M839.68 1063L881.16 1063" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M754.05 1188.64L772.03 1188.64" fill="none" stroke="#faeaca" stroke-width="4" class="room-door"/>
+<path d="M864.45 1188.64L882.43 1188.64" fill="none" stroke="#faeaca" stroke-width="4" class="room-door"/>
+<path d="M803.36 1188.64L833.12 1188.64" fill="none" stroke="#3086a3" stroke-width="4" class="gallery-pane"/>
+<rect x="867.92" y="1090.96" width="16.8" height="71.76" fill="#82b9ab" stroke="#29494f" stroke-width="1" class="stage"/>
+<text x="818.24" y="1135.84" fill="#152e36" font-size="27" font-weight="700" text-anchor="middle" data-class="2402">2402</text>
+<rect x="1032.08" y="1063" width="105.24" height="125.64" fill="#b9e1d4" stroke="#29494f" stroke-width="2" id="room-2403"/>
+<path d="M1033.88 1063L1045.16 1063" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1057.68 1063L1092.83 1063" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1105.36 1063L1135.52 1063" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1035.45 1188.64L1053.43 1188.64" fill="none" stroke="#faeaca" stroke-width="4" class="room-door"/>
+<path d="M1115.97 1188.64L1133.95 1188.64" fill="none" stroke="#faeaca" stroke-width="4" class="room-door"/>
+<path d="M1069.82 1188.64L1099.58 1188.64" fill="none" stroke="#3086a3" stroke-width="4" class="gallery-pane"/>
+<rect x="1119.44" y="1090.96" width="16.8" height="71.76" fill="#82b9ab" stroke="#29494f" stroke-width="1" class="stage"/>
+<text x="1084.7" y="1135.84" fill="#016c60" font-size="24" font-weight="700" text-anchor="middle" data-class="2403">2403</text>
+<rect x="1137.32" y="1063" width="135.12" height="125.64" fill="#d8eee7" stroke="#29494f" stroke-width="2" id="room-2404"/>
+<path d="M1155.28 1063L1188.17 1063" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1200.7 1063L1235.84 1063" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1248.37 1063L1270.64 1063" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1140.69 1188.64L1158.67 1188.64" fill="none" stroke="#faeaca" stroke-width="4" class="room-door"/>
+<path d="M1251.09 1188.64L1269.07 1188.64" fill="none" stroke="#faeaca" stroke-width="4" class="room-door"/>
+<path d="M1190 1188.64L1219.76 1188.64" fill="none" stroke="#3086a3" stroke-width="4" class="gallery-pane"/>
+<rect x="1254.56" y="1090.96" width="16.8" height="71.76" fill="#82b9ab" stroke="#29494f" stroke-width="1" class="stage"/>
+<text x="1204.88" y="1135.84" fill="#152e36" font-size="27" font-weight="700" text-anchor="middle" data-class="2404">2404</text>
+<rect x="1272.44" y="1063" width="135.12" height="125.64" fill="#d8eee7" stroke="#29494f" stroke-width="2" id="room-2405"/>
+<path d="M1298.3 1063L1331.19 1063" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1343.72 1063L1378.86 1063" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1391.39 1063L1405.76 1063" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1275.81 1188.64L1293.79 1188.64" fill="none" stroke="#faeaca" stroke-width="4" class="room-door"/>
+<path d="M1386.21 1188.64L1404.19 1188.64" fill="none" stroke="#faeaca" stroke-width="4" class="room-door"/>
+<path d="M1325.12 1188.64L1354.88 1188.64" fill="none" stroke="#3086a3" stroke-width="4" class="gallery-pane"/>
+<rect x="1389.68" y="1090.96" width="16.8" height="71.76" fill="#82b9ab" stroke="#29494f" stroke-width="1" class="stage"/>
+<text x="1340" y="1135.84" fill="#152e36" font-size="27" font-weight="700" text-anchor="middle" data-class="2405">2405</text>
+<rect x="1407.56" y="1063" width="135.12" height="125.64" fill="#d8eee7" stroke="#29494f" stroke-width="2" id="room-2406"/>
+<path d="M1409.36 1063L1424.28 1063" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1441.32 1063L1474.2 1063" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1486.73 1063L1521.88 1063" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1410.93 1188.64L1428.91 1188.64" fill="none" stroke="#faeaca" stroke-width="4" class="room-door"/>
+<path d="M1521.33 1188.64L1539.31 1188.64" fill="none" stroke="#faeaca" stroke-width="4" class="room-door"/>
+<path d="M1460.24 1188.64L1490 1188.64" fill="none" stroke="#3086a3" stroke-width="4" class="gallery-pane"/>
+<rect x="1524.8" y="1090.96" width="16.8" height="71.76" fill="#82b9ab" stroke="#29494f" stroke-width="1" class="stage"/>
+<text x="1475.12" y="1135.84" fill="#152e36" font-size="27" font-weight="700" text-anchor="middle" data-class="2406">2406</text>
+<rect x="1542.68" y="1063" width="135.12" height="125.64" fill="#d8eee7" stroke="#29494f" stroke-width="2" id="room-2407"/>
+<path d="M1544.48 1063L1567.29 1063" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1584.33 1063L1617.22 1063" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1629.75 1063L1664.89 1063" fill="none" stroke="#3086a3" stroke-width="4" class="north-pane"/>
+<path d="M1546.05 1188.64L1564.03 1188.64" fill="none" stroke="#faeaca" stroke-width="4" class="room-door"/>
+<path d="M1656.45 1188.64L1674.43 1188.64" fill="none" stroke="#faeaca" stroke-width="4" class="room-door"/>
+<path d="M1595.36 1188.64L1625.12 1188.64" fill="none" stroke="#3086a3" stroke-width="4" class="gallery-pane"/>
+<rect x="1659.92" y="1090.96" width="16.8" height="71.76" fill="#82b9ab" stroke="#29494f" stroke-width="1" class="stage"/>
+<text x="1610.24" y="1135.84" fill="#152e36" font-size="27" font-weight="700" text-anchor="middle" data-class="2407">2407</text>
+<rect x="962.72" y="1063" width="66.96" height="80.16" fill="#dbedf6" stroke="#29494f" stroke-width="2" class="stair"/>
+<path d="M996.92 1143.16L1029.68 1143.16" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M996.92 1139.62L1029.68 1139.62" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M996.92 1136.08L1029.68 1136.08" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M996.92 1132.54L1029.68 1132.54" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M996.92 1129L1029.68 1129" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M996.92 1125.46L1029.68 1125.46" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M996.92 1121.92L1029.68 1121.92" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M996.92 1118.38L1029.68 1118.38" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M996.92 1114.84L1029.68 1114.84" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M996.92 1111.3L1029.68 1111.3" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M996.92 1107.76L1029.68 1107.76" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M996.92 1104.22L1029.68 1104.22" fill="none" stroke="#82a3b6" stroke-width="1"/>
+<path d="M996.92 1143.16L996.92 1100.68" fill="none" stroke="#2a658c" stroke-width="1.7"/>
+<path d="M996.92 1061L996.92 1045" fill="none" stroke="#2a658c" stroke-width="1.6"/>
+<text x="1006.92" y="1048" fill="#2a658c" font-size="18" font-weight="700" text-anchor="start">主梯  1–4 层</text>
+<rect x="1677.8" y="1063" width="39.6" height="125.64" fill="#dde4e1" stroke="#29494f" stroke-width="2"/>
+<text x="1697.6" y="1115.8" fill="#415e65" font-size="17" font-weight="600" text-anchor="middle">封</text>
+<text x="1697.6" y="1138.12" fill="#415e65" font-size="17" font-weight="600" text-anchor="middle">闭</text>
+<rect x="1174.28" y="1224.76" width="91.44" height="13.32" fill="#faeaca" stroke="#29494f" stroke-width="2"/>
+<path d="M1175.36 1224.76L1264.64 1224.76" fill="none" stroke="#faeaca" stroke-width="4"/>
+<path d="M1184.66 1238.08L1255.34 1238.08" fill="none" stroke="#3086a3" stroke-width="4"/>
+<rect x="622.28" y="1224.76" width="91.44" height="13.32" fill="#faeaca" stroke="#29494f" stroke-width="2"/>
+<path d="M623.36 1224.76L712.64 1224.76" fill="none" stroke="#faeaca" stroke-width="4"/>
+<path d="M632.66 1238.08L703.34 1238.08" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M896 1063L962.48 1063" fill="none" stroke="#3086a3" stroke-width="4"/>
+<path d="M896 1224.76L962.48 1224.76" fill="none" stroke="#3086a3" stroke-width="4"/>
+<text x="929.24" y="1107.4" fill="#6e531f" font-size="18" font-weight="700" text-anchor="middle">中</text>
+<text x="929.24" y="1132.6" fill="#6e531f" font-size="18" font-weight="700" text-anchor="middle">廊</text>
+<text x="1400" y="1213.52" fill="#6e531f" font-size="19" font-weight="700" text-anchor="middle">南 侧 外 廊</text>
+<path d="M1008.55 1089.38L1008.55 1201.6L1043.68 1201.6" fill="none" stroke="#fbfcf8" stroke-width="6.2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1008.55 1089.38L1008.55 1201.6L1043.68 1201.6" fill="none" stroke="#016c60" stroke-width="3.7" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1043.68 1201.6L1043.68 1128.1" fill="none" stroke="#fbfcf8" stroke-width="6.2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1043.68 1201.6L1043.68 1128.1" fill="none" stroke="#016c60" stroke-width="3.7" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1043.68" cy="1128.1" r="6.2" fill="#016c60" stroke="#ffffff" stroke-width="2.4"/>
+<path d="M8 0L-6 -6L-3 0L-6 6Z" fill="#016c60" transform="translate(1008.55 1151.08) rotate(90) scale(1.05)"/>
+<path d="M1043.68 1201.6L1043.68 1210.24L1016.58 1210.24L1016.58 1089.72" fill="none" stroke="#fbfcf8" stroke-width="6.2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1043.68 1201.6L1043.68 1210.24L1016.58 1210.24L1016.58 1089.72" fill="none" stroke="#b04c20" stroke-width="3.7" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 6"/>
+<path d="M8 0L-6 -6L-3 0L-6 6Z" fill="#b04c20" transform="translate(1016.58 1151.08) rotate(-90) scale(1.05)"/>
+</g>
+<path d="M55 1308L1720 1308" fill="none" stroke="#aabfb9" stroke-width="2"/>
+<text x="55" y="1351" fill="#00695f" font-size="21" font-weight="700" text-anchor="start">依据与范围</text>
+<text x="201" y="1351" fill="#152e36" font-size="20" font-weight="500" text-anchor="start">班位取自 2024 级报到图。主梯、东梯、南侧外廊与首层女厕门位参考校友作品《重回徐中 2.0》。</text>
+<text x="55" y="1391" fill="#00695f" font-size="21" font-weight="700" text-anchor="start">仍待核实</text>
+<text x="201" y="1391" fill="#152e36" font-size="20" font-weight="500" text-anchor="start">西翼斜纹区只保留可替换的空白空间。女厕门后、其他卫生间及功能室位置未知。西翼旧外观与室内走廊方向有差异。</text>
+<text x="201" y="1428" fill="#415e65" font-size="18" font-weight="500" text-anchor="start">尺寸、开窗与讲台朝向取自候选模型，未做实地测绘。实走路线经简化，往返时重合的线段略作错开。</text>
+</svg>

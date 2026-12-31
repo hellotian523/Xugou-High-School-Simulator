@@ -333,10 +333,21 @@ async function check(){
           if(!face?.object.material.transparent||face.object.material.opacity>.45)faults.push(['corridor',x])
         }
         panes.ray.direction.z=-1
-        panes.ray.origin.set(front-1.03+.472,2.162,4.68)
-        if(!panes.intersectObject(root).length)faults.push(['door ornament'])
+        for(const x of [front-1.03,back+1.03]){
+          panes.ray.origin.set(x,2.715,4.68)
+          const glass=panes.intersectObject(root)[0]?.object.material
+          if(!glass?.transparent||glass.opacity>.45)faults.push(['transom',x])
+        }
+        // The 2421 view shows three short hooks and a clear opening below.
+        for(const dx of [-.472,0,.472]){
+          panes.ray.origin.set(front-1.03+dx,2.448,4.68)
+          const hook=panes.intersectObject(root)[0]
+          if(!hook||hook.point.z<3.85||hook.object.material!==materials.black)faults.push(['hook',dx])
+          panes.ray.origin.y=2.162
+          if(panes.intersectObject(root).length)faults.push(['door obstruction',dx])
+        }
         assert.equal(faults.length,0,'2421 '+JSON.stringify(faults.slice(0,5)))
-        console.log('PASS 2421 two gallery views and door ornament')
+        console.log('PASS 2421 two gallery views, clear transoms and three bare hooks')
         const wall=new T.Raycaster(new T.Vector3(),new T.Vector3(1,0,0),0,1.3)
         const finish=[]
         function checkFinish(x,y,z,material){

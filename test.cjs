@@ -51,6 +51,7 @@ async function test() {
       await expectTitle('下一个安排')
       const {day,slot,stats}=await state()
       assert(stats.every(x=>x>=0&&x<=100))
+      if(day===0&&slot===1)assert.equal(await page.locator('#contents .box p').innerText(),'中楼东翼一层 · 2421 班讲台')
       console.log('Day '+(day+1)+', step '+slot+': '+stats)
       await choose('先自由逛逛')
     }

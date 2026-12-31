@@ -190,6 +190,7 @@ async function main(){
   const place=()=>s.room?roomName(s.room,s.x,s.z,s.level):clinicApproach(s.x,s.z)?'医务室南门外':places[district()][0]
   const doors=Object.keys(rooms)
   const buildingName=key=>key==='jinhe'?'红楼':spots[key].name
+  const taskPlace=key=>key==='school'?'中楼东翼一层 · 2421 班讲台':spots[key].name
   function atCrossing(){
     const d=Math.abs(s.z-100)-middlePassage.end
     return !s.room&&d>=0&&d<6&&Math.abs(s.x-middlePassage.x)<middlePassage.width/2-.31
@@ -486,7 +487,7 @@ async function main(){
     const label=guide?'停止导览':indoors?primary?'去'+primary.name:'步行出楼':atCrossing()?'走进中廊':nearby?'走进'+buildingName(nearby):'步行入校'
     if(walk.dataset.label!==label){
       walk.dataset.label=label
-      walk.title=guide?'停止导览 (Esc)':indoors||nearby?label+' (G)':'从南门步行前往分班榜 (G)'
+      walk.title=guide?'停止导览 (Esc)':indoors||nearby||atCrossing()?label+' (G)':'从南门步行前往分班榜 (G)'
       walk.classList.toggle('leading',!!guide)
       walk.innerHTML=guide?'停止导览　×':label+' '+icon('arrow')
     }
@@ -617,9 +618,11 @@ async function main(){
     s.slot++
     save();hud();chime()
     drawGame()
+    const [nextTime,,key,nextTitle]=current(),goal=spots[key]
+    const destination=key==='school'?taskPlace(key):places[zone(goal.x,goal.z)][0]+' · '+goal.name
     panel('完成　/　'+title,'下一个安排',
       '<p>'+message+'</p><div class="muted">'+change+'</div>'+
-      '<div class="box"><strong>'+current()[0]+'　'+current()[3]+'</strong><p>'+places[zone(spots[current()[2]].x,spots[current()[2]].z)][0]+' · '+spots[current()[2]].name+'</p></div>')
+      '<div class="box"><strong>'+nextTime+'　'+nextTitle+'</strong><p>'+destination+'</p></div>')
     choices(['现在前往',mission],['先自由逛逛',close,'点击任务即可继续'])
   }
   function tourMap(){
@@ -740,7 +743,7 @@ async function main(){
     panel('我的书包　/　课表',days[s.day],'<div class="stack"></div>')
     schedule[s.day].forEach(([clock,,key,action],i)=>{
       const btn=button(clock+'　'+action,()=>go(key),i===s.slot&&!s.done?'primary':'choice',
-        (i<s.slot||s.done?'已完成 · ':'')+spots[key].name)
+        (i<s.slot||s.done?'已完成 · ':'')+taskPlace(key))
       $('.stack').append(btn)
     })
   }
@@ -1244,7 +1247,7 @@ async function main(){
     westPoem:'走出 2402 班，向南可以看到菊园和办公楼。沿外廊向西是 2401 班，向东过中廊是 2403 班。',
     east:'一层最西边是 2424 班。站在讲台边往回看，前后两扇门都通向竹苑一侧的外廊，北窗下方是一排暖气片。',
     eastStudy:'2417 班在二层东翼中段。沿外廊向西到主楼梯可以继续上楼，向东经过 2419 班可从东楼梯回到一层。',
-    eastWall:'三层的教室从西向东依次是 2412 到 2408 班。走廊转角的楼层牌和门上的班牌可以帮你辨认方向。',
+    eastWall:'三层西翼从西向东是 2414、2413 班。穿过中廊，东翼依次是 2412、2411、2410、2409、2408 班。',
     eastWindow:'从四层的 2403 班走出来，沿外廊向东依次是 2404、2405、2406、2407 班。班号取自 2024 级报到图。',
     senior:'靠窗的位置还摞着几本练习册。穿过中间过道，出后门向东就到答疑室。',
     revision:'讲台上方的屏幕正在讲怎么整理错题。窗边的桌角摊着练习册，最后一排后面贴着学习园地。',
