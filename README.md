@@ -109,11 +109,11 @@
 
 查看 [中楼四层平面与实走示意](preview/teaching-plan.svg)。斜纹区域表示分间仍待核实。
 
-| 一层 · 东翼南门、2421 班和东梯 | 二层 · 东翼外廊、2417 班和主梯 |
+| 一层 · 东翼南门、2421 班和东梯 | 二层 · 2417 班。室内陈设未知，保留空房占位 |
 | --- | --- |
-| [![一层从东翼南门进入，经外廊和 2421 班到东梯](preview/teaching-1f.jpg)](preview/teaching-1f.jpg) | [![二层从东梯出口沿外廊到 2417 班，再到主梯](preview/teaching-2f.jpg)](preview/teaching-2f.jpg) |
-| 三层 · 中廊、西翼 2413 班和主梯 | 四层 · 东翼 2403 班和主梯下行 |
-| [![三层从中廊穿向西翼 2413 班](preview/teaching-3f.jpg)](preview/teaching-3f.jpg) | [![四层从东翼 2403 班返回主梯](preview/teaching-4f.jpg)](preview/teaching-4f.jpg) |
+| [![一层从东翼南门进入，经外廊和 2421 班到东梯](preview/teaching-1f.jpg)](preview/teaching-1f.jpg) | [![二层 2417 班门窗与空室占位，家具和讲台方向没有图证](preview/teaching-2f.jpg)](preview/teaching-2f.jpg) |
+| 三层 · 2413 班。室内陈设未知，保留空房占位 | 四层 · 2403 班。室内陈设未知，保留空房占位 |
+| [![三层 2413 班门窗与空室占位，家具和讲台方向没有图证](preview/teaching-3f.jpg)](preview/teaching-3f.jpg) | [![四层 2403 班门窗与空室占位，家具和讲台方向没有图证](preview/teaching-4f.jpg)](preview/teaching-4f.jpg) |
 
 | 西翼三层 · 2414 班 | 西翼四层 · 傍晚的外廊 |
 | --- | --- |

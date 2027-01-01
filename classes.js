@@ -165,15 +165,6 @@ export function schoolFitout(b,block,glass,skirt=paint){
         box(x,1.524,-3.846,.542,.421,.012,0xc18e5a)
         sign('班级公约',x,1.657,-3.855,.237,.066,'#452918').rotation.y=PI
         for(let i=0;i<6;i++)box(x,1.584-i*.041,-3.855,.433-i%3*.03,.007,.004,0x65442c)
-      }else if(/^242[234]/.test(title)){
-        box(x,1.658,-3.848,.608,1.178,.062,0x411f20)
-        box(x,1.658,-3.884,.558,1.118,.017,m.red)
-        for(const d of [-1,1])for(let j=0;j<4;j++)
-          box(x,1.658+d*(.215+j*.083),-3.895,.442-j%2*.063,j===3?.026:.009,.007,0xebd29d)
-        for(const d of [-1,1])for(let j=-1;j<=1;j++){
-          box(x+j*.155,1.658+d*.081,-3.895,.138,.141,.007,m.trim)
-          box(x+j*.155,1.672+d*.081,-3.9,.116,.081,.006,0x607789)
-        }
       }
     }else if(sideLights){
       box(mid,.553,-3.73,span,1.106,.154,skirt)
@@ -451,6 +442,7 @@ export function lessons(b,block,key,{windows,desk,book,lamp,glass},seated,solids
       doors(cx,width,title,seniorRoom,east)
       const spans=east?northOpenings(center,width):null
       windows(cx,6.644,PI,width,spans||3,.896,2.939,trim,review)
+      if(east&&!review)continue
       if(review)group(cx-(spans[1][0]+spans[1][1]/2+spans[2][0]-spans[2][1]/2)/2,0,6.49,PI,()=>{
         box(0,2.036,0,.46,1.472,.055,m.wood)
         box(0,2.036,.031,.416,1.427,.012,0xf0d9ad)

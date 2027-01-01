@@ -5,7 +5,7 @@ const esbuild=require('esbuild')
 // Assemble the actual scene offline, using a no-op drawing surface for materials.
 // Nothing from this test entry point is included in the game.
 const output=esbuild.buildSync({
-  stdin:{contents:"export {makeWorld} from './architecture.js';export {surfaces} from './model.js';export {constructRoom} from './interiors.js';export {walker,population} from './people.js';export {landscape} from './landscape.js';export * from './campus.js';export * from './navigation.js';export {sections} from './sections.js'",resolveDir:__dirname},
+  stdin:{contents:"export {makeWorld} from './architecture.js';export {surfaces,loadParts} from './model.js';export {constructRoom} from './interiors.js';export {walker,population} from './people.js';export {landscape} from './landscape.js';export * from './campus.js';export * from './navigation.js';export {sections} from './sections.js'",resolveDir:__dirname},
   platform:'node',nodePaths:(process.env.NODE_PATH||'').split(path.delimiter).filter(Boolean),external:['three'],
   format:'cjs',bundle:true,write:false,loader:{'.jpg':'empty','.hdr':'empty','.png':'empty','.glb':'binary'}
 })
@@ -105,7 +105,24 @@ function checkTeachingWindows(root){
   console.log('PASS 72 north openings, 2421 nine frosted and nine clear panes, 18 lobby panes, two stair windows and closed returns')
 }
 
+async function checkTeachingFitoutOnly(){
+  const materials=surfaces(new Proxy({},{get:()=>new T.Texture()}))
+  await exportsForTest.exports.loadParts(materials)
+  const {root,seated}=constructRoom(new T.Group(),'east',materials)
+  assert.equal(seated.length,12)
+  assert(seated.every(([x,z])=>roomName('east',x,z,0).endsWith('2421 班')))
+  for(const name of ['EastDesks','UpperDesks','WestDesks']){
+    const set=root.getObjectByName(name)
+    for(const part of ['Chair','Desk']){
+      const meshes=set?.children.filter(o=>o.name===part)||[]
+      assert.equal(meshes.length,0,name+' '+part+' is unverified fitout')
+    }
+  }
+  console.log('PASS only documented 2421 classroom contains desks and chairs')
+}
+
 async function check(){
+  if(process.argv.includes('--teaching-fitout-only'))return checkTeachingFitoutOnly()
   const group=new T.Group()
   const tex=new Proxy({},{get:()=>new T.Texture()})
   const materials=surfaces(tex)
@@ -248,19 +265,10 @@ async function check(){
     const [,ex,ez]=room.views.entry
     if(room.teachingSteps){
       assert(seated.length>0&&seated.every(([x,z])=>roomName(key,x,z,0).endsWith('2421 班')))
-      for(const [name,count] of [['EastDesks',45+3*63],['UpperDesks',63],['WestDesks',126]]){
-        const group=root.getObjectByName(name)
-        for(const part of ['Chair','Desk']){
-          const meshes=group.children.filter(o=>o.name===part)
-          assert.equal(meshes.length,materials.parts.get(part).length)
-          const box=new T.Box3()
-          for(const mesh of meshes){
-            assert.equal(mesh.count,count,name+' '+part)
-            mesh.computeBoundingBox()
-            box.union(mesh.boundingBox)
-          }
-          assert(Math.abs(box.min.y)<.005&&Math.abs(box.max.y-(part==='Desk'?.792:.887))<.005,name+' feet and height')
-        }
+      assert.equal(seated.length,12)
+      for(const name of ['EastDesks','UpperDesks','WestDesks']){
+        const set=root.getObjectByName(name)
+        for(const part of ['Chair','Desk'])assert.equal(set?.children.filter(o=>o.name===part).length||0,0,name+' '+part+' is an unknown empty fitout')
       }
     }
     if(key==='jinhe'){
@@ -300,7 +308,8 @@ async function check(){
       const deck=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0),0,.65)
       const east=key==='east',{eastBays,seniorBays,rostrum}=exportsForTest.exports
       const overlap=[]
-      for(const [cx,w] of east?eastBays:seniorBays.slice(0,2))for(let f=0;f<(east?4:1);f++){
+      const measured=east?[[eastBays[3][0],eastBays[3][1],0]]:seniorBays.slice(0,2).map(([cx,w])=>[cx,w,0])
+      for(const [cx,w,f] of measured){
         const y=f*jinheHeight+(east?teachingStage:rostrum).rise
         for(const dz of [-2.614,2.614]){
           deck.ray.origin.set(cx+(east?1:-1)*(w/2-1.183),y+.43,(east?-1.42:1.42)+dz)
@@ -309,7 +318,7 @@ async function check(){
         }
       }
       assert.equal(overlap.length,0,key+' overlapping platform surfaces '+JSON.stringify(overlap.slice(0,2)))
-      console.log('PASS',key,east?40:4,'platform surface samples')
+      console.log('PASS',key,east?2:4,'platform surface samples')
       if(east){
         const [center,w]=eastBays[3],front=center+w/2,back=center-w/2
         deck.ray.origin.set(front-teachingStage.desk,1.317,-1.42)
@@ -465,10 +474,8 @@ async function check(){
       assert.equal(floorAt(key,2.159,1.538),.13)
     }
     if(key==='east'){
-      const set=root.getObjectByName('EastDesks')
-      for(const key of ['Bookends','DeskFan','PenCup'])assert(set.getObjectByName(key)?.count>1,key+' desk detail')
-      for(const [name,count] of [['WindowDrape',144],['WallClock',23],['LouvreLight',216]])
-        assert.equal(root.getObjectByName(name)?.count,count,'middle building '+name)
+      for(const [name,count] of [['WindowDrape',6],['WallClock',0],['LouvreLight',9]])
+        assert.equal(root.getObjectByName(name)?.count||0,count,'middle building '+name)
       const {eastBays}=exportsForTest.exports
       const down=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0),0,.6)
       root.updateMatrixWorld(true)
@@ -523,12 +530,14 @@ async function check(){
       for(let level=0;level<4;level++){
         for(const [cx,w] of (level>1?[...westBays,...eastBays]:eastBays)){
           const right=cx+w/2,y=level*jinheHeight
+          const furnished=level===0&&cx===eastBays[3][0]
           for(const dx of [.97,1.749]){
-            down.ray.origin.set(right-dx,y+.43,-1.42-2.127)
-            const hit=down.intersectObject(root,true)[0]
-            const floor=floorAt(key,right-dx,-1.42-2.127,level)-room.site[1]
-            assert(Math.abs(floor-y-(dx<1?.135:0))<.001&&Math.abs(hit?.point.y-floor)<.005,'platform at '+[right,level])
-          }
+              down.ray.origin.set(right-dx,y+.43,-1.42-2.127)
+              const hit=down.intersectObject(root,true)[0]
+              const floor=floorAt(key,right-dx,-1.42-2.127,level)-room.site[1]
+              const expected=furnished&&dx<1?.135:0
+              assert(Math.abs(floor-y-expected)<.001&&Math.abs(hit?.point.y-floor)<.005,'platform at '+[right,level])
+            }
           for(const x of [right-1.03,right-w+1.03]){
             for(let z=5.5;z>=(x>cx?.74:-5.59);z-=.11)
               assert(free(x,z,level),'blocked class door '+[x,z,level])
@@ -538,6 +547,7 @@ async function check(){
               assert(!line.intersectObject(root).length,'south door clear '+[x,level,height])
             }
           }
+          if(!furnished)continue
           // Probe a player radius just inside the first desk, last chair and outer desktop edges.
           for(const bank of [-1,0,1]){
             const z=-1.42+bank*3.19

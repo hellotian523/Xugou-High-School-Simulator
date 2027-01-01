@@ -192,7 +192,7 @@ function teachingHeight(x,z,level){
   }
   const {depth,width,rise,z:center}=teachingStage
   if(Math.abs(z-center)>width/2+.14)return y
-  const bays=x>0?eastBays:level>1?westBays:[]
+  const bays=level===0&&x>0?[eastBays[eastClasses[0].indexOf(2421)]]:[]
   for(const [cx,w] of bays){
     const dx=cx+w/2-x
     if(dx<0||dx>w)continue
