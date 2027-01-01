@@ -13,6 +13,7 @@
 ### 构建与实走证据
 
 - 根目录 `index.html` 为 17,282,636 字节，SHA-256 为 `1297a4061e9c2cd6885a5b7a8c08948c3f4b28fef6a7d36d495b258d6849f19e`。安全构建件为 `../xugou-evidence-20261226/r41-build-l-final-8f10034.html`，哈希与入口相同。替换前的 K 版入口另存为 `../xugou-evidence-20261226/index-before-l-final-8f10034.html`，原哈希 `97a8421915a2adc2cdce6314c30e8724248d72531d58eeafcf7fda8d3aefbd14`。
+- 独立复建 `node make.cjs ../xugou-evidence-20261226/r41-build-l-rerun-20270101.html` 成功，文件 17,282,636 字节。复建件与根入口 SHA-256 完全一致。
 - `../xugou-evidence-20261226/r41-route-l2-floor-fix-20270101/route.json` 实走的包哈希与最终入口完全相同。路线由东翼南门进入，经过一至四层，再沿主梯返回一层并离开，记录 8056 帧、389.423 米、单步最大 0.19 米、单步高度变化最大 0.05 米，25 张 PNG、0 个浏览器异常。该目录含逐图校对页 `index.html`。
 - L 版范围复核通过，记录见 `../xugou-evidence-20261226/r41-scope-l.md`，独立探针与完整 JSON 结果也已归档。其他室外变化为 0，34 个其他室内、40 个入口和体育馆五门 1,560 步路径与基线一致。
 - 首轮完整 `npm.cmd test` 已通过检查、玩法、校园路线及 364 个机位阶段，最后在 `test.cjs` 第 411 行等待宿舍导览结束时超过 75 秒，失败日志显示导览按钮仍在运行。此处测试目标包含 181 个视角，已把单项等待上限改为 180 秒。最新完整重跑结果将写入 `../xugou-evidence-20261226/npm-test-final-l-20270101-rerun.log`，必须以最终退出码为准。
