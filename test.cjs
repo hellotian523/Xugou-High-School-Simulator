@@ -408,7 +408,8 @@ async function test() {
           }
           await press('g')
           await page.locator('#promenade.leading').waitFor()
-          await page.locator('#promenade.leading').waitFor({state:'detached',timeout:75000})
+          // Match test-campus.cjs for long indoor tours such as the 181-view dorm route.
+          await page.locator('#promenade.leading').waitFor({state:'detached',timeout:180000})
           const stop=await state()
           const [sx,sz]=rooms[room].spots[room].stand
           assert(Math.hypot(stop.x-sx,stop.z-sz)<.01,room+' indoor walkthrough')
