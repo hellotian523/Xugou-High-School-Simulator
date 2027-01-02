@@ -23,9 +23,10 @@ function grille(){
 // Both the distant facade and occupied interior use the same bay centres.
 export function residence(b,env,room){
   const {site:[cx,base,cz],key,plan,levels,height,name,cells}=room
+  const renderLevels=room.facade?.levels??levels,renderCells=room.facade?.cells??cells,renderStairs=room.facade?.stairs??room.stairs
   const {left,right,back,front,offset,id}=plan
   const {m,box,group,sign,plane}=b
-  const w=right-left,d=front-back,h=levels*height,z=(front+back)/2
+  const w=right-left,d=front-back,h=renderLevels*height,z=(front+back)/2
   const glasshouse=key==='eastWing3',industrial=key.startsWith('northWing')
   const garage=key==='eastWing2',storage=key==='eastWing1',shed=garage||storage
   const trim=id?red:industrial||shed?0x627575:glasshouse?green:0x965547
@@ -98,7 +99,7 @@ export function residence(b,env,room){
       group(a+side*.109,0,z,side*PI/2,()=>{
         if(id){
           sign(id+' 号公寓',-2.74,1.91,.023,2.59,.823,'#a03427','#fff8e8')
-          for(let j=1;j<levels;j++){
+          for(let j=1;j<renderLevels;j++){
             const y=j*height+1.8
             box(0,y,.019,.956,1.463,.056,m.window)
             box(0,y+.252,.058,.965,.062,.052,m.trim)
@@ -106,16 +107,16 @@ export function residence(b,env,room){
         }
       })
       group(0,0,side>0?front:back,side>0?0:PI,()=>{
-        for(let i=0;i<levels;i++)group(0,i*height,0,0,()=>{
+        for(let i=0;i<renderLevels;i++)group(0,i*height,0,0,()=>{
           if(side===1)bay(offset,4.16,i,i===0)
-          else if(room.stairs)for(let k=0;k<2;k++)bay(-(left+1.82+k*3.64),3.64,i)
-          for(const c of cells){
+          else if(renderStairs)for(let k=0;k<2;k++)bay(-(left+1.82+k*3.64),3.64,i)
+          for(const c of renderCells){
             if(c.level!==i||c.side!==-side||c.special)continue
             const n=id?1:Math.max(1,Math.round(c.w/3.764))
             for(let k=0;k<n;k++)bay(side*c.x+c.w*((k+.5)/n-.5),c.w/n,i)
-            if(id&&i===levels-1)box(side*c.x+c.w/2,height/2,.102,.209,height,.114,trim)
+            if(id&&i===renderLevels-1)box(side*c.x+c.w/2,height/2,.102,.209,height,.114,trim)
           }
-          if(i===1||i===levels-1)box(side*offset,.036,.084,w+.226,.155,.226,trim)
+          if(i===1||i===renderLevels-1)box(side*offset,.036,.084,w+.226,.155,.226,trim)
         })
         if(id)box(side*offset,h+.158,0,w+.44,.344,.205,rust)
       })
@@ -217,6 +218,7 @@ function nameplates(cells){
 export function residenceInterior(root,m,room){
   const {height,stairs,levels,plan,cells,key}=room
   const {left,right,back,front,north,south,hall,offset,id}=plan
+  const unknownHouse=key==='house9'
   const floors=[],layers=[],label=nameplates(cells)
   const paint=id?0xc7dbd3:0xddded1
   for(let level=0;level<levels;level++){
@@ -241,7 +243,7 @@ export function residenceInterior(root,m,room){
       slab(left,stairs.start,stairs.mid+1.852,front)
     }
     if(level===levels-1)box(offset,h+.083,(front+back)/2,right-left,.166,front-back,m.plaster)
-    if(stairs){
+    if(stairs&&!unknownHouse){
       const {start,mid,run,count,landing}=stairs
       const end=start-count*run-landing
       if(level+1<levels)group(start,0,mid,PI,()=>schoolFlights(b,{...stairs,start:0},level+1,height))
@@ -258,7 +260,7 @@ export function residenceInterior(root,m,room){
       sign('← 楼梯',left+6.09,2.612,north+.105,1.355,.297,'#fff','#207054')
     }
     if(key==='dorm'&&level===2)livingInterior(b,block,'dorm',[],solids)
-    for(const [i,c] of cells.entries()){
+    for(const [i,c] of (unknownHouse?[]:cells).entries()){
       if(c.level!==level||c.special)continue
       const {x,z,w,d,side}=c
       const wall=z+side*d/2
@@ -281,16 +283,18 @@ export function residenceInterior(root,m,room){
       }
       group(x,0,z,side===1?0:PI,()=>furnish(b,c,(u,v,W,D)=>block(x+side*u,z+side*v,W,D)))
     }
-    const n=Math.ceil((right-left)/4.3)
-    for(let i=0;i<n;i++){
-      const x=left+(i+.5)*(right-left)/n
-      box(x,h-.075,hall,1.161,.096,.35,m.trim)
-      box(x,h-.124,hall,.97,.034,.285,m.light)
+    if(!unknownHouse){
+      const n=Math.ceil((right-left)/4.3)
+      for(let i=0;i<n;i++){
+        const x=left+(i+.5)*(right-left)/n
+        box(x,h-.075,hall,1.161,.096,.35,m.trim)
+        box(x,h-.124,hall,.97,.034,.285,m.light)
+      }
+      for(const s of [-1,1])box(offset,.004,hall+s*.881,right-left,.012,.047,green)
+      box(offset,h-.289,hall,.055,.349,1.354,green)
+      for(const s of [-1,1])sign('←  '+(level+1)+'F   '+room.name,offset+s*.035,h-.29,hall,1.276,.299,'#ffffff','#27615b').rotation.y=s*PI/2
     }
-    for(const s of [-1,1])box(offset,.004,hall+s*.881,right-left,.012,.047,green)
-    box(offset,h-.289,hall,.055,.349,1.354,green)
-    for(const s of [-1,1])sign('←  '+(level+1)+'F   '+room.name,offset+s*.035,h-.29,hall,1.276,.299,'#ffffff','#27615b').rotation.y=s*PI/2
-    if(!level){
+    if(!unknownHouse&&!level){
       box(offset,.008,front-.746,2.276,.014,1.212,0x70433a)
       box(offset,h-.316,front-1.241,1.432,.436,.089,green)
       sign('安全出口',offset,h-.316,front-1.293,1.331,.359,'#ffffff','#1e755a').rotation.y=PI

@@ -23,16 +23,17 @@ export function flights(start,mid,dir=-1,count=10,run=.26,landing=1.94){
 }
 function makeWing(key,name,x,z,w,d,levels,names,id,previous){
   const dorm=!!id,home=id===1,offset=home?-25.24:0,shift=dorm?2.73:0
+  const unknownHouse=key==='house9'
   const left=offset-w/2,right=left+w,back=shift-d/2,front=back+d
   const hall=dorm?4.36:0,north=hall-1.13,south=hall+1.13
   const height=dorm?3.238:3.822
   const stairs=levels>1?flights(left+4.87,north-1.91):null
   const site=[x-offset,.13,z-shift],bounds=[left+.44,back+.45,right-.44,front-.45]
-  const views={entry:[name+'一层门厅',offset,front-.89,0,-.046,0]}
+  const views={entry:[unknownHouse?'9号公寓 · 未知内部':name+'一层门厅',offset,front-.89,0,-.046,0]}
   const cells=[]
   for(let level=0;level<levels;level++){
     const prefix=(level+1)+' 层',y=level*height
-    views['floor'+level]=[prefix+' · 走廊',offset,hall,-Math.PI/2,-.045,level]
+    if(!unknownHouse)views['floor'+level]=[prefix+' · 走廊',offset,hall,-Math.PI/2,-.045,level]
     const sample=home&&level===2
     let number=sample?4:1
     function row(a,b,side,n,special=false){
@@ -40,6 +41,10 @@ function makeWing(key,name,x,z,w,d,levels,names,id,previous){
       const d=z1-z0,z=(z0+z1)/2
       for(let i=0;i<n;i++){
         const x=a+(i+.5)*w,index=special?i+1:number++,code=(level+1)*100+index
+        if(unknownHouse){
+          cells.push({x,w,level,side})
+          continue
+        }
         const kind=dorm?(special?['四人间','八人间','六人间'][i]:w<3.26?'盥洗间':
           side<0&&i===n-1?(x<offset?'盥洗间':'卫生间'):side<0||w<3.65?'四人间':(index+id)%3?'六人间':'八人间')
           :key==='store'&&code===107?'校园超市':key==='store'&&code===108?'银行服务点'
@@ -63,8 +68,10 @@ function makeWing(key,name,x,z,w,d,levels,names,id,previous){
   }
   const spots=previous?.spots??{}
   if(home)for(const o of Object.values(spots))o.level=2
-  return {key,name,site,levels,bounds,stairs,height,views,spots,cells,
-    plan:{left,right,back,front,north,south,hall,offset,id}}
+  const plan={left,right,back,front,north,south,hall,offset,id}
+  if(unknownHouse)return {key,name,site,levels:1,bounds,height,views,spots,cells:[],plan,
+    facade:{levels,cells,stairs}}
+  return {key,name,site,levels,bounds,stairs,height,views,spots,cells,plan}
 }
 export function addWings(rooms,spots){
   function install(room){
@@ -91,6 +98,7 @@ export function onStairs(room,x,z,level){
 }
 export function wingName(room,x,z,level){
   const {hall,left,north,offset}=room.plan
+  if(room.key==='house9')return '9号公寓 · 未知内部'
   const title=room.name+' · '+(level+1)+' 层'
   if(Math.abs(z-hall)<=1.13)return title+'走廊'
   if(z<north&&room.stairs&&x<left+7.28)return title+'楼梯间'

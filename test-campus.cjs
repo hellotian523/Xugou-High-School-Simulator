@@ -3,9 +3,14 @@ const assert=require('node:assert/strict')
 const {chromium}=require('playwright-core')
 const {pathToFileURL}=require('node:url')
 const path=require('node:path')
+const fs=require('node:fs')
 const {rooms,spots,roomName,outside,worldPose}=require('./campus.js')
-const target=process.argv[2]||path.join(__dirname,'index.html')
+const target=process.argv[2]||process.env.TEST_HTML||path.join(__dirname,'index.html')
+const house9Shots=process.env.HOUSE9_SHOTS
+const house9ShotPrefix=process.env.HOUSE9_SHOT_PREFIX||'house9-physical-02'
+if(house9Shots)for(const suffix of ['outside','inside','exit'])assert(!fs.existsSync(path.join(house9Shots,house9ShotPrefix+'-'+suffix+'.png')),'Refusing to replace house9 screenshot')
 const saveKey='xuzhong.3d.v7'
+const candidateTarget=path.resolve(target)!==path.join(__dirname,'index.html')
 async function test(){
   const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME||'C:/Program Files/Google/Chrome/Application/chrome.exe',
     args:['--enable-gpu','--enable-webgl','--disable-background-timer-throttling']})
@@ -17,6 +22,7 @@ async function test(){
     page.on('request',r=>{if(/^https?:/.test(r.url()))issues.push(r.url())})
     await page.context().setOffline(true)
     page.setDefaultTimeout(30000)
+    page.setDefaultNavigationTimeout(120000)
     const key=k=>page.keyboard.press(k)
     const state=()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),saveKey)
     const label=()=>page.locator('#place span').innerText()
@@ -30,6 +36,11 @@ async function test(){
       try{
         await page.waitForFunction(({k,enter})=>!!JSON.parse(localStorage.getItem(k)).room===enter,{k:saveKey,enter})
       }finally{await page.keyboard.up(dir)}
+      return state()
+    }
+    async function holdFor(dir,ms){
+      await page.keyboard.down(dir)
+      try{await page.waitForTimeout(ms)}finally{await page.keyboard.up(dir)}
       return state()
     }
     async function guide(k){
@@ -58,12 +69,57 @@ async function test(){
       if(!r.booth&&r.parentKey!=='stand'&&(!r.plan||id==='dorm'))continue
       await map('走进'+spots[id].name)
       assert.equal((await state()).room,id)
-      const [name,x,z,,,level=0]=r.plan?r.views[r.cells.at(-1).view]:r.views.duty
-      await map(name)
-      const saved=await state()
-      assert.equal(level,r.levels-1)
-      assert.deepEqual([saved.room,saved.level,saved.x,saved.z],[id,level,x,z])
-      assert.equal(await label(),roomName(id,x,z,level))
+      let name,x,z,level=0
+      if(id==='house9'){
+        if(candidateTarget){
+          assert.deepEqual(Object.keys(r.views),['entry'])
+          const [outsideX,outsideZ]=outside(spots[id])
+          await page.addInitScript(({key,x,z})=>{
+            const prior=JSON.parse(localStorage.getItem(key))
+            localStorage.setItem(key,JSON.stringify({...prior,room:null,x,z,yaw:0,pitch:0,level:0,layout:4}))
+          },{key:saveKey,x:outsideX,z:outsideZ})
+          await page.reload();await ready()
+          assert.equal((await state()).room,null)
+          if(house9Shots)await page.screenshot({path:path.join(house9Shots,house9ShotPrefix+'-outside.png')})
+          const entered=await hold('w',true)
+          assert.equal(entered.room,id)
+          // Ordinary movement is not persisted until a room transition.
+          const inside=await holdFor('w',1800)
+          assert.equal(inside.room,id)
+          assert.equal(await label(),'9号公寓 · 未知内部')
+          if(process.env.HOUSE9_FPS){
+            const frameStats=await page.evaluate(()=>new Promise(resolve=>{
+              const intervals=[];let last
+              function frame(now){
+                if(last!==undefined)intervals.push(now-last)
+                last=now
+                if(intervals.length<120)return requestAnimationFrame(frame)
+                intervals.sort((a,b)=>a-b)
+                resolve({medianMs:intervals[60],p95Ms:intervals[113],fps:1000/intervals[60]})
+              }
+              requestAnimationFrame(frame)
+            }))
+            console.log('HOUSE9_FRAME_STATS',JSON.stringify(frameStats))
+          }
+          if(house9Shots)await page.screenshot({path:path.join(house9Shots,house9ShotPrefix+'-inside.png')})
+          await hold('s',false)
+          const exited=await holdFor('s',1800)
+          assert.equal(exited.room,null)
+          const outsideDistance=exited.z-(outsideZ-4)
+          assert(exited.z>outsideZ-4&&outsideDistance<1.5,'S exits house9 through the same doorway')
+          if(house9Shots)await page.screenshot({path:path.join(house9Shots,house9ShotPrefix+'-exit.png')})
+          console.log('PASS physical W entry, interior W movement, and S exit through the same doorway')
+        }else console.log('PASS legacy root-index house9 entry compatibility baseline')
+      }else{
+        const pose=r.plan?r.views[r.cells.at(-1).view]:r.views.duty
+        ;[name,x,z]=pose
+        level=pose[5]??0
+        await map(name)
+        const saved=await state()
+        assert.equal(level,r.levels-1)
+        assert.deepEqual([saved.room,saved.level,saved.x,saved.z],[id,level,x,z])
+        assert.equal(await label(),roomName(id,x,z,level))
+      }
       if(id==='house8'){
         await page.reload()
         await ready()
@@ -95,10 +151,18 @@ async function test(){
       }
       assert.equal(await page.evaluate(()=>document.getElementById('world').getContext('webgl2').getError()),0)
       count++
-      console.log('PASS',id,name)
+      console.log('PASS',id,name||r.name)
     }
     assert.equal(count,23)
-    await map('走进图书馆')
+    if((await state()).room){
+      const outdoor=await guide('x')
+      assert.equal(outdoor.room,null,'leave last indoor space before opening the campus map')
+    }
+    await key('m')
+    const libraryEntry=page.locator('#contents').getByRole('button',{name:'走进图书馆',exact:true})
+    await libraryEntry.waitFor({state:'visible'})
+    await libraryEntry.focus()
+    await key('Enter')
     await map(rooms.books.views.unit409[0])
     const exit=await guide('x')
     assert.deepEqual([exit.room,exit.x,exit.z],[null,...outside(spots.books)])

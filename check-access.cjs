@@ -1,4 +1,5 @@
 const assert=require('node:assert/strict')
+const {createHash}=require('node:crypto')
 const T=require('three')
 const {makeWorld,rooms,spots,surfaces,outside,inRoom,groundHeight,constructRoom,worldPose,localPose,
        floorAt,walkStep,nextLevel,roomName,insidePath}=require('./check-world.cjs')
@@ -357,7 +358,7 @@ function flood(key,inside,free){
     check(free(x,z,level),key,'occupied',name,x,z,level)
     check(mask[index(x,z,level)]===2,key,'unreachable',name,x,z,level)
   }
-  for(const c of room.cells??[]){
+  for(const c of key==='house9'?[]:room.cells??[]){
     const {x,z,d,side,level,label}=c
     const door=z+side*d/2
     for(const t of [-.83,-.36,0,.36,.83]){
@@ -377,7 +378,7 @@ function flood(key,inside,free){
     const hit=ray.intersectObject(inside.root)[0]
     check(!hit,key,'sealed room',label,hit?.point.toArray())
   }
-  if(room.stairs?.turn){
+  if(key!=='house9'&&room.stairs?.turn){
     const {turn,dir=1,mid=0}=room.stairs
     for(let l=room.firstFlight||0;l<room.levels-1;l++){
       const x=turn+dir*.445
@@ -392,13 +393,29 @@ async function run(){
   for(const [key,room] of Object.entries(rooms)){
     if(requested.length&&!requested.includes(key))continue
     const inside=constructRoom(new T.Group(),key,m)
+    if(key==='house9'){
+      check(Object.keys(room.views).join(',')==='entry',key,'unsupported interior view exposed')
+      check(room.levels===1&&room.facade?.levels===5&&room.facade.cells.length===125,key,'separate empty interior from preserved facade baseline')
+      const {left,offset,id}=room.plan, bays=[]
+      for(const side of [-1,1])for(let level=0;level<room.facade.levels;level++){
+        if(side===1)bays.push([side,level,offset,4.16,level===0])
+        else if(room.facade.stairs)for(let k=0;k<2;k++)bays.push([side,level,-(left+1.82+k*3.64),3.64,false])
+        for(const c of room.facade.cells)if(c.level===level&&c.side===-side){
+          const n=id?1:Math.max(1,Math.round(c.w/3.764))
+          for(let k=0;k<n;k++)bays.push([side,level,side*c.x+c.w*((k+.5)/n-.5),c.w/n,false])
+        }
+      }
+      check(bays.length===140,key,'facade window bay count changed')
+      check(createHash('sha256').update(JSON.stringify(bays)).digest('hex')==='e95dd827b18c938ffccd093ff8bbb4f5d8b4549478b91f7d9b668f799eadcd35',key,'facade window bay positions changed')
+      check(inside.solids.length===0&&inside.floors.every(floor=>floor.length===0),key,'unknown interior must remain empty')
+    }
     const people=Object.values(room.spots).filter(o=>o.id)
     function free(x,z,l=0){
       return inRoom(key,x,z,l)&&!blocked(x,z,inside.floors?.[l]||inside.solids)&&
         !people.some(o=>(o.level||0)===l&&Math.hypot(x-o.x,z-o.z)<.62)
     }
     const start=failures.length
-    if(room.plan?.id){
+    if(room.plan?.id&&key!=='house9'){
       const {left,right,back,front,offset}=room.plan,w=right-left
       const [x,y,z]=room.site,roof=y+room.height*room.levels
       const down=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0),0,4)
@@ -443,8 +460,9 @@ async function run(){
     }
     checkDoor(key,inside,env,free)
     const n=flood(key,inside,free)
-    const count=(room.cells?.length||0)+(room.units?.length||0)
-    levels+=room.levels;units+=count
+    const count=key==='house9'?0:(room.cells?.length||0)+(room.units?.length||0)
+    if(key!=='house9')levels+=room.levels
+    units+=count
     console.log(key,room.levels,count||'-',n,'samples',failures.length-start,'problems')
   }
   assert.equal(failures.length,0,JSON.stringify(failures.slice(0,2)))

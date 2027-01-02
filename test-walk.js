@@ -9,14 +9,21 @@ import * as campus from './campus.js'
 const {rooms,spots,outside,inRoom,floorAt,nextLevel,worldPose,localPose,walkStep,restorePose}=campus
 for(let id=1;id<=9;id++){
   const key=id===1?'dorm':'house'+id,room=rooms[key]
-  assert.equal(room?.levels,5,'公寓楼层 '+id)
-  for(let level=0;level<5;level++){
+  if(id!==9)assert.equal(room?.levels,5,'公寓楼层 '+id)
+  for(let level=0;level<(id===9?0:5);level++){
     const rows=Object.values(room.views).filter(v=>v[5]===level)
-    assert(rows.length>=5,'楼层缺少房间 '+id+' '+level)
+    assert(rows.length>=(id===9?1:5),'楼层缺少房间 '+id+' '+level)
     for(const [,x,z] of rows){
       assert(inRoom(key,x,z,level),key+' '+[level,x,z])
       assert(Math.abs(floorAt(key,x,z,level)-.13-level*3.238)<.001)
     }
+  }
+  if(id===9){
+    assert.deepEqual(Object.keys(room.views),['entry'])
+    assert.equal(room.levels,1,'only the unknown entry placeholder is navigable')
+    assert.equal(room.facade?.levels,5,'preserve historical exterior without asserting actual floors')
+    assert.equal(room.facade.cells.length,125,'preserve historical facade bays without asserting room count')
+    assert(Object.values(room.views).every(([name])=>!/[四六八]人间|卫生间|盥洗间/.test(name)))
   }
 }
 const home=rooms.dorm.spots.dorm
