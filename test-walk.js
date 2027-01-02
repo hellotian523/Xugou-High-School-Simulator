@@ -1,18 +1,19 @@
 import assert from 'node:assert/strict'
 import {indoorBlocked} from './navigation.js'
+import {insidePath} from './navigation.js'
 const boxes=[[-4.17,-1.62,-2.7,.39],[1.19,2.628,3.811,7.3],[3,0,5,1],[-7,-9,-5,-6]]
 for(let i=-100;i<=100;i++)for(let j=-100;j<=100;j++){
   const x=i*.1,z=j*.1
   assert.equal(indoorBlocked(boxes,x,z),boxes.some(([a,b,c,d])=>x>a-.3&&z>b-.3&&x<c+.3&&z<d+.3))
 }
 import * as campus from './campus.js'
-const {rooms,spots,outside,inRoom,floorAt,nextLevel,worldPose,localPose,walkStep,restorePose}=campus
+const {rooms,spots,outside,inRoom,floorAt,nextLevel,roomName,worldPose,localPose,walkStep,restorePose}=campus
 for(let id=1;id<=9;id++){
   const key=id===1?'dorm':'house'+id,room=rooms[key]
   assert.equal(room?.levels,5,'公寓楼层 '+id)
   for(let level=0;level<5;level++){
     const rows=Object.values(room.views).filter(v=>v[5]===level)
-    assert(rows.length>=5,'楼层缺少房间 '+id+' '+level)
+    assert(rows.length>=(id===5?1:5),'楼层缺少房间 '+id+' '+level)
     for(const [,x,z] of rows){
       assert(inRoom(key,x,z,level),key+' '+[level,x,z])
       assert(Math.abs(floorAt(key,x,z,level)-.13-level*3.238)<.001)
@@ -20,6 +21,26 @@ for(let id=1;id<=9;id++){
   }
 }
 const home=rooms.dorm.spots.dorm
+const house5=rooms.house5
+assert.equal(house5.interiorUnknown,true,'5号公寓内部资料缺失时保持未知')
+assert.equal(house5.cells.length,0,'5号公寓不保留推定室内分间')
+assert.equal(house5.facadeCells.length,170,'5号公寓立面开窗沿用保留的独立立面布局数据')
+assert.deepEqual([...new Set(house5.facadeCells.map(c=>c.level))],[0,1,2,3,4],'5号公寓立面数据仍覆盖原模型各层')
+for(const level of [0,1,2,3,4])for(const side of [-1,1])assert(house5.facadeCells.some(c=>c.level===level&&c.side===side),'立面窗列保留 '+[level,side])
+assert.deepEqual(Object.keys(house5.views).sort(),['entry','floor0','floor1','floor2','floor3','floor4'].sort())
+assert.equal(nextLevel({room:'house5',level:1},house5.stairs.turn,house5.stairs.mid+1),1,'未知楼梯不可用于推定层间通行')
+const stairSampleX=house5.stairs.start+house5.stairs.count*house5.stairs.run/2
+assert(Math.abs(floorAt('house5',stairSampleX,house5.stairs.mid+1,1)-(house5.site[1]+house5.height))<1e-6,'空白楼层保持平面')
+assert.equal(roomName('house5',0,0,2),'5 号公寓 · 3 层（内部布局未知）')
+assert.equal(insidePath(house5,{room:'house5',level:1,x:0,z:0},house5.views.entry.slice(1,3),()=>true,0),null,'未知楼梯不可生成回到首层的步行路线')
+for(const [id,kinds] of [[4,['六人间','八人间','六人间','六人间']],[6,['六人间','六人间','八人间','六人间']]]){
+  const neighbour=rooms['house'+id]
+  assert.equal(neighbour.interiorUnknown,undefined,'相邻公寓未套用 5 号楼空白规则 '+id)
+  assert.equal(neighbour.levels,5)
+  assert.equal(neighbour.cells.length,125)
+  assert.equal(Object.keys(neighbour.views).length,131)
+  assert.deepEqual(neighbour.cells.slice(0,4).map(c=>c.kind),kinds)
+}
 assert.equal(rooms.gym.levels,2,'体育中心二层')
 assert.equal(rooms.gym.views.table[5],1,'乒乓球室应在楼上')
 assert.equal(rooms.gym.spots.doubles.level,1)
@@ -140,7 +161,7 @@ for(const [key,room] of Object.entries(rooms)){
     }
     assert(Math.hypot(start.x-s.x,start.z-s.z)<1e-6)
   }
-  if(room.stairs?.turn){
+  if(room.stairs?.turn&&!room.interiorUnknown){
     const {turn,dir=1,mid=0}=room.stairs,x=turn+.445*dir
     for(let i=1+(room.firstFlight||0);i<room.levels;i++){
       const p={x,z:mid+.01*dir,room:key,level:i-1}

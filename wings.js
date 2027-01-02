@@ -74,7 +74,16 @@ export function addWings(rooms,spots){
   }
   for(const [id,x,z,w] of apartments){
     const key=apartmentKey(id)
-    install(makeWing(key,id+' 号公寓',x,z,w,12.07,5,null,id,rooms[key]))
+    const room=makeWing(key,id+' 号公寓',x,z,w,12.07,5,null,id,rooms[key])
+    if(id===5){
+      room.interiorUnknown=true
+      room.facadeCells=room.cells
+      room.cells=[]
+      room.views=Object.fromEntries(Object.entries(room.views).filter(([view])=>view==='entry'||view.startsWith('floor')))
+      room.views.entry=[room.name+'入口内侧（内部布局未知）',...room.views.entry.slice(1)]
+      for(let level=0;level<room.levels;level++)room.views['floor'+level]=[room.name+' · '+(level+1)+' 层（内部布局未知）',...room.views['floor'+level].slice(1)]
+    }
+    install(room)
   }
   for(const args of services)install(makeWing(...args))
 }

@@ -582,6 +582,10 @@ async function check(){
         const goal=target.level||0
         assert(free(...target.stand,goal),'blocked stop '+msg)
         const steps=insidePath(room,{x,z,level:startLevel},target.stand,free,goal)
+        if(room.interiorUnknown&&startLevel!==goal){
+          assert.equal(steps,null,'unknown stairs must not connect floors '+msg)
+          continue
+        }
         assert(steps,'no route '+msg)
         let px=x,pz=z,level=startLevel
         for(const [u,v,yaw,pitch] of steps){

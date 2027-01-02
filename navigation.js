@@ -43,6 +43,10 @@ export function indoorBlocked(rectangles,x,z){
 }
 // Indoor aisles need finer spacing than the half-metre outdoor grid.
 export function insidePath(room,from,goal,free,toLevel=0){
+  if(room.interiorUnknown){
+    if((from.level||0)!==toLevel)return null
+    return aislePath(room,from,goal,free)
+  }
   // The fourth-floor east reading room has its own stair, separate from the dome.
   if(room.eastLink){
     const up=toLevel===3&&goal[0]>0,down=from.level===3&&from.x>0

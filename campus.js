@@ -630,6 +630,7 @@ export function outside(o,offset=o===spots.arts?2.94:4){
   return o.west?[o.x-offset,o.z]:o.east?[o.x+offset,o.z]:[o.x,o.z+offset]
 }
 export function roomName(key,x,z,level=0){
+  if(rooms[key].interiorUnknown)return rooms[key].name+' · '+(level+1)+' 层（内部布局未知）'
   const unit=rooms[key].units?.find(u=>u.level===level&&Math.abs(u.x-x)<u.w/2&&Math.abs(u.z-z)<u.d/2)
   if(unit)return (key==='books'?'图书馆':rooms[key].name)+' · '+unit.label
   if(rooms[key].plan)return wingName(rooms[key],x,z,level)
@@ -717,6 +718,7 @@ export function inRoom(key,x,z,level=0){
   const [x1,z1,x2,z2]=rooms[key].bounds
   if(x<x1||x>x2||z<z1||z>z2)return false
   if(room.plan){
+    if(room.interiorUnknown)return true
     if(!room.stairs)return true
     const {left,north}=room.plan
     if(z<north&&x<left+7.28){
@@ -815,6 +817,7 @@ export function isLanding(room,x,z){
 }
 export function nextLevel(p,x,z){
   const level=p.level||0
+  if(rooms[p.room]?.interiorUnknown)return level
   const east=rooms[p.room]?.eastLink
   if(east&&x>6.23&&x<=8.29&&Math.abs(z-east.at)<.86){
     if(level===2&&p.z>east.at&&z<=east.at)return 3
@@ -855,7 +858,7 @@ export function floorAt(key,x,z,level=0){
     return .13+room.height*(level+rise)
   }
   if(room.plan||key==='clinic'||key==='hall'||key==='gym'){
-    const rise=room.stairs&&stairZone(room.stairs,x,z)?flightRise(room.stairs,x,z):0
+    const rise=room.stairs&&!room.interiorUnknown&&stairZone(room.stairs,x,z)?flightRise(room.stairs,x,z):0
     return room.site[1]+room.height*(level+rise)
   }
   if(key==='senior'&&!level||key==='east'){

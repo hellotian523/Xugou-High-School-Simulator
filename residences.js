@@ -22,7 +22,8 @@ function grille(){
 
 // Both the distant facade and occupied interior use the same bay centres.
 export function residence(b,env,room){
-  const {site:[cx,base,cz],key,plan,levels,height,name,cells}=room
+  const {site:[cx,base,cz],key,plan,levels,height,name}=room
+  const cells=room.facadeCells??room.cells
   const {left,right,back,front,offset,id}=plan
   const {m,box,group,sign,plane}=b
   const w=right-left,d=front-back,h=levels*height,z=(front+back)/2
@@ -217,6 +218,19 @@ function nameplates(cells){
 export function residenceInterior(root,m,room){
   const {height,stairs,levels,plan,cells,key}=room
   const {left,right,back,front,north,south,hall,offset,id}=plan
+  if(room.interiorUnknown){
+    const floors=[],layers=[]
+    for(let level=0;level<levels;level++){
+      const b=workshop(new T.Group(),m)
+      b.box(offset,-.089,(front+back)/2,right-left,.177,front-back,m.tile)
+      if(level===levels-1)b.box(offset,height-.087,(front+back)/2,right-left,.166,front-back,m.plaster)
+      b.bake()
+      b.root.position.y=level*height
+      root.add(b.root)
+      floors.push([]);layers.push(b.root)
+    }
+    return {root,solids:floors[0],floors,layers,seated:[]}
+  }
   const floors=[],layers=[],label=nameplates(cells)
   const paint=id?0xc7dbd3:0xddded1
   for(let level=0;level<levels;level++){

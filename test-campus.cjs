@@ -4,7 +4,7 @@ const {chromium}=require('playwright-core')
 const {pathToFileURL}=require('node:url')
 const path=require('node:path')
 const {rooms,spots,roomName,outside,worldPose}=require('./campus.js')
-const target=process.argv[2]||path.join(__dirname,'index.html')
+const target=process.env.CAMPUS_TEST_HTML||process.argv[2]||path.join(__dirname,'index.html')
 const saveKey='xuzhong.3d.v7'
 async function test(){
   const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME||'C:/Program Files/Google/Chrome/Application/chrome.exe',
@@ -58,12 +58,17 @@ async function test(){
       if(!r.booth&&r.parentKey!=='stand'&&(!r.plan||id==='dorm'))continue
       await map('走进'+spots[id].name)
       assert.equal((await state()).room,id)
-      const [name,x,z,,,level=0]=r.plan?r.views[r.cells.at(-1).view]:r.views.duty
+      const [name,x,z,,,level=0]=r.interiorUnknown?r.views['floor'+(r.levels-1)]:r.plan?r.views[r.cells.at(-1).view]:r.views.duty
       await map(name)
       const saved=await state()
       assert.equal(level,r.levels-1)
       assert.deepEqual([saved.room,saved.level,saved.x,saved.z],[id,level,x,z])
       assert.equal(await label(),roomName(id,x,z,level))
+      if(r.interiorUnknown){
+        await map(r.views.floor0[0])
+        const outside=await guide('x')
+        assert.equal(outside.room,null,'5号公寓只能从可确认的首层入口离开')
+      }
       if(id==='house8'){
         await page.reload()
         await ready()

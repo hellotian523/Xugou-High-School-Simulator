@@ -343,6 +343,11 @@ function flood(key,inside,free){
   check(mask[i]===0,key,'invalid start')
   let n=1
   queue[0]=i;mask[i]=2
+  if(room.interiorUnknown)for(let level=1;level<room.levels;level++){
+    const [,x,z,,,l]=room.views['floor'+level],j=index(x,z,l)
+    check(mask[j]===0,key,'invalid blank floor start',level)
+    if(mask[j]===0){queue[n++]=j;mask[j]=2}
+  }
   for(let k=0;k<n;k++){
     const i=queue[k],level=Math.floor(i/area),p={x:X(i),z:Z(i),level,room:key}
     for(const delta of [-w,w,1,-1]){
@@ -357,7 +362,7 @@ function flood(key,inside,free){
     check(free(x,z,level),key,'occupied',name,x,z,level)
     check(mask[index(x,z,level)]===2,key,'unreachable',name,x,z,level)
   }
-  for(const c of room.cells??[]){
+  for(const c of room.interiorUnknown?[]:room.cells??[]){
     const {x,z,d,side,level,label}=c
     const door=z+side*d/2
     for(const t of [-.83,-.36,0,.36,.83]){
@@ -377,7 +382,7 @@ function flood(key,inside,free){
     const hit=ray.intersectObject(inside.root)[0]
     check(!hit,key,'sealed room',label,hit?.point.toArray())
   }
-  if(room.stairs?.turn){
+  if(room.stairs?.turn&&!room.interiorUnknown){
     const {turn,dir=1,mid=0}=room.stairs
     for(let l=room.firstFlight||0;l<room.levels-1;l++){
       const x=turn+dir*.445
@@ -398,6 +403,14 @@ async function run(){
         !people.some(o=>(o.level||0)===l&&Math.hypot(x-o.x,z-o.z)<.62)
     }
     const start=failures.length
+    if(key==='house5'){
+      const panes=[]
+      for(const group of env.buildings.house5.groups)group.traverse(o=>{
+        if(o.isMesh&&o.material?.transparent&&Math.abs(o.material.opacity-.19)<1e-6)panes.push(o)
+      })
+      check(panes.length===1&&panes[0].geometry.attributes.position.count===744&&panes[0].geometry.index.count===1116,
+        key,'exterior glazing changed',panes.map(o=>[o.geometry.attributes.position.count,o.geometry.index?.count]))
+    }
     if(room.plan?.id){
       const {left,right,back,front,offset}=room.plan,w=right-left
       const [x,y,z]=room.site,roof=y+room.height*room.levels
@@ -443,7 +456,7 @@ async function run(){
     }
     checkDoor(key,inside,env,free)
     const n=flood(key,inside,free)
-    const count=(room.cells?.length||0)+(room.units?.length||0)
+    const count=room.interiorUnknown?0:(room.cells?.length||0)+(room.units?.length||0)
     levels+=room.levels;units+=count
     console.log(key,room.levels,count||'-',n,'samples',failures.length-start,'problems')
   }

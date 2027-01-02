@@ -344,9 +344,11 @@ async function main(){
     teleport(x,z,yaw,pitch,key,level)
     play(72,.24)
   }
+  const mapOnly=()=>s.room==='house5'&&s.level>0
   function indoorWalk(key=s.room,after){
     if(dialog.open)close()
     if(guide)return cancelWalk()
+    if(mapOnly())return tourMap()
     const room=rooms[s.room],o=room.spots[key],exit=key==='exit'||!o
     if(!exit&&sameRoom(o)&&distance(o)<(o.radius||2.3))return visit(key)
     const lesson=insidePath(room,s,exit?room.views.entry.slice(1,3):o.stand,free,exit?0:o.level)
@@ -461,7 +463,7 @@ async function main(){
     const nearby=venue()
     walk.hidden=!guide&&!indoors&&!nearby&&district()!==5
     const primary=rooms[s.room]?.spots[s.room]
-    const label=guide?'停止导览':indoors?primary?'去'+primary.name:'步行出楼':nearby?'走进'+(nearby==='school'?'中楼西翼':nearby==='jinhe'?'红楼':spots[nearby].name):'步行入校'
+    const label=guide?'停止导览':mapOnly()?'地图选层':indoors?primary?'去'+primary.name:'步行出楼':nearby?'走进'+(nearby==='school'?'中楼西翼':nearby==='jinhe'?'红楼':spots[nearby].name):'步行入校'
     if(walk.dataset.label!==label){
       walk.dataset.label=label
       walk.title=guide?'停止导览 (Esc)':indoors||nearby?label+' (G)':'从南门步行前往分班榜 (G)'
@@ -607,10 +609,11 @@ async function main(){
       '<h3 class="map-label">室外地点</h3><div class="destinations"></div>',true)
     $('#fly').onclick=fly
     $('#fly').after(button('从南门步行到分班榜',tour,'primary stroll'))
-    if(!s.done)$('#fly').after(button('步行前往当前任务',walkToTask,'primary stroll'))
+    if(!s.done&&!mapOnly())$('#fly').after(button('步行前往当前任务',walkToTask,'primary stroll'))
     const z=district(),local=$('.links')
     if(s.room){
-      $('#fly').after(button('沿过道步行出楼',()=>indoorWalk('exit'),'primary stroll'))
+      if(mapOnly())$('#fly').after(button('返回入口（地图）',()=>enterRoom(s.room,'entry'),'primary'))
+      else $('#fly').after(button('沿过道步行出楼',()=>indoorWalk('exit'),'primary stroll'))
       const {levels,views}=rooms[s.room]
       const rows=Array.from({length:levels},(_,level)=>{
         const row=document.createElement('div')
