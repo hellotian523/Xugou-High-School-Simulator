@@ -27,7 +27,7 @@ function campusGround(b){
   slab.moveTo(-185,-208);slab.lineTo(216,-208);slab.lineTo(216,274);slab.lineTo(-185,274);slab.closePath()
   const hole=new T.Path();hole.absarc(0,0,extent,0,2*PI,true)
   slab.holes.push(hole)
-  // The transparent swimming pool has a real tiled bottom below pavement level.
+  // Leave the pool-shaped shell opening below the surrounding pavement.
   const [cx,,cz]=rooms.pool.site,basin=new T.Path()
   basin.moveTo(cx-32,-cz-11);basin.lineTo(cx+20,-cz-11)
   basin.lineTo(cx+20,-cz+11);basin.lineTo(cx-32,-cz+11);basin.closePath()

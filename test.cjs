@@ -389,6 +389,7 @@ async function test() {
           const stop=await state()
           const [sx,sz]=rooms[room].spots[room].stand
           assert(Math.hypot(stop.x-sx,stop.z-sz)<.01,room+' indoor walkthrough')
+          if(room==='pool')await shot('pool-guided-walk-stop')
           await press('e')
           await page.locator('dialog').waitFor()
           await close()
@@ -469,6 +470,7 @@ async function test() {
           await page.locator('#promenade.leading').waitFor({state:'detached',timeout:75000})
           assert.equal((await state()).room,null,'return from '+room)
           assert.deepEqual([(await state()).x,(await state()).z],outside(spots[room]))
+          if(room==='pool')await shot('pool-outside-after-exit')
           if(room==='clinic')assert.equal(await page.locator('#place span').innerText(),'医务室南门外')
           // Back through the doorway, then retrace the path without reversing the camera.
           for(const expected of [room,null]){
@@ -477,6 +479,7 @@ async function test() {
             try{
               await page.locator('#leave').waitFor({state:expected?'visible':'hidden'})
               assert.equal((await state()).room,expected,'walking through '+room+' door')
+              if(room==='pool')await shot(expected?'pool-physical-entry':'pool-physical-exit')
             }finally{await page.keyboard.up(direction)}
           }
           console.log('PASS: walked in and out of',room)

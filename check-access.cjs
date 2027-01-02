@@ -120,7 +120,7 @@ function checkDoor(key,inside,env,free){
     const groups=env.buildings[key].groups.filter(g=>g!==env.shells[key])
     const roof=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0),0,18)
     const height=(fraction,along=0)=>{
-      // The main arch faces the track. The pool spans the lanes on the other axis.
+      // The main arch faces the track. The pool shell spans the other axis.
       roof.ray.origin.set(cx+(main?-6.5+fraction*20.795:1.4+along),22,cz+(main?-7.335+along:fraction*19.97))
       return roof.intersectObjects(groups)[0]?.point.y
     }

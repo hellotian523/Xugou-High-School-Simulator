@@ -8,71 +8,6 @@ import {gymRooms} from './gym.js'
 
 const {PI,cos,sin}=Math,blue=0x266580,rail=0xadbabe,padding=0x204a60
 
-function poolFoyer(b,block){
-  const {m,box,sign,group,plane}=b
-  for(const d of [-1,1]){
-    box(37.298,2.96,d*3.2,.062,.288,1.151,m.steel)
-    sign('安全出口',37.261,2.96,d*3.2,1.12,.263,'#ffffff','#237255','Microsoft YaHei',true).rotation.y=-PI/2
-    for(const s of [-1,1])block(36.903,d*3.2+s*1.115,1.052,.087)
-  }
-  // The deck and steps meet beyond the glass doors.
-  box(37.751,-.077,0,.764,.154,12.446,m.tile)
-  const wave=new T.MeshStandardMaterial({map:drawn(1024,256,(c,w,h)=>{
-    c.fillStyle='#114669';c.fillRect(0,0,w,h)
-    for(const [i,color] of ['#226885','#45b4bf'].entries()){
-      c.fillStyle=color;c.beginPath();c.moveTo(0,h)
-      for(let x=0;x<=w;x+=4)c.lineTo(x,209+20*i+23*Math.sin(x*.005+i))
-      c.lineTo(w,h);c.fill()
-    }
-  })})
-  const tile=m.sandstone.clone()
-  tile.color.set(0xc1c6c9)
-  box(27.279,3.263,0,.276,1.135,2.255,tile)
-  box(27.35,2.643,0,.522,.14,2.535,0x154868)
-  sign('泳　池',27.429,3.035,0,1.018,.352,'#effafa','#184663').rotation.y=PI/2
-  box(28.284,.013,0,1.716,.025,2.256,0x397197)
-  for(const d of [-1,1]){
-    const z=d*10.449
-    box(27.28,1.919,z,.278,3.838,18.65,tile)
-    box(27.276,.56,z,.326,1.12,18.65,0x86aebb)
-    box(27.28,1.12,z,.365,.052,18.65,padding)
-    box(27.35,1.29,d*1.195,.522,2.58,.14,0x154868)
-    block(27.29,z,.48,18.65)
-    for(const x of [29.427,34.31])box(x,.006,d*10.638,.046,.009,18.143,blue)
-    const benchZ=d*6.665
-    for(const u of [-1.88,0,1.88])box(36.42,.22,benchZ+u,.416,.44,.138,0x47535c)
-    for(let j=-1;j<=1;j++)box(36.42+j*.142,.459,benchZ,.132,.063,4.19,m.wood)
-    block(36.42,benchZ,.45,4.22)
-    if(d<0){
-      plane(27.477,2.152,-5.363,6.442,1.61,wave,[0,PI/2,0])
-      sign('←  徐 沟 中 学   游 泳 馆',27.49,2.286,-5.363,5.759,.68,'#fbfcf3','','STKaiti').rotation.y=PI/2
-    }else{
-      box(27.8,.115,4.201,.66,.23,4.909,padding)
-      for(let j=0;j<9;j++)for(let k=0;k<3;k++){
-        const v=2.026+j*.543,y=.493+k*.55
-        box(27.81,y,v,.64,.542,.536,k?j%2?0x6597af:0x79a9ba:0xc3d7da)
-        box(28.152,y+.01,v+.156,.048,.137,.051,padding)
-        for(let a=0;a<3;a++)box(28.136,y+.13+.029*a,v,.014,.012,.108,0x43596d)
-      }
-      block(27.817,4.201,.72,4.919)
-    }
-    for(let i=0;i<4;i++){
-      const v=d*(10.023+2.526*i)
-      group(27.474,0,v,PI/2,()=>{
-        box(0,2.059,0,1.4,1.663,.088,m.steel)
-        box(0,2.059,.056,1.344,1.603,.033,m.cream)
-        sign(['入馆须知','游泳常识','场地公约','开放时间'][i],0,2.607,.076,1.04,.192,'#1f536f')
-        for(let j=0;j<10;j++)box(0,2.328-j*.092,.084,j%4?1.016:.817,.018,.009,rail)
-      })
-    }
-  }
-  box(32.36,3.899,0,10.301,.181,39.52,m.plaster)
-  for(const x of [30.1,34.53])for(let j=-5;j<=5;j++){
-    box(x,3.746,j*3.473,.397,.122,1.336,0x434e58)
-    box(x,3.679,j*3.473,.333,.023,1.261,m.head)
-  }
-}
-
 function parquet(fitness){
   const rand=seeded(728),w=fitness?12.65:41,d=fitness?12.17:mainCourt.depth
   const map=drawn(fitness?768:2048,fitness?768:1536,(c,W,H)=>{
@@ -118,27 +53,6 @@ function parquet(fitness){
     }
   })
   return new T.MeshStandardMaterial({map,roughness:fitness?.36:.5,bumpMap:map,bumpScale:.003,envMapIntensity:fitness?.36:.19})
-}
-
-function bleachers(b,block){
-  const {box,part,shade,m}=b
-  for(const d of [-1,1])for(const x of [-25.1,-15.55,-6,3.55,13.1]){
-    const rows=3
-    for(let i=0;i<rows;i++){
-      const z=(18.737-i*.889)*d,h=(rows-i)*.344
-      box(x,h/2,z,8.97,h,.897,m.limestone)
-      box(x,h-.026,z-d*.422,8.97,.057,.086,blue)
-      box(x,h+.221,z,7.493,.066,.083,m.black)
-      for(let k=-6;k<=6;k++){
-        const u=x+.572*k
-        part('MouldedSeat',u,h-.101,z,d<0?0:PI)
-        if(k%3===0)box(u,h+.112,z,.078,.224,.077,m.black)
-      }
-      for(const s of [-1,1])box(x+s*4.12,h-.26,z-.669*d,.71,.173,.45,m.limestone)
-    }
-    block(x,d*(19.21-.445*rows),9.01,.89*rows+.48)
-    shade(x,d*(19.1-.88*rows),11.11,3.029)
-  }
 }
 
 function tableTennis(b,block){
@@ -354,8 +268,7 @@ export function sportsInterior(b,block,key,compact,ground=[]){
   const pool=key==='pool'
   const glass=new T.MeshStandardMaterial({color:0xbceafa,roughness:.12,metalness:.29,transparent:true,opacity:.207,depthWrite:false,side:T.DoubleSide})
   if(pool){
-    poolFoyer(b,block)
-    bleachers(b,block)
+    b.box(37.751,-.077,0,.764,.154,12.446,b.m.tile)
     b.box(32.289,-.066,0,10.579,.132,39.561,b.m.tile)
     return swimmingPool(b,block,compact)
   }
