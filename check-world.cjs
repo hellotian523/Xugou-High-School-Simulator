@@ -157,6 +157,11 @@ async function check(){
     if(process.argv.length>2&&!process.argv.slice(2).includes(key))continue
     const room=rooms[key],{solids,seated,root,floors,desks}=constructRoom(new T.Group(),key,materials)
     assert(room.plan||room.parentKey?env.buildings[room.parentKey||key].groups.every(o=>o.parent===group):env.shells[key].parent===group)
+    if(key==='gateWest'){
+      assert.equal(solids.length,0,'Unverified west gatehouse furniture collision')
+      root.traverse(obj=>assert(!obj.isMesh,'Unverified west gatehouse furniture mesh'))
+      assert.match(room.views.duty[0],/室内空白区/)
+    }
     const targets=Object.values(room.spots)
     const [,ex,ez]=room.views.entry
     const school=key==='school'

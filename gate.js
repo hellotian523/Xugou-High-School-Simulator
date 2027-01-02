@@ -117,6 +117,7 @@ export function southGate(b,env){
   }).scale.x=span
 }
 export function dutyRoom(b,block,side){
+  if(side<0)return
   const {box,part,m,sign,shade}=b
   box(0,2.638,0,1.24,.116,.362,m.trim)
   box(0,2.574,0,1.172,.026,.325,m.light)

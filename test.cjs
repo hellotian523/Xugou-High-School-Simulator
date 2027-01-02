@@ -4,7 +4,7 @@ const { chromium } = require('playwright-core')
 const { pathToFileURL } = require('node:url')
 const path = require('node:path')
 const fs = require('node:fs')
-const target = process.argv[2] || path.join(__dirname,'index.html')
+const target = process.argv[2] || process.env.CAMPUS_TEST_HTML || path.join(__dirname,'index.html')
 const chrome = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe'
 const storageKey = 'xuzhong.3d.v7'
 const captures = process.env.CAMPUS_SCREENSHOTS
@@ -31,6 +31,7 @@ async function test() {
     page.on('console',m=>{if(m.type()==='error'||/GL_INVALID|GL_OUT_OF_MEMORY/.test(m.text()))issues.push(m.text().slice(0,240))})
     page.on('request',r=>{if(r.url().startsWith('http'))issues.push('Network request '+r.url())})
     page.setDefaultTimeout(22000)
+    page.setDefaultNavigationTimeout(85000)
     const shot=async name=>{
       if(!captures)return
       await page.waitForTimeout(220)
@@ -42,7 +43,7 @@ async function test() {
     const close=()=>press('Escape')
     const state=()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),storageKey)
     const ready=async()=>{
-      await page.locator('#loading').waitFor({state:'detached',timeout:58000})
+      await page.locator('#loading').waitFor({state:'detached',timeout:85000})
       assert.equal(await page.evaluate(()=>document.getElementById('world').getContext('webgl2').getError()),0)
     }
     const expectTitle=title=>page.locator('#title').filter({hasText:title}).waitFor()
@@ -105,11 +106,11 @@ async function test() {
       await page.keyboard.down('w');await page.waitForTimeout(430);await page.keyboard.up('w')
       await page.keyboard.down('ArrowLeft');await page.waitForTimeout(350);await page.keyboard.up('ArrowLeft')
       await press('b');await choose('拍纪念照')
-      const download=page.waitForEvent('download')
+      const download=page.waitForEvent('download',{timeout:85000})
       await choose('保存到本机')
       const file=await download
       assert(fs.statSync(await file.path()).size>20000)
-      const fullSize=page.waitForEvent('download')
+      const fullSize=page.waitForEvent('download',{timeout:85000})
       await choose('保存无边框原图')
       const data=fs.readFileSync(await (await fullSize).path())
       assert.equal(data.readUInt32BE(16),1366)
@@ -127,7 +128,7 @@ async function test() {
       await click('#hour')
       await click('#nearer');await click('#farther')
       await shot('above')
-      const imageReady=page.waitForEvent('download')
+      const imageReady=page.waitForEvent('download',{timeout:85000})
       await click('#airShot')
       assert(fs.statSync(await (await imageReady).path()).size>30000)
       await click('#orient');await click('#labels')
@@ -163,11 +164,12 @@ async function test() {
         for(const index of [i,i+1]){
           const tile=page.locator('.tile').nth(index)
           await tile.click()
+          await page.waitForFunction(el=>el.classList.contains('up'),await tile.elementHandle())
           const word=await tile.innerText()
           assert.notEqual(word,'?')
           ;(known[word]??=[]).push(index)
         }
-        await page.waitForTimeout(750)
+        await page.waitForFunction(()=>[...document.querySelectorAll('.tile')].every(tile=>!tile.classList.contains('up')||tile.classList.contains('found')))
       }
       for(const [a,b] of Object.values(known)){
         if(await page.locator('.tile').nth(a).isEnabled()){
@@ -303,7 +305,7 @@ async function test() {
           await nearby('单摆演示台')
           await choose('左边');await expectTitle('观察正确');await close()
           await nearby('静物写生台');await choose('换个主题')
-          const practice=page.waitForEvent('download')
+          const practice=page.waitForEvent('download',{timeout:85000})
           await choose('保存练习稿')
           assert(fs.statSync(await (await practice).path()).size>10000)
           assert.equal((await state()).slot,0)

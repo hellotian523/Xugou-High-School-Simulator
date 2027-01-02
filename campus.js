@@ -615,7 +615,7 @@ for(const side of [-1,1]){
   const x=7.614*1.099*side,z=199.29
   rooms[key]={booth:side,parentKey:'entrance',name,site:[x,.13,z],bounds:[-2.18,-1.444,2.18,1.391],
     views:{entry:[name+'门口',-1.733*side,0,side*Math.PI/2,-.072,0],
-      duty:[name+' · 值班桌',.041*side,.913,side*.596,-.177,0]},spots:{}}
+      duty:[name+' · '+(side<0?'室内空白区':'值班桌'),.041*side,.913,side*.596,-.177,0]},spots:{}}
   spots[key]={name,x:5.2*1.099*side,z,y:2.62,radius:2.19,west:side>0,east:side<0}
 }
 for(const [key,room] of Object.entries(rooms)){

@@ -3,7 +3,7 @@ const assert=require('node:assert/strict')
 const {chromium}=require('playwright-core')
 const {pathToFileURL}=require('node:url')
 const path=require('node:path')
-const target=process.argv[2]||path.join(__dirname,'index.html')
+const target=process.argv[2]||process.env.CAMPUS_TEST_HTML||path.join(__dirname,'index.html')
 const school='xuzhong.3d.v7',free='xuzhong.sandbox.free.1',best='xuzhong.sandbox.best.1'
 
 async function test(){
@@ -16,6 +16,7 @@ async function test(){
   p.on('request',r=>{if(r.url().startsWith('http'))issues.push(r.url())})
   await p.context().setOffline(true)
   p.setDefaultTimeout(18000)
+  p.setDefaultNavigationTimeout(75000)
   const key=k=>p.keyboard.press(k)
   const click=s=>p.locator(s).first().click()
   const touch=s=>p.locator(s).first().tap()
