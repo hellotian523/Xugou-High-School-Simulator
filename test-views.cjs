@@ -24,13 +24,14 @@ else for(const pose of [...Object.values(original),...Object.values(compare)]){
   if(pose.room==='office'&&pose.x>4.28)pose.level=1
 }
 
-function approaches({rooms,portals,localPose,groundHeight},solids){
+function approaches({rooms,portals,localPose,groundHeight},solids,only){
   const counters={}
   function clear({x,z}){
     return groundHeight(x,z)!==null&&!solids.some(([a,b,c,d])=>a-.301<x&&x<c+.301&&b-.301<z&&z<d+.301)
   }
   for(const door of portals){
     const {key,face,x,z}=door
+    if(only&&!only.includes(key))continue
     const id=key+(counters[key]=(counters[key]||0)+1)
     const wing=rooms[key].plan||rooms[key].parentKey
     if(!sweep&&wing&&!['dorm','house8','gateWest','podiumNorth','roundHouse'].includes(key))continue
@@ -59,7 +60,7 @@ function approaches({rooms,portals,localPose,groundHeight},solids){
       }
     }
   }
-  if(sweep)assert.equal(Object.keys(counters).length,Object.keys(rooms).length)
+  if(sweep&&!only)assert.equal(Object.keys(counters).length,Object.keys(rooms).length)
 }
 
 async function test(){
@@ -68,8 +69,8 @@ async function test(){
   const dest=process.argv.slice(2).find(arg=>!arg.startsWith('--'))
   const only=process.argv.find(arg=>arg.startsWith('--only='))?.slice(7).split(',')
   if(only){
-    assert(!approach&&!baseline,'Select fixed cameras only')
-    for(const key of only)assert(Object.hasOwn(views,key),'Unknown camera '+key)
+    assert((!approach||sweep)&&!baseline,'Select fixed cameras only')
+    if(!approach)for(const key of only)assert(Object.hasOwn(views,key),'Unknown camera '+key)
   }
   assert.equal(Object.keys(original).length,25)
   assert(Object.keys(compare).length>=13)
@@ -104,11 +105,13 @@ async function test(){
       model.setClock('07:20')
     })
     if(approach){
-      approaches(campus,await page.evaluate(()=>model.solids(null)))
+      approaches(campus,await page.evaluate(()=>model.solids(null)),only)
       await page.evaluate(()=>window.measure=true)
     }
     const jumps=[]
-    for(const key of only||Object.keys(views).sort((a,b)=>approach?a.localeCompare(b,'en',{numeric:true}):0)){
+    const selected=approach&&only?Object.keys(views).filter(key=>only.some(room=>key.startsWith(room))):only||Object.keys(views)
+    if(approach&&only)assert(selected.length>0,'No approach views for '+only.join(','))
+    for(const key of selected.sort((a,b)=>approach?a.localeCompare(b,'en',{numeric:true}):0)){
       const pose=views[key]
       const url=await page.evaluate(data=>{
         const canvas=document.querySelector('canvas')

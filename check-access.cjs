@@ -392,6 +392,7 @@ async function run(){
   for(const [key,room] of Object.entries(rooms)){
     if(requested.length&&!requested.includes(key))continue
     const inside=constructRoom(new T.Group(),key,m)
+    if(key==='podiumNorth')check(inside.solids.length===1&&inside.root.children.length===0,key,'unknown interior remains an empty placeholder')
     const people=Object.values(room.spots).filter(o=>o.id)
     function free(x,z,l=0){
       return inRoom(key,x,z,l)&&!blocked(x,z,inside.floors?.[l]||inside.solids)&&
