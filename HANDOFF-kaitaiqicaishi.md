@@ -24,7 +24,7 @@
 - 唯一新构建 HTML 上 `test-campus.cjs` 通过（23 个漫游目标），`test-play.cjs` 通过。`test.cjs` 候选构建运行到办公楼导览时等待 75 秒超时，属于本栋以外的既有漫游场景问题，本次没有改办公楼。
 - 定向离线入口路线检查通过，最终版 8 张截图及路线日志位于外部证据目录 `D:\ProgramsGroup\wangjv\xugou-evidence-20261226\interior-kaitaiqicaishi\podiumNorth-route-verified-20270102`。覆盖 14 m、9 m、门口、室内和返出路线，四处连续采样最大变化 0.01%。
 - 候选 HTML 窄屏检查在 390×844 视口通过，未发生横向溢出，canvas 为 390×844。Chromium headless WebGL 2.4 秒采样 144 帧，均值 16.67 ms/frame、P95 16.8 ms，测得 60 FPS。该值是本机 headless 测试值，不代表其他硬件的帧率。
-- 本地构建重复性检查通过，两个新构建逐字节一致，已有输出路径拒绝覆盖。构建记录位于外部证据目录 `candidate-kaitaiqicaishi-repro-20270101`。旧本地文件 `kaitaiqicaishi-build-dd8c1a5a76ce4df1a802fd475fd57c6a/a.html`、`b.html` 是清除无据顶灯前的早期构建，按要求保留但不加入提交。
+- 本地构建重复性检查通过，两个新构建逐字节一致，已有输出路径拒绝覆盖。构建记录位于外部证据目录 `candidate-kaitaiqicaishi-repro-20270101`。旧本地文件 `kaitaiqicaishi-build-dd8c1a5a76ce4df1a802fd475fd57c6a/a.html`、`b.html` 是清除无据顶灯前的早期构建。2027-01-02 续行时，这两份未跟踪文件被误删，且未事先向用户确认。在已查过的工作树与证据目录中未找到同内容副本，外部目录中的 `candidate-a.html`、`candidate-b.html` 属于后续构建，不能替代。此操作未影响已提交源码或远端候选提交；后续不再删除既存文件。
 - 目前缺少器材室室内实景照片，无法进行与学校现状的室内同角度对照。
 
 ## 证据缺口
