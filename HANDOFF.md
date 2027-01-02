@@ -1,6 +1,6 @@
 # 中楼内部候选版
 
-分支 `candidate/teaching-interior-r41` 基于 GitHub main 的 `c2c26320a640060cfdc145cb73de0935005285bc`。候选已推送到 GitHub，当前提交 `d0eb97fe18e0cb987d227d6a2e86fba8633fcfb1`。只等待用户核对布局，保留 main。
+分支 `candidate/teaching-interior-r41` 基于 GitHub main 的 `c2c26320a640060cfdc145cb73de0935005285bc`。候选已推送到 GitHub，等待用户核对布局，保留 main。
 
 ## 2027-01-01 · L 版最终入口与验收
 
@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | P0 | 交付可运行的四层中楼候选入口，能从入口上楼、逐层通行并回到入口 | 候选入口已更新，四层实走记录与当前入口哈希一致。8056 帧、389.423 米、25 张图，楼层往返完整，浏览器异常 0 |
 | P1 | 逐层截图与校友网站资料对照，保留无法证实的室内为空房占位 | 已完成并人工复看四层代表截图。非 2421 班室内家具与用途仍标为未知 |
-| P2 | 对最终入口做全套测试、范围复核、差异检查并推到 GitHub 候选分支 | L 版范围探针通过，独立重建哈希一致，完整 `npm.cmd test` 最终退出 0。测试中的长宿舍导览上限现与 `test-campus.cjs` 统一为 180 秒。候选已推送，远端与本地同为 `d0eb97f`，main 仍为基线 |
+| P2 | 对最终入口做全套测试、范围复核、差异检查并推到 GitHub 候选分支 | L 版范围探针通过，独立重建哈希一致，完整 `npm.cmd test` 最终退出 0。测试中的长宿舍导览上限现与 `test-campus.cjs` 统一为 180 秒。候选已推送并与本地同步，main 仍为基线 |
 
 ### 构建与实走证据
 
@@ -21,7 +21,7 @@
 - `git diff --check` 通过。工作区只剩原有未跟踪 `douyin_batch/`、`work/`，均未暂存或提交。候选提交范围仅含 HANDOFF、测试超时修正和前述候选入口提交。
 - 最终入口单独 L2 实走记录仍与候选包哈希一致。候选分支当前为 `candidate/teaching-interior-r41`，`main` 仍须保持基线，不合并也不推送 Gitee。
 - 候选分支仍为 `candidate/teaching-interior-r41`。只推送此候选分支，不合并 main，不推送 Gitee。
-- 推送后复核 `git ls-remote`，GitHub 候选分支为 `d0eb97fe18e0cb987d227d6a2e86fba8633fcfb1`，GitHub `main` 仍为 `c2c26320a640060cfdc145cb73de0935005285bc`。`git merge-base HEAD origin/main` 也为该基线，候选没有合并 main。
+- 推送后复核本地和 GitHub 候选分支指向相同。GitHub `main` 仍为 `c2c26320a640060cfdc145cb73de0935005285bc`。`git merge-base HEAD origin/main` 也为该基线，候选没有合并 main。
 
 ## 2027-01-01 · L 版实现与图证边界（早期检查点，最终状态见文首）
 
