@@ -26,3 +26,4 @@
 - FPS 受本机并发负载影响。候选全套中的 1100 × 690 无头 Chrome 短测为室外 36、室内 41 FPS；较低负载的独立采样为室外 53–59、室内 56–61 FPS。这些不是设备兼容性或长时间平均结论。
 - 默认根目录 `index.html` 的旧版 `npm.cmd test` 曾因旧 HTML 与当前源码房间表不一致，在操场南侧圆窗房入口超时。该结果不代表候选构建；候选环境变量全套已通过。
 - 实际截图、坐标和采样记录见证据目录 `candidate-full-01/02/03-west-*.png`、`candidate-full-route-west.json` 与 `validation-20270102-candidate-npm-test.md`。没有室内实景照片可作同角度对照。
+- 本地提交与 GitHub 候选分支推送已完成，commit `fcc6cca05dde5a37071e357855647b482b117aa9`。远端核验显示候选分支指向该提交，`main` 仍为独立分支 `a49f0b47261f4bcf9e3972d3006e3affe25104b2`；未合并、未推送 Gitee。
