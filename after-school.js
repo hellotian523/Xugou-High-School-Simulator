@@ -1,5 +1,6 @@
-import {spots,places} from './campus.js'
+import {spots,places,rooms} from './campus.js'
 import {classmates,topics} from './school-records.js'
+import {trails,startTrail,guideTrail,answerTrail,pointsFor} from './trails.js'
 
 const $=s=>document.querySelector(s)
 const stars=[
@@ -9,13 +10,18 @@ const stars=[
 const cast=Object.keys(classmates)
 const seconds=n=>(n/1000).toFixed(2)+' 秒'
 
-export function afterSchool({state,app,stage,button,panel,choices,grid,close,menu,enterRoom,arrive,go,
+export function afterSchool({state,app,stage,button,panel,choices,grid,close,menu,enterRoom,arrive,go,nearest,
   basketball,running,has,flagged,mark,save,stats,hud,play,drawGame,toast}){
   const club=()=>state().club
   const photos=()=>topics.filter((_,i)=>flagged('shot'+i)).length
   const maps=()=>stars.filter((_,i)=>flagged('chart'+i)).length
   const secrets=()=>[has('fish'),has('note'),flagged('arch')].filter(Boolean).length
   const stories=()=>cast.filter(k=>flagged('story-'+k)).length
+  const trailRun=()=>club().trail?.run||null
+  const trailStop=()=>{
+    const run=trailRun()
+    return run&&!run.paused?trails[run.route].stops[run.index]:null
+  }
   const links=(...options)=>{
     const div=document.createElement('div')
     div.className='links playfoot'
@@ -41,6 +47,123 @@ export function afterSchool({state,app,stage,button,panel,choices,grid,close,men
       ['06　同学录','好友邀约','已收集 '+stories()+' / 5 篇故事',friends]
     ])
     links(['成长与纪念册',album],['返回玩法中心',menu])
+  }
+  function stamps(){
+    const best=club().trail?.best
+    if(!best?.some(Boolean))return ''
+    return '<div class="stamps" role="group" aria-label="定向赛印章与个人最佳">'+trails.map(({title},i)=>
+      '<div class="'+(best[i]?'earned':'')+'"><svg aria-hidden="true" class="icon"><use href="#i-'+['camera','book','energy'][i]+'"/></svg>'+
+      title+'<b>'+(best[i]?best[i]+' 分':'待集章')+'</b></div>').join('')+'</div>'
+  }
+  function trailMenu(){
+    const {run,best}=club().trail
+    panel('校园漫游　/　已完成 '+best.filter(Boolean).length+' / '+trails.length+' 条路线','校园定向赛',
+      '<p>点任务卡或按 H 查看线索。每站 100 分，每次答错扣 20 分，可看提示重试。按 R 自动带路，每站只扣一次 20 分。每站最低 40 分。</p>'+
+      (run?'<div class="box">当前路线　<strong>'+trails[run.route].title+' · 第 '+(run.index+1)+' / 3 站</strong>　'+run.score+' 分'+(run.paused?' · 已暂停':' · 进行中')+'</div>':''),true)
+    if(run)links(
+      [run.paused?'继续当前路线':'查看本站线索',run.paused?resumeTrail:trailHelp],
+      [run.paused?'放弃当前路线':'暂停当前路线',run.paused?confirmAbandonTrail:pauseTrail]
+    )
+    grid(trails.map((route,i)=>[
+      '0'+(i+1)+'　'+(best[i]?'最佳 '+best[i]+' / 300 分':'尚未完成'),route.title,route.desc,()=>beginTrail(i)
+    ]))
+    links(['返回玩法中心',menu])
+  }
+  function beginTrail(route){
+    const current=trailRun()
+    if(current&&current.route!==route){
+      panel('校园定向赛　/　路线进度','换一条路线？',
+        '<p>开始「'+trails[route].title+'」会放弃「'+trails[current.route].title+'」本局进度，已记录的最佳成绩会保留。</p>')
+      choices(['继续当前路线',resumeTrail],['开始新路线',()=>launchTrail(route)])
+      return
+    }
+    if(current)return resumeTrail()
+    launchTrail(route)
+  }
+  function launchTrail(route){
+    if(!startTrail(club(),route))return
+    save();hud();drawGame();close()
+    toast(trailStop().clue,3000)
+  }
+  function resumeTrail(){
+    const run=trailRun()
+    if(!run)return trailMenu()
+    run.paused=false
+    save();hud();drawGame();close()
+    toast(trailStop().clue,3000)
+  }
+  function pauseTrail(){
+    const run=trailRun()
+    if(!run)return trailMenu()
+    run.paused=true
+    save();hud();trailMenu()
+  }
+  function confirmAbandonTrail(){
+    const run=trailRun()
+    if(!run)return trailMenu()
+    panel('校园定向赛　/　路线进度','放弃当前路线？',
+      '<p>这局的临时得分和进度会清除，个人最佳成绩会保留。</p>')
+    choices(['继续当前路线',resumeTrail],['放弃并返回路线选择',()=>{
+      club().trail.run=null;save();hud();trailMenu()
+    }])
+  }
+  function trailGuide(){
+    const stop=trailStop()
+    if(!stop)return false
+    if(nearest()===stop.key&&(!rooms[stop.key]||state().room===stop.key)){go(stop.key,'trail');return true}
+    if(go(stop.key,'trail')&&guideTrail(club()))save()
+    return true
+  }
+  function trailHelp(){
+    const run=trailRun(),stop=trailStop()
+    if(!stop)return false
+    const here=nearest()===stop.key
+    panel('校园定向赛　/　第 '+(run.index+1)+' 站',stop.title,
+      '<p class="dialogue">'+stop.clue+'</p><p class="muted">'+(here?'已到站，可以直接作答。':'走近后点互动按钮或按 E 作答。')+'</p>')
+    const points='本题可得 '+pointsFor(run)+' 分'
+    const options=here?[['现场作答',askTrail,points]]:[
+      ['自己去寻找',close,points],['自动带路',trailGuide,'带路后可得 '+pointsFor({...run,guided:true})+' 分']]
+    choices(...options,['暂停当前路线',pauseTrail,'保留进度，恢复课表指引'])
+    return true
+  }
+  function trailStatus(){
+    const run=trailRun()
+    if(!run||run.paused)return null
+    return {
+      chapter:'校园定向赛　/　'+trails[run.route].title,
+      mission:'第 '+(run.index+1)+' / 3 站　·　'+trailStop().title
+    }
+  }
+  function visitTrail(key){
+    if(trailStop()?.key!==key)return false
+    askTrail()
+    return true
+  }
+  function askTrail(){
+    const run=trailRun(),stop=trailStop(),route=trails[run.route]
+    panel('校园定向赛　/　'+route.title,stop.title,
+      '<div class="chalk"><small>第 '+(run.index+1)+' 站　·　找到线索并作答</small><h2>'+stop.question+'</h2></div>'+
+      (run.misses?'<p class="muted">再试一次。提示　'+stop.hint+'</p>':'')+
+      '<div class="box">本题可得 <strong>'+pointsFor(run)+' 分</strong>　·　本局 '+run.score+' 分'+
+      (run.guided?'　·　已带路':'')+(run.misses?'　·　答错 '+run.misses+' 次':'')+'</div>')
+    choices(...stop.options.map((option,i)=>[option,()=>{
+      const result=answerTrail(club(),i)
+      if(!result)return
+      if(!result.correct){save();askTrail();return}
+      save();hud();drawGame()
+      if(result.finished){
+        panel('校园定向赛　/　路线完成',route.title+(result.record?'　·　新纪录':''),
+          '<p>'+route.finish+'</p><div class="box">本局 <strong>'+result.score+' 分</strong>　·　个人最佳 '+club().trail.best[run.route]+' 分</div>'+
+          stamps()+'<small>'+(club().trail.best.every(Boolean)?'三枚印章集齐，获得称号「校园领航员」。':'印章已收入纪念册。集齐三枚可获得「校园领航员」称号。')+'</small>')
+        choices(['返回路线',trailMenu],['再跑一次',()=>launchTrail(run.route)],['查看纪念册',album])
+      }else{
+        const next=trailStop()
+        panel('校园定向赛　/　回答正确',stop.title,
+          '<p>'+stop.note+'</p><div class="box">+'+result.points+' 分　·　本局 <strong>'+result.score+' 分</strong></div>')
+        choices(['下一站',()=>{close();toast(next.clue,3000)}],['查看路线',trailMenu])
+      }
+    }]))
+    $('.stack').classList.add('trail-answers')
   }
   function court(){
     panel('课余活动　/　体育馆','篮球投篮','<p>在罚球线前出手。黄线越接近绿区中心，投得越准。单轮投进三球，可以和苏禾一起收下这段回忆。</p>'+
@@ -154,9 +277,9 @@ export function afterSchool({state,app,stage,button,panel,choices,grid,close,men
   function secretsMenu(){
     const found=secrets()
     panel('校园彩蛋　/　'+found+' 项已发现','小橘的线索','<p>小橘从长椅下钻出来，尾巴扫过一张旧照片。照片上的桥，和东花园那座很像。</p>')
-    choices([has('fish')?'✓ 爪印 · 再看小橘':'寻找小橘',()=>go('cat'),'下沉广场东边，树荫下的长椅'],
+    choices([has('fish')?'✓ 爪印 · 再看小橘':'寻找小橘',()=>go('cat','side'),'下沉广场东边，树荫下的长椅'],
       [has('note')?'✓ 旧照片 · 找程雨':'寻找旧照片',()=>has('note')?friend('poet'):go('note'),'宿舍附近的林荫路'],
-      [flagged('arch')?'✓ 石桥暗记':'去东花园找暗记',()=>{arrive(9);go('arch')},'走到拱桥最高处，看看栏杆边缘'],
+      [flagged('arch')?'✓ 石桥暗记':'去东花园找暗记',()=>{arrive(9);go('arch','side')},'走到拱桥最高处，看看栏杆边缘'],
       ['返回活动',activities])
   }
   const invited=k=>({
@@ -223,13 +346,14 @@ export function afterSchool({state,app,stage,button,panel,choices,grid,close,men
     const badges=[
       ['神投手',flagged('hooper'),'单轮投进 3 球'],['疾风少年',flagged('beat-captain'),'在接力约战中获胜'],
       ['追星人',maps()===2,'收齐 2 幅星图'],['校园摄影师',photos()===3,'交付 3 张照片'],
-      ['寻迹者',secrets()===3,'找到小橘的 3 条线索'],['知心同窗',stories()===5,'收下 5 位同学的留言']
+      ['寻迹者',secrets()===3,'找到小橘的 3 条线索'],['知心同窗',stories()===5,'收下 5 位同学的留言'],
+      ['校园领航员',club().trail?.best.every(Boolean),'完成 3 条校园定向赛路线']
     ]
     const titles=badges.filter(([,ok])=>ok).map(([title])=>'<span class="tag">'+title+'</span>').join('')
     const todo=badges.filter(([,ok])=>!ok)
     panel('成长与纪念册　/　'+stories()+' 篇故事','我们的课余时光',
       '<div class="box">限时投篮 '+club().hoops+' 球　·　接力 '+(club().relay?seconds(club().relay):'暂无成绩')+'</div>'+
-      '<div class="tags">'+titles+'</div>'+
+      '<div class="tags">'+titles+'</div>'+stamps()+
       (todo.length?'<details><summary>成长称号　'+(badges.length-todo.length)+' / '+badges.length+'　·　查看目标</summary>'+
         todo.map(([name,,hint])=>'<p>'+name+'　·　'+hint+'</p>').join('')+'</details>':'')+'<div class="album"></div>',true)
     for(const [k,src] of Object.entries(club().photos)){
@@ -246,5 +370,6 @@ export function afterSchool({state,app,stage,button,panel,choices,grid,close,men
     links(['同学录　'+stories()+' / 5',friends],['星图　'+maps()+' / 2',scope],['摄影　'+photos()+' / 3',camera])
     choices(['返回课余活动',activities])
   }
-  return {activities,court,track,finishRun,sky,scope,camera,submitPhoto,secretsMenu,friends,friend,invite,album}
+  return {activities,court,track,finishRun,sky,scope,camera,submitPhoto,secretsMenu,friends,friend,invite,album,
+    trailMenu,trailStop,trailStatus,trailGuide,trailHelp,visitTrail}
 }

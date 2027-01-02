@@ -1,7 +1,7 @@
 {
-  "name":"xugou-campus-v11.1",
+  "name":"xugou-campus-v11.2",
   "private":true,
   "type":"module",
-  "scripts":{"build":"node make.cjs","check":"node test-walk.js && node check-access.cjs && node check-world.cjs && node test-rules.js","test:approach":"node test-views.cjs --sweep","test":"npm run check && npm run test:approach && node test-play.cjs && node test-campus.cjs && node test.cjs"},
+  "scripts":{"build":"node make.cjs","check":"node test-walk.js && node check-access.cjs && node check-world.cjs && node test-rules.js && node test-trails.js","test:approach":"node test-views.cjs --sweep","test":"npm run check && npm run test:approach && node test-play.cjs && node test-trails-play.cjs && node test-campus.cjs && node test.cjs"},
   "devDependencies":{"three":"0.180.0","esbuild":"0.25.12","playwright-core":"1.55.0"}
 }

@@ -2,6 +2,7 @@ import {createCampus} from './scene.js'
 import {birdView} from './flight.js'
 import {sandbox} from './sandbox.js'
 import {schoolRecords,ending,shotAt} from './school-records.js'
+import {readTrail} from './trails.js'
 import {afterSchool} from './after-school.js'
 import {navigatorFor,insidePath,indoorBlocked} from './navigation.js'
 import {worldPose,localPose,walkStep,restorePose} from './campus.js'
@@ -114,6 +115,7 @@ async function main(){
     return changed.join('　')
   }
   function hud(){
+    const trail=life.trailStatus()
     app.setClock(current()[0])
     $('#clock').textContent=current()[0]
     $('#date').textContent='9月'+(s.day+1)+'日　周'+'二三四'[s.day]
@@ -123,8 +125,10 @@ async function main(){
     $('#previewTime').textContent=daylight===null?'':skyNames[lighting()]
     $('#perspective span').textContent=s.third?'第三人称':'第一人称'
     $('#perspective').setAttribute('aria-pressed',String(s.third))
-    $('#mission').textContent=s.done?'查看三日纪念册':current()[3]
-    $('#chapter').textContent=s.done?'自由探索':'第'+'一二三'[s.day]+'天 · '+days[s.day]
+    $('#mission').textContent=trail?.mission||(s.done?'查看三日纪念册':current()[3])
+    $('#chapter').textContent=trail?.chapter||(s.done?'自由探索':'第'+'一二三'[s.day]+'天 · '+days[s.day])
+    $('#quest').title=trail?'校园定向赛 · 查看当前站点线索 (Q)':'直接前往当前任务 (Q)'
+    marker.title=trail?'点此查看线索，按 R 自动带路':'按箭头步行，R 自动带路，点击直接前往'
     $('#stats').innerHTML=labels.map(([i,text,color],j)=>
       '<span class="stat">'+icon(i)+text+'<span class="meter"><i style="width:'+s.stats[j]+'%;background:'+color+'"></i></span><b>'+s.stats[j]+'</b></span>'
     ).join('')
@@ -210,7 +214,7 @@ async function main(){
   const flight=birdView(stage,app,{freeze:cancelWalk,walk:drawGame,select:arrive,toast})
   const arena=sandbox({app,flight,stage,panel,close,choices,button,grid,toast,play,cancelWalk,drawGame,settings:()=>s,menu:playMenu})
   const life=afterSchool({state:()=>s,app,stage,button,panel,choices,grid,close,menu:playMenu,enterRoom,arrive,
-    go,basketball,running,has,flagged,mark,save,stats,hud,play,drawGame,toast})
+    go,nearest,basketball,running,has,flagged,mark,save,stats,hud,play,drawGame,toast})
   const navigate=navigatorFor(app.solids(null))
   function arrive(i,subject){
     const [name,,x,z,...angles]=places[i]
@@ -255,6 +259,7 @@ async function main(){
   }
   function walkToTask(){
     if(guide)return cancelWalk()
+    if(life.trailGuide())return
     if(s.done)return summary()
     if(dialog.open)close()
     if(s.room===current()[2])return indoorWalk()
@@ -297,7 +302,7 @@ async function main(){
     if(guide.cross)return crossDoor(dt)
     const goal=guide.goal,turn=goal&&navigate(s,goal)
     if(goal&&!turn){
-      cancelWalk();toast('请移到开阔处再试，或按 Q 直达任务。');return
+      cancelWalk();toast(life.trailStop()?'请移到开阔处再试，或按 Q 查看线索。':'请移到开阔处再试，或按 Q 直达任务。');return
     }
     const [x,z,yaw,pitch]=goal?[turn.x,turn.z,Math.atan2(turn.x-s.x,s.z-turn.z),.041]:(guide.lesson||approach)[guide.index]
     const dx=x-s.x,dz=z-s.z,d=Math.hypot(dx,dz)
@@ -318,8 +323,11 @@ async function main(){
     if(goal){
       if(!turn.final||d>.37)return
       if(rooms[guide.key]?.views)return walkThrough(guide.key)
+      const station=life.trailStop()?.key===guide.key
       s.yaw=Math.atan2(goal.x-s.x,s.z-goal.z)
-      s.pitch=0
+      // Frame the subject to the right of the player's backpack.
+      if(station&&s.third&&(goal.id||goal.cat))s.yaw-=.65
+      s.pitch=station&&goal.y<1.68?Math.atan2(goal.y-1.68,distance(goal)):0
       cancelWalk();save();toast('到达'+goal.name+'　·　按 E 互动')
     }else if(d<=speed*dt&&++guide.index===(guide.lesson||approach).length){
       if(guide.lesson){
@@ -362,6 +370,13 @@ async function main(){
   function go(key,flow){
     guide=null
     if(dialog.open)close()
+    if(flow==='trail'){
+      if(nearest()===key&&(!rooms[key]||s.room===key))return visit(key)
+      if(!s.room)walkOutside(key)
+      else if(s.room===key)indoorWalk(key)
+      else indoorWalk('exit',key)
+      return !!guide
+    }
     if(s.room&&!Object.hasOwn(rooms[s.room].spots,key))leaveRoom()
     const o=spot(key)
     if(!o||!exists(o))return
@@ -383,6 +398,7 @@ async function main(){
     aim={x:o.x,z:o.z,key,flow,blocked:0}
   }
   function mission(){
+    if(life.trailHelp())return
     if(s.done)return summary()
     const key=current()[2]
     if(rooms[key]&&s.room!==key)enterRoom(key,key==='school'?'seat':key==='arts'?'stage':'foyer')
@@ -454,7 +470,7 @@ async function main(){
     if(arena.active)return arena.draw(time)
     if(flight.active)return flight.draw(s,time)
     app.render({...s,phase:lighting(),time,bob})
-    const near=nearest(),key=current()[2],o=spot(key)
+    const near=nearest(),stop=life.trailStop(),key=stop?.key||current()[2],o=spot(key)
     const value=place()
     const walk=$('#promenade')
     const indoors=!!s.room
@@ -473,8 +489,8 @@ async function main(){
     $('#perspective').hidden=!!s.room
     nearBtn.hidden=!near
     if(near&&nearBtn.lastElementChild.textContent!==spot(near).name)nearBtn.lastElementChild.textContent=spot(near).name
-    const p=!s.done&&(!s.room||key===s.room)&&projection(o)
-    marker.hidden=!!guide||indoors||s.done||distance(o)<1.4
+    const p=(!s.done||stop)&&(!s.room||key===s.room)&&projection(o)
+    marker.hidden=!!guide||indoors||distance(o)<1.4||(stop?near===key:s.done)
     if(!marker.hidden){
       const step=!s.room&&distance(o)>5?navigate(s,o):null
       const at=step||o
@@ -561,13 +577,15 @@ async function main(){
     body.append(div)
   }
   function playMenu(){
+    s.club.trail??=readTrail({})
     save()
-    panel('徐中时光　/　V11.1','玩法中心','<p class="muted">破坏模式使用无人校园副本，离开即可回到现在的位置。</p>',true)
+    panel('徐中时光　/　V11.2','玩法中心','<p class="muted">新增校园定向赛。破坏模式使用无人校园副本，离开即可回到现在的位置。</p>',true)
     grid([
       ['01　校园生活','课余活动','运动、观星、摄影与同学故事',activities],
-      ['02　破坏模式','自由破坏',arena.progress?'继续上次的 '+arena.progress+' 处破坏 · 自动保存':'自由切换视角 · 自动保存',()=>arena.start('free')],
-      ['03　破坏模式','挑战模式','限时积分、目标关卡、成就与无尽',arena.challenges],
-      ['04　收藏','烟火收藏册','查看称号 · 切换特效配色',arena.collection]
+      ['02　校园漫游','校园定向赛','新生报到、墨香寻迹、运动接力',life.trailMenu],
+      ['03　破坏模式','自由破坏',arena.progress?'继续上次的 '+arena.progress+' 处破坏 · 自动保存':'自由切换视角 · 自动保存',()=>arena.start('free')],
+      ['04　挑战','挑战模式','限时积分、目标关卡、成就与无尽',arena.challenges],
+      ['05　收藏','烟火收藏册','查看称号 · 切换特效配色',arena.collection]
     ])
     choices(['继续校园生活',close])
   }
@@ -607,7 +625,8 @@ async function main(){
       '<h3 class="map-label">室外地点</h3><div class="destinations"></div>',true)
     $('#fly').onclick=fly
     $('#fly').after(button('从南门步行到分班榜',tour,'primary stroll'))
-    if(!s.done)$('#fly').after(button('步行前往当前任务',walkToTask,'primary stroll'))
+    const stop=life.trailStop()
+    if(stop||!s.done)$('#fly').after(button(stop?'定向赛 · 选择是否带路':'步行前往当前任务',stop?life.trailHelp:walkToTask,'primary stroll'))
     const z=district(),local=$('.links')
     if(s.room){
       $('#fly').after(button('沿过道步行出楼',()=>indoorWalk('exit'),'primary stroll'))
@@ -676,7 +695,7 @@ async function main(){
       if((s.room||zone(o.x,o.z)===z)&&exists(o))local.append(button(o.name,()=>go(key),''))
     }
     if(!local.childElementCount)local.previousElementSibling.hidden=true
-    choices([s.done?'查看纪念册':'前往任务　·　'+current()[3],mission])
+    choices([stop?'查看线索　·　'+stop.title:s.done?'查看纪念册':'前往任务　·　'+current()[3],mission])
   }
   function listLog(){
     const div=document.createElement('div')
@@ -1235,6 +1254,7 @@ async function main(){
   }
   function visit(key,flow){
     cancelWalk();hideHints()
+    if(flow!=='side'&&life.visitTrail(key))return
     if(!s.room&&rooms[key])return walkOutside(key)
     if(!s.done&&current()[2]===key&&flow!=='side'){
       if(!flow&&['field','books','friend','captain','hall','arts'].includes(key)){
@@ -1475,8 +1495,8 @@ async function main(){
   function settings(){
     panel('徐中时光　/　游戏设置','校园生活指南',
       '<p>拖动转头，点地面行走，走近后点击人物或入口互动。左下角任务可以直接前往。手机上可在左下区域拖动行走，右侧拖动转头。</p>'+
-      '<p>按 J 或点「玩法中心」参加课余活动，或进入无人校园副本。副本中按 F 换视角，G 聚焦，E 引爆，Esc 暂停。</p>'+
-      '<div class="box"><p>WASD 移动　·　← → 转头　·　Shift 加速<br>C 室外切换人称　·　G 自动带路　·　X 步行出楼<br>R 步行去任务点　·　Q 直达任务　·　E 互动<br>M 地图　·　F 鸟瞰　·　T 切换光照<br>B 书包　·　P 拍照　·　V 声音　·　Esc 返回</p><p>中楼两翼各有南门。进西翼按 E 查看楼层索引，二层是六班和学科教室，三、四层与东翼共 24 间教室按 2024 级报到图编号。红楼是金河中学教学楼，东楼梯连通四层。北楼西翼是高三教学区，医务室在库房东侧。按 M 选择建筑和房间。</p><p>按 T 可预览五种光照。鸟瞰时拖动旋转，滚轮或双指缩放。点地面聚焦，点地名到达。H 隐藏地名，P 保存全景。</p></div>'+
+      '<p>按 J 或点「玩法中心」参加课余活动，或进入无人校园副本。定向赛中按 H 查看线索，按 R 自动带路。副本中按 F 换视角，G 聚焦，E 引爆，Esc 暂停。</p>'+
+      '<div class="box"><p>WASD 移动　·　← → 转头　·　Shift 加速<br>C 室外切换人称　·　G 自动带路　·　X 步行出楼<br>R 步行去任务点　·　Q 直达任务或查看定向赛线索　·　E 互动<br>M 地图　·　F 鸟瞰　·　T 切换光照<br>B 书包　·　P 拍照　·　V 声音　·　Esc 返回</p><p>中楼两翼各有南门。进西翼按 E 查看楼层索引，二层是六班和学科教室，三、四层与东翼共 24 间教室按 2024 级报到图编号。红楼是金河中学教学楼，东楼梯连通四层。北楼西翼是高三教学区，医务室在库房东侧。按 M 选择建筑和房间。</p><p>按 T 可预览五种光照。鸟瞰时拖动旋转，滚轮或双指缩放。点地面聚焦，点地名到达。H 隐藏地名，P 保存全景。</p></div>'+
       '<div class="links"></div><p>艺术馆西门朝向下沉广场。进门直走是影剧院，右转去南廊。北楼东翼是实验楼。体育中心北侧为体育馆，南侧为游泳馆，开放池畔步道。按 G 从楼外步行到室内，按 X 走回门口，Esc 可停止带路或直接离开。</p><p class="muted">山西省太原市清徐县徐沟镇<br>参照校园图集、航拍和 2024 级报到图制作。室内布局、展品与陈设为模拟设计，人物与剧情虚构。本作品为非官方模拟。'+(saved?'进度保存在本浏览器。':'当前无法写入浏览器存档。')+'</p>')
     $('.links').append(button(s.sound?'关闭声音':'开启声音',()=>{toggleAudio();settings()},''),
       button(s.still?'恢复场景动画':'减少场景动画',()=>{s.still=!s.still;save();settings()},''),
@@ -1627,10 +1647,10 @@ async function main(){
     if(key==='j')return playMenu()
     if(key==='x'&&rooms[s.room]?.views)return indoorWalk('exit')
     if(key==='c'){$('#perspective').click();return}
-    const fn={q:mission,r:walkToTask,m:tourMap,t:changeLight,f:fly,g:()=>$('#promenade').click(),b:bag,p:postcard,v:toggleAudio,escape:guide?cancelWalk:s.room?leaveRoom:settings,e:()=>{
+    const fn={q:mission,r:walkToTask,m:tourMap,t:changeLight,f:fly,g:()=>$('#promenade').click(),b:bag,p:postcard,v:toggleAudio,h:life.trailHelp,escape:guide?cancelWalk:s.room?leaveRoom:settings,e:()=>{
       const o=nearest()
       if(o)visit(o)
-      else toast('走近人物或地点再互动，按 Q 可前往任务。',1600)
+      else toast(life.trailStop()?'走近站点后再互动，按 Q 查看线索。':'走近人物或地点再互动，按 Q 可前往任务。',1600)
     }}[key]
     if(typeof fn==='function'){e.preventDefault();fn()}
   })

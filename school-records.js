@@ -1,4 +1,5 @@
 import {mainCourt,rooms} from './campus.js'
+import {readTrail} from './trails.js'
 
 export const topics=[
   ['南门晨光','南校门',5,0,201,7],
@@ -27,6 +28,7 @@ export function schoolRecords(s){
   }
   const valid=(n,max)=>Number.isInteger(n)&&n>=0&&n<=max
   const club={photos,hoops:valid(raw.hoops,100)?raw.hoops:0,relay:valid(raw.relay,3600000)?raw.relay:0}
+  if(raw.trail&&typeof raw.trail==='object'&&!Array.isArray(raw.trail))club.trail=readTrail(raw.trail)
   if(s.done){
     const e=raw.ending
     club.ending=e&&valid(e.friends,3)&&valid(e.knowledge,100)&&valid(e.mood,100)&&

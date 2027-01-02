@@ -253,6 +253,7 @@ main:has(.racing[open]) #hud{visibility:hidden}
 #modes kbd{font-size:.8rem;margin-left:.36rem}
 #hud:has(#perspective[hidden]) #modes{top:calc(var(--edge) + 7.23rem)}
 .playgrid{display:grid;grid-template-columns:1fr 1fr;gap:.7rem;margin-top:1.05rem}
+.playcard:last-child:nth-child(odd){grid-column:1/-1}
 .playcard{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:.32rem;border-radius:.95rem;padding:1.12rem;text-align:left;background:#fff;border:1px solid #dce3dd;line-height:1.38;font-size:1.14rem;font-weight:650;position:relative;overflow:hidden}
 .playcard small{display:block;font-size:.9rem;margin-top:.24rem}
 .playcard:hover{background:#f9f2df;filter:none}
@@ -264,6 +265,12 @@ main:has(.racing[open]) #hud{visibility:hidden}
 .playcard.feature:hover{filter:brightness(1.12)}
 .playfoot{margin:1rem 0 0;display:flex;gap:.6rem;flex-wrap:wrap}
 .playfoot button{flex:auto}
+.stamps{display:flex;justify-content:space-evenly;gap:.42rem;margin:1rem 0;padding:.9rem .38rem;border-block:1px dashed #cec5af;background:#faf5e7}
+.stamps>div{display:grid;justify-items:center;align-content:center;gap:.1rem;width:min(6.9rem,31%);aspect-ratio:1;border:1px dashed currentColor;border-radius:50%;color:#716858;font-size:.86rem;line-height:1.35}
+.stamps .icon{width:1.48rem;height:1.48rem}
+.stamps .earned{color:#9d432c;border:4px double;transform:rotate(-6deg);font-weight:650}
+.stamps .earned:nth-child(2){color:#1c665c;transform:rotate(4deg)}
+.stamps .earned:nth-child(3){color:#315897;transform:rotate(-3deg)}
 .album{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.82rem;margin-top:.9rem}
 .album figure{margin:0;padding:.45rem;background:#fff;box-shadow:0 2px 8px #182c3a18;transform:rotate(-1deg)}
 .album figure:nth-child(even){transform:rotate(1deg)}
